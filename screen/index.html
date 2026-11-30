@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://www.txasc.com/site-screen">
+<script>/* The public Site Screen lives on txasc.com. Send github.io visitors there, keeping the screened location. Staff links (?staff=1) stay here. */
+if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.search)) location.replace("https://www.txasc.com/site-screen" + location.search + location.hash);</script>
 <title>Site Screen | Adams Surveying Company</title>
 <meta name="description" content="A free public-record screen of a Texas site on an ASC survey sheet: parcel, floodplain, wetlands, soils, public lidar, road frontage and city limits.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
