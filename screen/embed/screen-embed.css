@@ -177,6 +177,7 @@
 #asc-screen .tag.sample{background:#f6ead5;color:#8a5a12}
 #asc-screen .tag.sketch{background:#e5ebf0;color:var(--ink2)}
 #asc-screen .res-actions{display:flex;gap:8px;flex-wrap:wrap}
+#asc-screen .res-next{flex:1 1 100%;margin:0 0 2px;font-size:14.5px;color:var(--char-muted,#4a5056);max-width:52ch}
 
 /* insights: the screen's plain-language read */
 #asc-screen .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:22px}
