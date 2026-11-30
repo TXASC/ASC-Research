@@ -429,8 +429,9 @@ async function fetchTerrain(site){
   const url = CONFIG.dem + "/exportImage?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:nx+","+ny, format:"tiff", pixelType:"F32", noData:-9999,
     interpolation:"RSP_BilinearInterpolation", compression:"None", f:"image"});
   let buf; const hit = await cacheGet(url); if(hit) buf = await hit.arrayBuffer();
-  if(!buf){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 14000);
-    try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); } finally { clearTimeout(t); } }
+  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 30000 : 15000);
+    try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); }
+    catch(e){ if(k) throw e; await sleep(800); } finally { clearTimeout(t); } }
   const tif = parseTiff(buf), z = new Float32Array(tif.W*tif.H);
   let valid = 0; for(let i=0;i<z.length;i++){ const v = tif.data[i]; z[i] = (v < -1000 || v > 9000 || v === 0) ? NaN : v*FT; if(!isNaN(z[i])) valid++; }
   if(valid < z.length*0.5) throw new Error("no elevation coverage here");
@@ -994,6 +995,8 @@ function contourSegs(g, iv){ // marching squares, returns [[x1,y1,x2,y2,level],.
   }
   return out;
 }
+let _mctx = null;
+function textW(str, fs){ if(!_mctx) _mctx = document.createElement("canvas").getContext("2d"); _mctx.font = `${fs}px ${SF}`; return _mctx.measureText(str).width * 1.04; }
 function wrapTxt(s, n){ const out=[]; let line=""; String(s).split(/\s+/).forEach(w=>{ if((line+" "+w).trim().length>n && line){ out.push(line); line=w; } else line=(line+" "+w).trim(); }); if(line) out.push(line); return out; }
 const mdY = () => { const d = new Date(); return String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear(); };
 function screenNo(s){ const h = [...String(listKey(s))].reduce((a,c)=>(a*31 + c.charCodeAt(0))>>>0, 7); return "S" + String(new Date().getFullYear()).slice(2) + "-" + (h % 100000).toString().padStart(5,"0"); }
@@ -1022,7 +1025,7 @@ function drawSheet(s){
   const aerialOn = LAYER_ON.aerial && !s.sample;
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
   if(aerialOn || ghostOn){ const a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
-    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,1400).join(","), format:"jpg", f:"image"});
+    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"});
     o.push(aerialOn ? `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
       : `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
@@ -1057,11 +1060,18 @@ function drawSheet(s){
     const tint = aerialOn ? "rgba(255,255,255,.28)" : "rgba(120,120,120,.10)";
     for(const n of ST.others) o.push(`<path d="${pathOf(n.rings,T)}" fill="${tint}" stroke="none" pointer-events="none"/>`);
     if(ST.mexico) o.push(`<path d="${pathOf([box, ...ST.txRings],T)}" fill="${tint}" fill-rule="evenodd" stroke="none" pointer-events="none"/>`);
-    o.push(`<path d="${pathOf(ST.txRings,T)}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`); }
+    o.push(`<path d="${pathOf(ST.txRings,T)}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`);
+    // where two neighbor states meet each other (a tri-state corner), draw that line too; edges shared with Texas are already drawn
+    const near = (x,y) => x>=pad[0] && x<=pad[2] && y>=pad[1] && y<=pad[3], eps = Math.max(2, (x1-x0)/400), seg = [];
+    for(const n of ST.others) for(const r of n.rings) for(let i=0;i<r.length;i++){ const A = r[i], B = r[(i+1)%r.length], mx = (A[0]+B[0])/2, my = (A[1]+B[1])/2;
+      if(!near(mx,my)) continue; const dx = B[0]-A[0], dy = B[1]-A[1], d = Math.hypot(dx,dy) || 1, nx = -dy/d*eps, ny = dx/d*eps;
+      if(inRings(mx+nx,my+ny,ST.txRings) || inRings(mx-nx,my-ny,ST.txRings)) continue;
+      if(ST.others.filter(m=>m!==n).some(m=>inRings(mx+nx,my+ny,m.rings) || inRings(mx-nx,my-ny,m.rings))) seg.push(`M${T.X(A[0]).toFixed(1)} ${T.Y(A[1]).toFixed(1)}L${T.X(B[0]).toFixed(1)} ${T.Y(B[1]).toFixed(1)}`); }
+    if(seg.length) o.push(`<path d="${seg.join("")}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`); }
   // neighbors, labeled from the appraisal roll like adjoiner callouts
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok"){ o.push(`<g${fx("adj")}>`);
-    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(n.oid)}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#6d6d6d"}" stroke-width=".7"/>`);
+    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(n.oid)}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#4a4a4a"}" stroke-width="1"/>`);
     o.push(sheetLabels(s, T, aerialOn));
     o.push(`</g>`); }
   const pw = L.power;
@@ -1171,13 +1181,22 @@ function notesColumn(s, T){
   if(sbw < vw+20){ o.push(`<g font-family="${SF}" font-size="7" fill="#111"><rect x="${sx}" y="${sy}" width="${sbw/4}" height="4" fill="#111"/><rect x="${sx+sbw/4}" y="${sy}" width="${sbw/4}" height="4" fill="#fff" stroke="#111" stroke-width=".6"/><rect x="${sx+sbw/2}" y="${sy}" width="${sbw/2}" height="4" fill="#111"/>
     <text x="${sx}" y="${sy-3}" text-anchor="middle">0</text><text x="${sx+sbw/2}" y="${sy-3}" text-anchor="middle">${fmt(sb/2,0)}</text><text x="${sx+sbw}" y="${sy-3}" text-anchor="middle">${fmt(sb,0)}</text><text x="${sx+sbw+4}" y="${sy+4}">Feet</text>
     <text x="${ax}" y="${sy+14}" text-anchor="middle">GRAPHIC SCALE (APPROX.)</text></g>`); }
-  // text blocks
-  let y = DY + 8, colX = NX, colW = 140;
-  const LH = 9.4, FS = 7.3;
-  const head = h => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="8" font-weight="600" fill="#111" text-decoration="underline">${esc(h)}</text>`); y += 11; };
-  const para = (txt, ind=0) => { const up = txt === txt.toUpperCase(), n = Math.floor((colW-ind)/(up?4.1:3.4)); for(const l of wrapTxt(txt, n)){ o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${esc(l)}</text>`); y += LH; } };
-  const num = (k, txt) => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${k}.</text>`); para(txt, 10); y += 2.5; };
-  const widen = () => { if(y > DY + 222 && colW < NW){ colW = NW; } };
+  // text blocks. The vicinity map, north arrow and scale bar are a reserved zone: lines beside it wrap short, measured
+  // against the real font, and the whole column shrinks a step at a time until it fits above the sheet footer.
+  const scaleOn = sbw < vw+20, zoneL = Math.min(vx, scaleOn ? sx : vx) - 6, zoneB = (scaleOn ? sy + 18 : ay + 62) + 3;
+  const tb0 = o.length;
+  for(const K of [1, .94, .88, .82, .76, .7]){
+  o.length = tb0; let over = false, legEnd = 0;
+  let y = DY + 8, colX = NX, colW = NW;
+  const LH = 9.4*K, FS = 7.3*K;
+  const head = h => { if(y - 8*K < zoneB && colX < zoneL) y = Math.max(y, zoneB + 8*K); o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${8*K}" font-weight="600" fill="#111" text-decoration="underline">${esc(h)}</text>`); y += 11*K; };
+  const avail = ind => ((y - FS < zoneB && colX < zoneL) ? Math.min(colW, zoneL - colX) : colW) - ind;
+  const para = (txt, ind=0) => { let line = "";
+    const flush = () => { o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${esc(line)}</text>`); y += LH; line = ""; };
+    for(const w of String(txt).split(/\s+/).filter(Boolean)){ const tl = line ? line + " " + w : w; if(line && textW(tl, FS) > avail(ind)) { flush(); line = w; } else line = tl; }
+    if(line) flush(); };
+  const num = (k, txt) => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${k}.</text>`); para(txt, 10*K); y += 2.5*K; };
+  const widen = () => {};
   head("RECORD INFORMATION (APPRAISAL ROLL)");
   if(s.sample) para("Illustrative sample tract. Shapes, figures and record data are examples only.");
   else if(s.pin) para(`No appraisal parcel was found at the pin (${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}). Layers were read for a ${PIN_R}-ft radius around it. This is not a tract.`);
@@ -1218,12 +1237,14 @@ function notesColumn(s, T){
   y += 6; const ly0 = y; colW = 138;
   head("LEGEND");
   const leg = [["tract","SCREENED TRACT"],["adj","NEIGHBOR APPRAISAL PARCEL"],["flood","FEMA 1% ANNUAL-CHANCE"],["way","MAPPED FLOODWAY"],["wet","NWI WETLAND OR WATER"],["stream","MAPPED STREAM"],["major","LIDAR CONTOUR"],["power","TRANSMISSION (HIFLD)"]];
-  for(const [k,l] of leg){ if(y > SH-40) break; const sx = colX, yy = y-3;
+  for(const [k,l] of leg){ if(y > SH-40){ over = true; break; } const sx = colX, yy = y-3;
     o.push(k==="tract"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="rgba(208,49,45,.12)" stroke="#111" stroke-width="1.6"/>`:k==="adj"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#6d6d6d" stroke-width=".8"/>`:k==="flood"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hFlood)" stroke="#2f6aa8" stroke-width=".8"/>`:k==="way"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWay)" stroke="#173f6e" stroke-width=".8"/>`:k==="wet"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWet)" stroke="#2c7a5d" stroke-width=".8"/>`:k==="stream"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#2a86c0" stroke-width="1.6"/>`:k==="major"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#555" stroke-width="1"/>`:`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#b2600b" stroke-width="1.6" stroke-dasharray="7 2 2 2"/>`);
     o.push(`<text x="${sx+20}" y="${y}" font-family="${SF}" font-size="6.6" fill="#1a1a1a">= ${l}</text>`); y += 9.5; }
-  y = ly0; colX = NX + 140; colW = 134;
+  legEnd = y; y = ly0; colX = NX + 140; colW = 134;
   head("ABBREVIATIONS");
-  for(const a of ["AC = ACRES","SQ. FT. = SQUARE FEET","NFHL = NATIONAL FLOOD HAZARD LAYER","NWI = NATIONAL WETLANDS INVENTORY","3DEP = USGS 3D ELEVATION PROGRAM","HIFLD = HOMELAND INFRASTRUCTURE FOUNDATION-LEVEL DATA","ETJ = EXTRATERRITORIAL JURISDICTION","± = APPROXIMATE"]){ if(y > SH-40) break; para(a); y += .8; }
+  for(const a of ["AC = ACRES","SQ. FT. = SQUARE FEET","NFHL = NATIONAL FLOOD HAZARD LAYER","NWI = NATIONAL WETLANDS INVENTORY","3DEP = USGS 3D ELEVATION PROGRAM","HIFLD = HOMELAND INFRASTRUCTURE FOUNDATION-LEVEL DATA","ETJ = EXTRATERRITORIAL JURISDICTION","± = APPROXIMATE"]){ if(y > SH-40){ over = true; break; } para(a); y += .8; }
+  if(!over && Math.max(y, legEnd) <= SH - 30) break;
+  }
   const src = s.sample ? "Illustrative sample." : "Sources: TxGIO, FEMA NFHL, USFWS NWI, USDA NRCS SSURGO, USGS 3DEP, HIFLD, Esri.";
   o.push(`<text x="${NX}" y="${SH-24}" font-family="${SF}" font-size="6.4" fill="#444">${esc(src)}</text>`);
   o.push(`<text x="${NX}" y="${SH-14}" font-family="${SF}" font-size="6.4" fill="#444">txasc · site screen · ${esc(screenNo(s))}</text><text x="${TX-8}" y="${SH-14}" text-anchor="end" font-family="${SF}" font-size="7" fill="#111">© ADAMS SURVEYING COMPANY ${new Date().getFullYear()}</text>`);
@@ -2017,6 +2038,11 @@ function init(){
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });
+  // aerial imagery that the service can't serve at that size (small tracts, rural areas): ask again smaller, twice at most
+  $("#sheet").addEventListener("error", e=>{ const im = e.target; if(!im || im.tagName.toLowerCase()!=="image") return; const u = im.getAttribute("href")||"";
+    if(!/World_Imagery|ImageServer|MapServer/.test(u)) return; const n = +(im.dataset.retry||0); if(n >= 2) return;
+    const m = u.match(/size=(\d+)%2C(\d+)/); if(!m) return; im.dataset.retry = n+1;
+    im.setAttribute("href", u.replace(m[0], `size=${Math.max(200,Math.round(m[1]/2))}%2C${Math.max(200,Math.round(m[2]/2))}`)); }, true);
   const hdr = $("#hdr"); if(hdr){ const onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll(); }
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
