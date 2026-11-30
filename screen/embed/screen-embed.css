@@ -64,8 +64,11 @@
 #asc-screen .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%;opacity:.55;transform:scale(1.04);animation:drift 40s ease-in-out infinite alternate}
 @keyframes drift{to{transform:scale(1.1) translate(-1.2%,-1%)}}
 #asc-screen .hero-reel{position:absolute;inset:0;overflow:hidden}
-#asc-screen .hero-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.4s ease;filter:saturate(.85) brightness(.85)}
-#asc-screen .hero-reel video.on{opacity:.62}
+#asc-screen .hero-img{transition:opacity 1.6s ease}
+#asc-screen .hero.reel-live .hero-img{opacity:0}
+#asc-screen .hero-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;z-index:0;transition:opacity 2.4s ease;filter:saturate(.85) brightness(.6)}
+#asc-screen .hero-reel video.on{opacity:1;z-index:2}
+#asc-screen .hero-reel video.under{opacity:1;z-index:1;transition:none}
 #asc-screen .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,15,20,.6) 0%,rgba(10,15,20,.2) 35%,rgba(10,15,20,.94) 100%),linear-gradient(90deg,rgba(10,15,20,.9) 0%,rgba(10,15,20,.35) 60%,rgba(10,15,20,.6) 100%)}
 @keyframes draw{to{stroke-dashoffset:0}}
 #asc-screen .hud{position:absolute;inset:96px 28px 22px;pointer-events:none;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(238,242,245,.55);z-index:2}

@@ -1914,10 +1914,12 @@ function heroReel(){
   let i = 0; const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted",""); v.setAttribute("playsinline",""); box.appendChild(v); return v; };
   const A = mk(), B = mk(); let cur = A;
   const play = (v, src) => { v.src = src; v.addEventListener("loadedmetadata", ()=>{ v.playbackRate = 0.6; }, {once:true}); return v.play().catch(()=>{}); };
-  const next = () => { const nxt = cur===A ? B : A; i = (i+1) % HERO_REEL.length; play(nxt, HERO_REEL[i]).then(()=>{ nxt.classList.add("on"); cur.classList.remove("on"); const old = cur; cur = nxt; setTimeout(()=>old.pause(), 2600); }); };
+  const next = () => { const nxt = cur===A ? B : A; i = (i+1) % HERO_REEL.length; play(nxt, HERO_REEL[i]).then(()=>{ const old = cur; old.classList.add("under"); old.classList.remove("on"); nxt.classList.add("on"); cur = nxt; setTimeout(()=>{ old.pause(); old.classList.remove("under"); }, 2600); }); };
   A.addEventListener("timeupdate", ()=>{ if(cur===A && A.duration && A.currentTime > A.duration - 1.6 && !A._x){ A._x = 1; next(); } });
   B.addEventListener("timeupdate", ()=>{ if(cur===B && B.duration && B.currentTime > B.duration - 1.6 && !B._x){ B._x = 1; next(); } });
   [A,B].forEach(v=>v.addEventListener("play", ()=>{ v._x = 0; }));
+  const hero = box.closest(".hero");
+  A.addEventListener("playing", ()=>{ if(hero) hero.classList.add("reel-live"); }, {once:true});
   play(A, HERO_REEL[0]).then(()=>A.classList.add("on"));
   if(HERO_REEL.length === 1){ A.loop = true; }
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden) cur.pause(); else cur.play().catch(()=>{}); });
