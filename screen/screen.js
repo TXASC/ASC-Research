@@ -1375,6 +1375,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
       ${powerContextHTML(s)}
       <div class="b-card navy"><h3>If you keep this site</h3><p>The boundary or ALTA, the design topography, and later the construction control and progress flights can come from one licensed Texas crew. ASC flies the site while the crew ties the boundary, on the same visit.</p><p><a href="#packet">Request a survey quote for this site</a> or call <a href="tel:+14693170250">(469) 317-0250</a>.</p></div>
     </div>`;
+  $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
   // proposal context
   $("#pfSite").textContent = s.pin ? `Pin at ${s.center.lat.toFixed(5)}, ${s.center.lng.toFixed(5)}: no parcel matched. Pick a parcel or sketch the tract above for a full screen, or describe it in the note.`
     : `${s.sample?"Sample site":"Site"}: ${s.title}, ${s.area}${s.propId&&!s.sketch?` · Appraisal ID ${s.propId}`:""} · ${s.sample?acTxt(s.acres)+" ac (illustrative)":acreLine(s)}`;
@@ -1747,6 +1748,14 @@ function sendWebflow(form, fields){
 }
 /* Hand the screen to the quote form on /contact so nothing is typed twice */
 
+function quoteHandoff(){ const s = current; if(!s) return;
+  const L = s.layers || {}, rec = recommend(s);
+  const h = { title: s.sample ? "" : String(s.title).slice(0,160), loc: s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`), county: tc(s.county),
+    acres: s.pin || s.sample ? null : +s.acres.toFixed(2), flood: L.flood && L.flood.status==="ok" ? (L.flood.zonesOnTract.join(", ") || "X") : "", link: s.sample ? "" : shareURL(s),
+    no: screenNo(s), survey: FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key };
+  try { sessionStorage.setItem("asc_screen", JSON.stringify(h)); } catch(_){}
+  track("quote_click", {county:h.county||"none", acres_band:acreBand(h.acres), survey:h.survey});
+}
 function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Download the packet and request a proposal" : "Download the packet"; }
 /* ===== Bulk ===== */
 async function runBulk(){
@@ -2003,7 +2012,7 @@ function init(){
   $("#reqForm").addEventListener("change", e=>{ if(e.target.name === "want") updWant(); if(e.target.name === "tract" && current){ current.confirm = e.target.value; renderMatch(current); } });
   if(DRY) document.body.classList.add("dry");
   $("#reqForm").addEventListener("submit", submitRequest);
-  $("#altLink").addEventListener("click", askQuote);
+  $("#altLink").addEventListener("click", quoteHandoff);
   if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
   const slp = $("#slPacket"); if(slp) slp.addEventListener("click", e=>{ if(current || !LIST.length) return; e.preventDefault(); location.href = LIST[LIST.length-1].url.replace(/#.*$/,"") + "#packet"; });
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
