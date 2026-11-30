@@ -137,6 +137,12 @@
         <div class="sheet-wrap" id="sheetWrap">
           <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
           <div class="cursor-hud" id="cursorHud" hidden></div>
+          <div class="zoombar" id="zoomBar" aria-label="Zoom the sheet">
+            <button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <span class="zlev" id="zLev" aria-live="polite">100%</span>
+            <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
+          </div>
           <div class="sketchbar" id="sketchBar" hidden>
             <span>Click the sheet to place corners. <strong id="sketchCount">0</strong> placed.</span>
             <button class="btn btn-small" type="button" id="sketchUndo">Undo</button>

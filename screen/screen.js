@@ -1007,7 +1007,7 @@ function sheetTitleLines(s){
   return ["PRELIMINARY SITE SCREEN", String(s.title||"Site").toUpperCase(), (s.pin ? `NO PARCEL MATCHED · ${PIN_R}-FT RADIUS AT PIN` : `BEING ${acTxt(s.acres)} ACRES ±`), rec || abs || (s.sample ? "ILLUSTRATIVE SAMPLE TRACT" : s.pin ? "PARTIAL SCREEN, NOT A PARCEL" : s.sketch ? "SKETCHED OUTLINE" : "APPRAISAL PARCEL"), city + cty].map(t=>t.length>58?t.slice(0,56)+"…":t);
 }
 function drawSheet(s){
-  if(!s) return; const svg = $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
+  if(!s) return; if(ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
   const fx = k => { if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
   o.push(`<defs><filter id="fGhost"><feColorMatrix type="saturate" values="0.15"/></filter>
@@ -1507,6 +1507,41 @@ function note(msg){ const n = $("#notice"); if(msg){ n.textContent = msg; n.hidd
 function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LAYER_ON.aerial = true; $("#sheetWrap").classList.add("sketching"); $("#sketchBar").hidden = false; setView("sheet"); updSketch(); }
 function endSketch(){ SKETCH = null; $("#sheetWrap").classList.remove("sketching"); $("#sketchBar").hidden = true; if(current) drawSheet(current); }
 function updSketch(){ const n = SKETCH ? SKETCH.pts.length : 0; $("#sketchCount").textContent = n + (n >= 3 ? ` · about ${acTxt(Math.abs(ringArea(SKETCH.pts))/SQFT_AC)} ac` : ""); $("#sketchDone").disabled = !SKETCH || SKETCH.pts.length < 3; drawSheet(current); }
+/* sheet zoom: buttons, ctrl/cmd + wheel or trackpad pinch, two-finger pinch on phones, drag to pan once zoomed */
+const ZMAX = 6, ZM = {k:1, x:0, y:0, s:null};
+function applyZoom(){
+  const svg = $("#sheet"); if(!svg) return; ZM.k = Math.min(ZMAX, Math.max(1, ZM.k));
+  const w = SW/ZM.k, h = SH/ZM.k; ZM.x = Math.min(SW-w, Math.max(0, ZM.x)); ZM.y = Math.min(SH-h, Math.max(0, ZM.y));
+  svg.setAttribute("viewBox", `${ZM.x.toFixed(2)} ${ZM.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  const z = ZM.k > 1.001; $("#sheetWrap").classList.toggle("zoomed", z);
+  const lev = $("#zLev"); if(lev) lev.textContent = Math.round(ZM.k*100) + "%";
+  if($("#zFit")) $("#zFit").hidden = !z; if($("#zOut")) $("#zOut").disabled = !z; if($("#zIn")) $("#zIn").disabled = ZM.k >= ZMAX - 0.001;
+}
+function zoomAt(f, px, py){ const k0 = ZM.k, k1 = Math.min(ZMAX, Math.max(1, k0*f)); if(px == null){ px = ZM.x + SW/k0/2; py = ZM.y + SH/k0/2; }
+  ZM.x = px - (px - ZM.x)*k0/k1; ZM.y = py - (py - ZM.y)*k0/k1; ZM.k = k1; applyZoom(); }
+function resetZoom(){ ZM.k = 1; ZM.x = 0; ZM.y = 0; applyZoom(); }
+function initZoom(){
+  const svg = $("#sheet"), wrap = $("#sheetWrap"); if(!svg || !wrap) return;
+  $("#zIn").addEventListener("click", ()=>zoomAt(1.5)); $("#zOut").addEventListener("click", ()=>zoomAt(1/1.5)); $("#zFit").addEventListener("click", resetZoom);
+  svg.addEventListener("wheel", e=>{ if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const [px,py] = svgPoint(e); zoomAt(Math.exp(-e.deltaY*0.0022), px, py); }, {passive:false});
+  const pts = new Map(); let drag = null, pinch = null, swallow = false;
+  svg.addEventListener("pointerdown", e=>{ pts.set(e.pointerId, e);
+    if(pts.size === 2){ const [a,b] = [...pts.values()]; pinch = {d:Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), k:ZM.k}; drag = null; return; }
+    if(ZM.k > 1.001 && !SKETCH) drag = {x:e.clientX, y:e.clientY, zx:ZM.x, zy:ZM.y, moved:false, id:e.pointerId}; });
+  svg.addEventListener("pointermove", e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if(pinch && pts.size === 2){ const [a,b] = [...pts.values()], d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); if(pinch.d > 0){ const [px,py] = svgPoint({clientX:(a.clientX+b.clientX)/2, clientY:(a.clientY+b.clientY)/2}); zoomAt(pinch.k*d/pinch.d/ZM.k, px, py); } e.preventDefault(); return; }
+    if(!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    if(!drag.moved && Math.hypot(dx,dy) < 5) return;
+    if(!drag.moved){ drag.moved = true; wrap.classList.add("panning"); try { svg.setPointerCapture(drag.id); } catch(_){} $("#cursorHud").hidden = true; }
+    const r = svg.getBoundingClientRect(), u = (SW/ZM.k)/r.width; ZM.x = drag.zx - dx*u; ZM.y = drag.zy - dy*u; applyZoom(); });
+  const up = e=>{ pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(drag && drag.id === e.pointerId){ if(drag.moved) swallow = true; drag = null; wrap.classList.remove("panning"); } };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("click", e=>{ if(swallow){ swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  let saved = null;
+  addEventListener("beforeprint", ()=>{ saved = svg.getAttribute("viewBox"); svg.setAttribute("viewBox", `0 0 ${SW} ${SH}`); });
+  addEventListener("afterprint", ()=>{ if(saved) svg.setAttribute("viewBox", saved); saved = null; });
+  applyZoom();
+}
 function svgPoint(e){ const svg = $("#sheet"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
 async function finishSketch(){
   const base = SKETCH.base, pts = SKETCH.pts.slice(); endSketch();
@@ -1977,7 +2012,7 @@ function init(){
   if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
   const slp = $("#slPacket"); if(slp) slp.addEventListener("click", e=>{ if(current || !LIST.length) return; e.preventDefault(); location.href = LIST[LIST.length-1].url.replace(/#.*$/,"") + "#packet"; });
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
-  initModelInput(); renderList(); renderMonitor(); heroReel();
+  initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
