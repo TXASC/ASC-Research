@@ -5,13 +5,13 @@
 "use strict";
 
 /* ===== Settings ===== */
+// On txasc.com the page is a Webflow page that loads this file from a pinned release; images and clips come from the same release.
+const BASE = (()=>{ const c = document.currentScript; return c && c.src ? c.src.replace(/[^/]*$/, "") : ""; })();
+const ON_SITE = /(^|\.)txasc\.com$|\.webflow\.io$/.test(location.hostname);
 const CONFIG = {
-  site: "https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io",
+  site: ON_SITE ? location.origin : "https://www.txasc.com",
   // The staging contact form reads ?type=alta|boundary|topo|construction|unsure and ?loc=
-  quoteUrl: "https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/contact",
-  // Proposal requests are written to an insert-only table. The anonymous role can INSERT and cannot SELECT,
-  // so submitted names and emails are not readable from this page or by anyone holding this key.
-  store: { url: "https://cjwiaxadnoboqvjvycwt.supabase.co", key: "sb_publishable_cX2htvqwO__Kg326qQQzug_ii7pPiVf", table: "snapshot_requests" },
+  quoteUrl: ON_SITE ? "/contact" : "https://www.txasc.com/contact",
   geocoder: "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
   parcels: "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer",
   cities: "https://feature.geographic.texas.gov/arcgis/rest/services/City_Boundaries/Texas_City_Boundaries/MapServer",
@@ -69,6 +69,13 @@ const STAGES = [["early","Just looking"],["option","Buying it"],["design","Desig
 let TYPE = null, STAGE = "early";
 // test mode: read once, so it survives the address bar rewriting the query; it never goes into share links
 const DRY = /[?&]dry=1/.test(location.search);
+// ?for= : which service page sent the visitor (sets the quote type and the hero line)
+const FOR_MAP = {alta:["alta","an ALTA/NSPS survey"], topo:["topo","a topographic survey"], boundary:["boundary","a boundary survey"], construction:["construction","construction staking"],
+  platting:["platting","a plat or replat"], ec:["elevation","an Elevation Certificate"], elevation:["elevation","an Elevation Certificate"], capture:["topo","aerial mapping"]};
+const FOR = (()=>{ const k = (new URLSearchParams(location.search).get("for")||"").toLowerCase(); return FOR_MAP[k] ? k : null; })();
+// Google Analytics events, only when the site has GA4 loaded. No names, emails, phones or addresses are sent.
+function track(name, p){ try { const g = window.gtag; if(typeof g === "function") g("event", name, Object.assign({tool:"site_screen", entry:FOR||"direct"}, p||{})); } catch(_){} }
+function acreBand(a){ return a == null ? "none" : a < 1 ? "<1" : a < 5 ? "1-5" : a < 20 ? "5-20" : a < 100 ? "20-100" : "100+"; }
 
 /* ===== Helpers ===== */
 const $ = s => document.querySelector(s);
@@ -1227,7 +1234,7 @@ function notesColumn(s, T){
 function titleStrip(s){
   const o = [], cx = TX + TW/2;
   o.push(`<line x1="${TX}" y1="5" x2="${TX}" y2="${SH-5}" stroke="#111" stroke-width="1.4"/>`);
-  o.push(`<image href="img/sheet-logo.png" x="${cx-39}" y="20" width="78" height="${(78*950/510).toFixed(1)}"/>`);
+  o.push(`<image href="${BASE}img/sheet-logo.png" x="${cx-39}" y="20" width="78" height="${(78*950/510).toFixed(1)}"/>`);
   o.push(`<line x1="${TX}" y1="186" x2="${SW-5}" y2="186" stroke="#111" stroke-width="1.2"/>`);
   ["1475 Richardson Drive, Suite 255","Richardson, TX 75080","Ph: (469) 317-0250","www.txasc.com","surveytx@txasc.com"].forEach((l,i)=>o.push(`<text x="${cx}" y="${202+i*10.5}" text-anchor="middle" font-family="${SF}" font-size="${i===0?6.1:7}" fill="#111">${esc(l)}</text>`));
   o.push(`<line x1="${TX}" y1="258" x2="${SW-5}" y2="258" stroke="#111" stroke-width="1.2"/>`);
@@ -1373,7 +1380,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     : `${s.sample?"Sample site":"Site"}: ${s.title}, ${s.area}${s.propId&&!s.sketch?` · Appraisal ID ${s.propId}`:""} · ${s.sample?acTxt(s.acres)+" ac (illustrative)":acreLine(s)}`;
   const gp = $("#pfGap"); if(gp){ const g = acreage(s).gap; gp.hidden = !g; gp.textContent = g ? "Acreage check: " + g : ""; }
   $("#tractSet").hidden = !!s.sample;
-  $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
+  $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
 }
 
 /* ===== Render a whole site ===== */
@@ -1468,7 +1475,7 @@ async function screen(raw, {quiet=false}={}){
       guide(s.pin ? "No appraisal parcel at that point. Reading the public layers around the pin and the closest parcels…" : `Parcel found: ${acTxt(s.acres)} acres${s.county?` in ${titleCase(s.county)} County`:""}. Reading the public layers…`, "busy");
       safeReplace(null, "", shareURL(s)); $("#sheetWrap").classList.add("scanning");
       // show what is in after a few seconds; slower layers slide in on their own and the status line follows them
-      const all = screenLayers(s).then(()=>{ s._done = true; if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } });
+      const all = screenLayers(s).then(()=>{ s._done = true; if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } });
       s._all = all;
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
@@ -1576,9 +1583,9 @@ function summary(s){ const L = s.layers, ok = k => L[k] && L[k].status==="ok", s
     url: shareURL(s), date: new Date().toISOString().slice(0,10) }; }
 function addCurrentToList(tries = 0){ if(!current) return false; if(current.pin){ toast("Pick a parcel or outline your tract first"); return false; }
   if(!current.sample && STEPS.some(([k])=>k!=="parcel" && (!current.layers[k] || current.layers[k].status==="wait"))){ if(tries >= 3 || !current._run){ toast("Wait for the screen to finish, then add it"); return false; }
-    toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); return true; }
+    toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); track("list_add", {list_size:LIST.length}); return true; }
 function renderList(){
-  const t = $("#slTable"), n = LIST.length; $("#navCount").hidden = !n; $("#navCount").textContent = n; $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n;
+  const t = $("#slTable"), n = LIST.length; const nc = $("#navCount"); if(nc){ nc.hidden = !n; nc.textContent = n; } $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n; const slp = $("#slPacket"); if(slp) slp.hidden = !n;
   if(!n){ t.innerHTML = ""; return; }
   // a cell says why it is empty: not read (the service didn't answer), not mapped, or simply absent on an older entry
   const c = (x, k, val) => { const st = x.st && x.st[k]; if(st === "fail") return '<span class="opt">not read · rescreen</span>'; if(st === "none") return '<span class="opt">not mapped</span>'; return val == null ? '<span class="opt">–</span>' : val; };
@@ -1648,16 +1655,64 @@ async function submitRequest(e){
   const dry = DRY || /^TEST\b/i.test(d.name);
   const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Opening…";
   try {
-    if(!dry){
-      const r = await fetch(CONFIG.store.url + "/rest/v1/" + CONFIG.store.table, {method:"POST", headers:{"Content-Type":"application/json", apikey:CONFIG.store.key, Authorization:"Bearer "+CONFIG.store.key, Prefer:"return=minimal"}, body:JSON.stringify(row)});
-      if(!r.ok) throw new Error("HTTP "+r.status);
-    } else await sleep(500);
+    const wf = webflowForm();
+    if(!dry && wf) await sendWebflow(wf, requestFields(row, s));
+    else await sleep(dry ? 500 : 200);
+    track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
     try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
     f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is open below.` : "Your request is in.";
     $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet unlocked.");
   } catch(ex){
     err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Site Screen packet: "+(s?s.title:"site"))}&body=${encodeURIComponent((s?shareURL(s)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false;
   } finally { btn.disabled = false; updWant(); }
+}
+
+/* The page on txasc.com carries a hidden native Webflow form ("Site Screen request").
+   The request goes through it, so it lands in Webflow's form submissions and the site's notification email.
+   Off the site (the GitHub preview) there is no form and nothing is sent. */
+function webflowForm(){ return document.querySelector('form[data-name="Site Screen request"]'); }
+function requestFields(row, s){
+  const P = row.packet || {}, yn = v => v ? "Yes" : "No", lines = [];
+  if(P.record){ const r = P.record; if(r.legal) lines.push("Legal (appraisal): " + r.legal); if(r.deed) lines.push("Deed: " + r.deed + (r.deed_date ? " (" + r.deed_date + ")" : "")); if(r.plat) lines.push("Plat: " + r.plat); }
+  if(P.acreage && P.acreage.length) lines.push("Acreage: " + P.acreage.map(a=>a.source + " " + a.acres).join("; ") + (P.acreage_gap ? " | " + P.acreage_gap : ""));
+  if(P.owner && P.owner.some(Boolean)) lines.push("Owner of record: " + P.owner.filter(Boolean).join("; "));
+  if(P.adjoiners && P.adjoiners.length) lines.push("Adjoiners: " + P.adjoiners.slice(0,12).map(a=>(a.owner||"?") + (a.deed ? " [" + a.deed + "]" : "") + " " + a.shared_ft + " ft").join("; ") + (P.adjoiners.length > 12 ? "; +" + (P.adjoiners.length-12) + " more" : ""));
+  if(P.roads && P.roads.length) lines.push("Roads: " + P.roads.slice(0,6).map(r=>r.name + (r.row_ft ? " (" + r.row_ft + " ft ROW" + (r.row_src ? ", " + r.row_src : "") + ")" : "")).join("; "));
+  if(P.road_touch != null) lines.push("Mapped road within ~100 ft: " + yn(P.road_touch) + " (not legal access)");
+  if(P.fema_effective) lines.push("FEMA map effective: " + P.fema_effective);
+  if(P.failed_layers && P.failed_layers.length) lines.push("Layers that did not load: " + P.failed_layers.join(", "));
+  if(P.tract_confirm) lines.push("Tract check: " + P.tract_confirm);
+  return {
+    "Name": row.name, "Email": row.email, "Phone": row.phone || "", "Company": row.company || "",
+    "Role": row.role || "", "Timing": row.timing || "", "Wants": row.wants_proposal ? "Packet and a proposal" : "Packet",
+    "Wants-Records": yn(row.wants_records), "Note": row.note || "",
+    "Site": row.location || "", "Screen-No": P.screen_no || "", "County": row.county || "", "Acres": row.acres == null ? "" : String(row.acres),
+    "Coordinates": row.lat == null ? "" : row.lat + ", " + row.lng, "Appraisal-ID": row.prop_id || "",
+    "Flood": row.flood_zones ? row.flood_zones + (row.pct_outside_floodplain != null ? " | about " + row.pct_outside_floodplain + "% outside mapped floodplain (approximate)" : "") : "",
+    "Suggested-Survey": row.survey || "", "Stage": STAGE, "Site-Type": row.site_type || "", "Came-From": FOR || "direct",
+    "Reopen-Link": P.link || "", "Short-List": (P.list||[]).map(x=>x.title + " | " + x.url).join("\n"),
+    "Record-Notes": lines.join("\n").slice(0, 4000)
+  };
+}
+function sendWebflow(form, fields){
+  const wrap = form.parentElement, done = wrap.querySelector(".w-form-done"), fail = wrap.querySelector(".w-form-fail");
+  [done, fail].forEach(x=>{ if(x) x.style.display = "none"; }); form.style.display = "";
+  form.querySelectorAll("input[data-asc]").forEach(x=>x.remove());
+  Object.entries(fields).forEach(([k,v])=>{ const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.setAttribute("data-name", k); i.setAttribute("data-asc", "1"); i.value = v == null ? "" : String(v); form.appendChild(i); });
+  return new Promise((ok, no)=>{
+    const t0 = Date.now(), seen = x => x && x.style.display && x.style.display !== "none";
+    (function wait(){ if(seen(done)) return ok(); if(seen(fail)) return no(new Error("webflow form failed")); if(Date.now() - t0 > 20000) return no(new Error("timeout")); setTimeout(wait, 150); })();
+    const b = form.querySelector('[type="submit"]'); if(b) b.click(); else if(form.requestSubmit) form.requestSubmit(); else form.submit();
+  });
+}
+/* Hand the screen to the quote form on /contact so nothing is typed twice */
+function quoteHandoff(){ const s = current; if(!s) return;
+  const L = s.layers || {}, rec = recommend(s);
+  const h = { title: s.sample ? "" : String(s.title).slice(0,160), loc: s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`), county: s.county || "",
+    acres: s.pin || s.sample ? null : +s.acres.toFixed(2), flood: L.flood && L.flood.status==="ok" ? (L.flood.zonesOnTract.join(", ") || "X") : "", link: s.sample ? "" : shareURL(s),
+    no: screenNo(s), survey: FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key };
+  try { sessionStorage.setItem("asc_screen", JSON.stringify(h)); } catch(_){}
+  track("quote_click", {county:h.county||"none", acres_band:acreBand(h.acres), survey:h.survey});
 }
 
 function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Open my packet and request a proposal" : "Open my packet"; }
@@ -1826,7 +1881,7 @@ function insights(s){
 }
 /* motion cards: each theme gets a quiet b-roll loop under its text (a drawn motif stands in until the clip loads) */
 const INS_THEME = {"Floodplain":"flood","Ground":"ground","Water features":"water","Record":"record","Assemblage":"record","Transmission":"power"};
-const INS_CLIP = {flood:"img/clips/flood.mp4", ground:"img/clips/ground.mp4", water:"img/clips/water.mp4", power:"img/clips/power.mp4"}; /* records.mp4 joins when the file-room footage is picked */
+const INS_CLIP = {flood:BASE+"img/clips/flood.mp4", ground:BASE+"img/clips/ground.mp4", water:BASE+"img/clips/water.mp4", power:BASE+"img/clips/power.mp4"}; /* records.mp4 joins when the file-room footage is picked */
 function insMedia(th){
   const m = document.createElement("div"); m.className = "ins-media"; m.setAttribute("aria-hidden","true");
   m.innerHTML = `<div class="ins-motif m-${th}"></div>`;
@@ -1850,7 +1905,7 @@ function renderInsights(s){
   while(box.children.length > list.length) box.lastChild.remove();
 }
 /* hero reel: project-showcase aerials, played through slowly and cross-faded, one after another */
-const HERO_REEL = ["img/reel/1.mp4","img/reel/2.mp4","img/reel/3.mp4"];
+const HERO_REEL = ["img/reel/1.mp4","img/reel/2.mp4","img/reel/3.mp4"].map(u=>BASE+u);
 function heroReel(){
   const box = $("#heroReel"); if(!box || !HERO_REEL.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let i = 0; const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted",""); v.setAttribute("playsinline",""); box.appendChild(v); return v; };
@@ -1911,13 +1966,16 @@ function init(){
   $("#reqForm").addEventListener("change", e=>{ if(e.target.name === "want") updWant(); if(e.target.name === "tract" && current){ current.confirm = e.target.value; renderMatch(current); } });
   if(DRY) document.body.classList.add("dry");
   $("#reqForm").addEventListener("submit", submitRequest);
+  $("#altLink").addEventListener("click", quoteHandoff);
+  if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
+  const slp = $("#slPacket"); if(slp) slp.addEventListener("click", e=>{ if(current || !LIST.length) return; e.preventDefault(); location.href = LIST[LIST.length-1].url.replace(/#.*$/,"") + "#packet"; });
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
   initModelInput(); renderList(); renderMonitor(); heroReel();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });
-  const hdr = $("#hdr"), onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  const hdr = $("#hdr"); if(hdr){ const onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll(); }
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);

@@ -1,0 +1,265 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@screen-v1.0.0-rc1/screen/embed/screen-embed.css">
+<div id="asc-screen">
+<section class="hero" aria-labelledby="h1">
+  <img class="hero-img" src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@screen-v1.0.0-rc1/screen/img/hero.jpg" alt="" width="1920" height="1080" fetchpriority="high">
+  <div class="hero-reel" id="heroReel" aria-hidden="true"></div>
+  <div class="hero-shade"></div>
+  <span class="hud-tr" id="hudCoord" hidden></span>
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span>Free site screen for Texas land</p>
+      <h1 id="h1">Screen a Texas site <span class="accent">before you commit.</span></h1>
+      <p class="lede">See what public records flag, what they can't tell you, and what to verify next. Drop in a location and the screen reads the appraisal parcel, floodplain, wetlands, streams, soils, public lidar, road frontage, transmission lines and city limits, then lays it out on the sheet format our surveyors deliver.</p>
+      <form class="console" id="console" autocomplete="off" novalidate>
+        <div class="c-step"><label for="loc">Where is the site?</label></div>
+        <div class="field-row">
+          <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates, plus code or map link" aria-describedby="guide">
+          <button class="btn btn-red btn-lg" id="go" type="submit"><span>Screen this site</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <p class="guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
+        <div class="c-foot">
+          <p class="samples">No site handy? Open a sample: <span id="samples"></span></p>
+          <button type="button" class="linkbtn" id="bulkToggle">Paste a list of sites</button>
+        </div>
+        <div class="bulk" id="bulk" hidden>
+          <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
+          <textarea id="bulkText" rows="4" placeholder="32.6411, -97.0583&#10;FM 664 and I-45, Ennis TX&#10;8644R2XQ+5C"></textarea>
+          <div class="bulk-row"><button class="btn btn-ghost" type="button" id="bulkGo">Screen the list</button><span class="bulk-status" id="bulkStatus" role="status"></span></div>
+          <ol class="bulk-list" id="bulkList" hidden></ol>
+        </div>
+        <p class="notice" id="notice" role="alert" hidden></p>
+        <div class="picks notice-picks" id="noticePicks" hidden></div>
+      </form>
+    </div>
+    <aside class="monitor" aria-label="What the screen reads">
+      <div class="mon-head"><span>The surveyor's worklist</span><span class="mon-state" id="monState">Standing by</span></div>
+      <div class="wf-bar" aria-hidden="true"><i></i></div>
+      <ol class="mon-list wf-list" id="monList"></ol>
+      <p class="mon-foot">Each step reads the public agency that keeps that record, live. If a service is down, that step says so and nothing is assumed.</p>
+    </aside>
+  </div>
+</section>
+<section class="results" id="results" hidden aria-label="Site screen results">
+  <div class="wrap">
+    <div class="res-head">
+      <div>
+        <p class="kicker" id="resKind">Site screen</p>
+        <h2 id="resTitle">Site</h2>
+        <p class="res-sub" id="resSub"></p>
+        <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
+        <p class="res-rec" id="resRec" hidden></p>
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
+        <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+        <a class="btn btn-line" href="#packet" id="btnPacket">Get the full packet</a>
+        <a class="btn btn-red" href="#packet" id="btnProposal">Request a proposal</a>
+      </div>
+    </div>
+    <div class="covers" id="covers" hidden>
+      <h3>What this covers</h3>
+      <ul>
+        <li>Every figure comes from public maps, read live and kept in this browser for up to a week. Each layer's source is named beside it.</li>
+        <li>Parcel lines are appraisal maps drawn for taxes, not boundaries. They can be off by tens of feet, and acreage is shown by source because the sources often disagree.</li>
+        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey. Where FEMA has no map, the land is unstudied, not cleared.</li>
+        <li>Wetlands are mapped indicators from the National Wetlands Inventory, not a delineation. Soils and terrain are screening reads, not a geotechnical report or design topography.</li>
+        <li>Transmission lines are shown by proximity only and say nothing about available capacity. City limits are mapped limits, not a zoning finding.</li>
+        <li>Road frontage means a mapped public road line runs within about 100 ft of the tract. It is not legal access; frontage, right-of-way and easements are confirmed by title and survey.</li>
+        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map, not a record width.</li>
+        <li>This is a preliminary screen, not a survey, and not for conveyance, design or construction.</li>
+      </ul>
+    </div>
+    <div class="match" id="matchBox" hidden aria-live="polite"></div>
+    <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
+    <div class="insights" id="insights" aria-live="polite"></div>
+    <div class="res-grid">
+      <div class="sheet-col">
+        <div class="viewbar" role="tablist" aria-label="Exhibit view">
+          <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
+          <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
+          <span class="vb-gap"></span>
+          <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
+        </div>
+        <div class="layers" id="layers" aria-label="Layers"></div>
+        <div class="sheet-wrap" id="sheetWrap">
+          <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
+          <div class="cursor-hud" id="cursorHud" hidden></div>
+          <div class="sketchbar" id="sketchBar" hidden>
+            <span>Click the sheet to place corners. <strong id="sketchCount">0</strong> placed.</span>
+            <button class="btn btn-small" type="button" id="sketchUndo">Undo</button>
+            <button class="btn btn-small btn-red" type="button" id="sketchDone">Screen this outline</button>
+            <button class="btn btn-small" type="button" id="sketchCancel">Cancel</button>
+          </div>
+        </div>
+        <div class="model-wrap" id="modelWrap" hidden>
+          <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
+          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL · NOT A SURVEY</div>
+          <p class="model-cap" id="modelCap"></p>
+        </div>
+        <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
+      </div>
+      <aside class="panel" aria-label="Screen summary">
+        <div class="panel-h"><span>Public record · live</span><span class="panel-live" id="panelLive">Live</span></div>
+        <ol class="readout" id="readout"></ol>
+        <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
+        <div class="adj" id="adjBox" hidden>
+          <h4>Assemblage</h4>
+          <p id="adjText">Click a neighboring parcel on the sheet to add it to the screen. Layers recompute for the combined outline.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="packet" id="packet">
+    <div class="wrap packet-grid">
+      <div class="packet-copy">
+        <p class="kicker">The full packet</p>
+        <h2>Open the complete screen.</h2>
+        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and it opens right here, ready to save as a PDF. The findings above stay free either way.</p>
+        <ul class="pk-list" id="pkList">
+          <li><b>Full-size sheet</b> in the same 24 × 36 layout as our survey deliverables</li>
+          <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
+          <li><b>Record references</b> read from the appraisal description</li>
+          <li><b>Terrain and rough earthwork</b> from public lidar, with 3D model views</li>
+          <li><b>The survey that fits</b> where your site stands, and what a licensed survey still has to answer</li>
+          <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
+        </ul>
+        <div class="brief locked" id="briefWrap">
+          <div class="brief-in" id="brief"></div>
+          <div class="lock-veil"><span>The rest of the brief comes with the packet</span></div>
+        </div>
+      </div>
+      <div class="packet-form">
+        <form id="reqForm" novalidate>
+          <fieldset class="pf-want" id="wantSet">
+            <legend>What would you like?</legend>
+            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, open here to save as a PDF</i></span></label>
+            <label class="want"><input type="radio" name="want" value="proposal"><span><b>The packet and a survey proposal</b><i>A written scope and price for this tract. Nothing is ordered until you approve it.</i></span></label>
+          </fieldset>
+          <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
+          <p class="pf-gap" id="pfGap" hidden></p>
+          <fieldset class="pf-chips" id="tractSet">
+            <legend>Is this the tract you mean?</legend>
+            <div class="chip-row">
+              <label class="chip-r"><input type="radio" name="tract" value="whole"><span>Yes, the whole parcel</span></label>
+              <label class="chip-r"><input type="radio" name="tract" value="more"><span>More than this parcel</span></label>
+              <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
+              <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="pf-chips" id="stageSet">
+            <legend>Where are you with this site?</legend>
+            <div class="chip-row" id="stages"></div>
+          </fieldset>
+          <fieldset class="pf-chips" id="typeSet">
+            <legend>What's planned for it? <span class="opt">optional</span></legend>
+            <div class="chip-row" id="types"></div>
+          </fieldset>
+          <p class="pf-rec" id="pfRec" hidden></p>
+          <div class="pf-grid">
+            <label>Name<input name="name" type="text" autocomplete="name" required></label>
+            <label>Work email<input name="email" type="email" autocomplete="email" required></label>
+            <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
+            <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+            <label>Your role
+              <select name="role" required>
+                <option value="">Choose one</option>
+                <option>Land broker</option><option>Developer or acquisitions</option><option>Site selector or adviser</option><option>Landowner</option><option>Economic development</option><option>Civil engineer</option><option>Lender or title</option><option>Other</option>
+              </select>
+            </label>
+            <label>Timing
+              <select name="timing" required>
+                <option value="">Choose one</option>
+                <option>Just screening</option><option>Within 30 days</option><option>1 to 3 months</option><option>Later this year</option>
+              </select>
+            </label>
+            <label class="wide">Note <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Anything that would help, such as the part of the tract you care about or a target closing date"></textarea></label>
+            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
+            <label class="check wide"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
+          </div>
+          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Open my packet</button>
+          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold. Road access, boundary lines and acreage are not verified by this screen.</p>
+          <p class="notice" id="reqErr" role="alert" hidden></p>
+        </form>
+        <div class="done" id="reqDone" hidden tabindex="-1">
+          <p class="kicker">Packet open</p>
+          <h3 id="doneH">Your packet is open below.</h3>
+          <ol class="next">
+            <li><strong>Save it now.</strong> The sheet and the full brief are unlocked on this screen. Save them as a PDF to forward to your team.</li>
+            <li><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
+            <li><strong>If you asked for a proposal,</strong> it comes as a separate written scope and price. Nothing is ordered until you approve it.</li>
+          </ol>
+          <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Save sheet and brief as PDF</button>
+          <button class="btn btn-line" type="button" id="again">Screen another site</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="explain" aria-labelledby="whatH">
+  <div class="wrap">
+    <p class="kicker light">Know the limits</p>
+    <h2 id="whatH">What this screen is, and what it is not</h2>
+    <div class="two">
+      <div class="ex-card">
+        <h3>It assembles the first look</h3>
+        <p>The facts most people gather on the first day: the appraisal parcel and its neighbors, FEMA's mapped flood zones, the National Wetlands Inventory, mapped streams, NRCS soils, USGS lidar terrain, public transmission lines, and whether the tract sits inside mapped city limits. Each layer carries its source and date.</p>
+        <p>The data has been public for years. What cost money was assembling it: a desktop feasibility report, a data seat, or an afternoon of map tabs on a tract you may never buy.</p>
+      </div>
+      <div class="ex-card">
+        <h3>It does not replace licensed or certified work</h3>
+        <ul class="ticks">
+          <li>A boundary or ALTA/NSPS survey, sealed by a Texas RPLS</li>
+          <li>A design topographic survey and quantities</li>
+          <li>A wetland delineation or a Phase I ESA</li>
+          <li>A geotechnical report</li>
+          <li>A city zoning verification letter</li>
+          <li>A utility capacity or interconnection study</li>
+          <li>A title commitment</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="shortlist" id="shortlist" aria-labelledby="slH">
+  <div class="wrap">
+    <div class="sl-head">
+      <div><p class="kicker">Compare</p><h2 id="slH">Your short list</h2></div>
+      <div class="sl-actions">
+        <a class="btn btn-red" href="#packet" id="slPacket">Get the list packet</a>
+        <button class="linkbtn" type="button" id="slClear">Clear the list</button>
+      </div>
+    </div>
+    <p class="sl-note">Saved in this browser only. Nothing on the list reaches ASC unless you ask for a packet.</p>
+    <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract; it is not legal access. Each link reruns the screen with today's data.</p>
+    <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
+  </div>
+</section>
+<section class="kept" aria-labelledby="keptH">
+  <div class="wrap kept-grid">
+    <div>
+      <p class="kicker light">When a site is kept</p>
+      <h2 id="keptH">One crew for the boundary and the ground.</h2>
+      <p>Once a tract is under option or contract, the questions this screen can't answer get real: where the boundary actually is, which recorded easements touch it, and what the ground actually does.</p>
+      <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
+    </div>
+    <div class="kept-side">
+      <ul class="facts">
+        <li><b>Since 2009</b><span>Surveying land across Texas</span></li>
+        <li><b>Part 107</b><span>FAA-certified drone pilots on staff</span></li>
+        <li><b>Veteran</b><span>Owned and operated</span></li>
+      </ul>
+      <a class="btn btn-red btn-lg" id="altLink" href="/contact#quote">Start a quote with this site</a>
+    </div>
+  </div>
+</section>
+<div class="noprint" aria-hidden="true">
+  <img src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@screen-v1.0.0-rc1/screen/img/sheet-logo.png" alt="" width="80" height="149">
+  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, opens on the Site Screen page once you add your contact details.</p>
+  <p>Adams Surveying Company · (469) 317-0250 · surveytx@txasc.com</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@screen-v1.0.0-rc1/screen/screen.js" defer></script>

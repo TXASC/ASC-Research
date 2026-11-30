@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Build the txasc.com (Webflow) version of Site Screen from the standalone page.
+
+Outputs, next to this file:
+  screen-embed.css  screen.css with every rule scoped under #asc-screen, plus print rules for the site page
+  fragment.html     the markup that goes in the Webflow HtmlEmbed on /site-screen
+
+Usage: python3 screen/embed/build.py <git-tag>
+The tag is the release jsDelivr serves the files from, e.g. screen-v1.0.0.
+"""
+import re, sys, pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+SRC = HERE.parent
+SCOPE = "#asc-screen"
+
+
+def split_top(sel):
+    """Split a selector list on commas that are not inside parentheses."""
+    out, depth, cur = [], 0, ""
+    for ch in sel:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+def scope_one(s):
+    if s in (":root", "html", "body"):
+        return SCOPE
+    if s == "*":
+        return f"{SCOPE},{SCOPE} *"
+    m = re.match(r"^(html|body)([.:\[][^\s>+~]*)?(.*)$", s)
+    if m and (m.group(1) == "html" or m.group(2) or m.group(3)):
+        tag, comp, rest = m.group(1), m.group(2) or "", m.group(3).strip()
+        if tag == "html":
+            return f"{SCOPE}{comp}{(' ' + rest) if rest else ''}"
+        if not rest:
+            return f"body{comp}"  # body-level rule (e.g. the test-mode badge) stays on body
+        return f"body{comp} {SCOPE} {rest}"
+    return f"{SCOPE} {s}"
+
+
+def scope_css(css):
+    out, i, n = [], 0, len(css)
+    while i < n:
+        if css.startswith("/*", i):
+            j = css.index("*/", i) + 2; out.append(css[i:j]); i = j; continue
+        if css[i].isspace():
+            out.append(css[i]); i += 1; continue
+        j = css.index("{", i)
+        head = css[i:j].strip()
+        # find matching brace
+        depth, k = 0, j
+        while True:
+            if css[k] == "{": depth += 1
+            elif css[k] == "}":
+                depth -= 1
+                if depth == 0: break
+            k += 1
+        body = css[j + 1:k]
+        if head.startswith("@media") or head.startswith("@supports"):
+            out.append(head + "{" + scope_css(body) + "}")
+        elif head.startswith("@"):
+            out.append(head + "{" + body + "}")
+        else:
+            out.append(",".join(scope_one(s) for s in split_top(head)) + "{" + body + "}")
+        i = k + 1
+    return "".join(out)
+
+
+PRINT_OLD = re.compile(r"/\* Printing: the public preview doesn't print\..*?\n@media print\{.*?\n\}\n", re.S)
+
+SITE_EXTRA = f"""
+/* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
+{SCOPE}{{--hd:"ASC Archivo","Archivo","Arial Narrow",sans-serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}}
+{SCOPE} label{{margin-bottom:0;font-weight:inherit}}
+{SCOPE} ul,{SCOPE} ol{{margin-bottom:0}}
+{SCOPE} img{{vertical-align:baseline}}
+.asc-screen-wf{{display:none!important}}
+html{{scroll-padding-top:90px}}
+/* Printing on the site page: locked = a short note, unlocked = the packet only */
+@media print{{
+  body *:not(:has({SCOPE})):not({SCOPE}):not({SCOPE} *){{display:none!important}}
+  body,body *:has({SCOPE}){{background:#fff!important;padding:0!important;margin:0!important;box-shadow:none!important;min-height:0!important}}
+  body:not(.staff):not(.unlocked) {SCOPE}>*:not(.noprint){{display:none!important}}
+  body:not(.staff):not(.unlocked) {SCOPE}{{background:#fff}}
+  body:not(.staff):not(.unlocked) {SCOPE} .noprint{{display:block;padding:1in;font:14pt/1.5 var(--bd);color:#111}}
+  body:not(.staff):not(.unlocked) {SCOPE} .noprint img{{width:80px;height:auto;margin-bottom:20px}}
+  body:is(.staff,.unlocked) {SCOPE}{{background:#fff}}
+  @page{{size:17in 11in;margin:.3in}}
+  body:is(.staff,.unlocked) {SCOPE} :is(.hero,.explain,.shortlist,.kept,.res-actions,.viewbar,.layers,.panel,.insights,.wf-strip-wrap,.toast,.model-wrap,.packet-form,.pk-list,.packet-copy>p,.packet-copy>h2,.packet-copy>.kicker,.sheet-note,.cursor-hud,.lock-veil,.noprint){{display:none!important}}
+  body:is(.staff,.unlocked) {SCOPE} .results{{padding:0;background:#fff}}
+  body:is(.staff,.unlocked) {SCOPE} .results::before{{display:none}}
+  body:is(.staff,.unlocked) {SCOPE} .res-head{{display:none}}
+  body:is(.staff,.unlocked) {SCOPE} .res-grid{{display:block}}
+  body:is(.staff,.unlocked) {SCOPE} .sheet-wrap{{box-shadow:none;border-radius:0;break-after:page}}
+  body:is(.staff,.unlocked) {SCOPE} #sheet{{width:100%;height:auto;max-height:10.3in}}
+  body:is(.staff,.unlocked) {SCOPE} .packet{{background:#fff;padding:0;margin:0;border:0}}
+  body:is(.staff,.unlocked) {SCOPE} .packet-grid{{display:block}}
+  body:is(.staff,.unlocked) {SCOPE} .brief.locked .brief-in{{max-height:none}}
+  body:is(.staff,.unlocked) {SCOPE} .ctable{{font-size:9.5pt}}
+  body:is(.staff,.unlocked) {SCOPE} .b-card,body:is(.staff,.unlocked) {SCOPE} .ctable tr{{break-inside:avoid}}
+}}
+@media screen{{{SCOPE} .noprint{{display:none}}}}
+"""
+
+
+def main():
+    tag = sys.argv[1] if len(sys.argv) > 1 else "main"
+    base = f"https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@{tag}/screen/"
+    css = (SRC / "screen.css").read_text()
+    css, nsub = PRINT_OLD.subn("", css)
+    assert nsub == 1, "print block not found"
+    (HERE / "screen-embed.css").write_text("/* Generated by screen/embed/build.py from screen.css. Do not edit by hand. */\n" + scope_css(css) + SITE_EXTRA)
+
+    html = (SRC / "index.html").read_text()
+    main_ = re.search(r"<main>\n(.*?)\n</main>", html, re.S).group(1)
+    tail = re.search(r'(<div class="noprint".*?<div class="toast"[^>]*></div>)', html, re.S).group(1)
+    frag = main_ + "\n" + tail
+    frag = re.sub(r'(src|href)="img/', lambda m: f'{m.group(1)}="{base}img/', frag)
+    frag = frag.replace('href="https://www.txasc.com/contact#quote"', 'href="/contact#quote"')
+    frag = re.sub(r"\n\s*\n", "\n", frag)
+    out = (
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">\n'
+        f'<link rel="stylesheet" href="{base}embed/screen-embed.css">\n'
+        f'<div id="asc-screen">\n{frag}\n</div>\n'
+        f'<script src="{base}screen.js" defer></script>\n'
+    )
+    (HERE / "fragment.html").write_text(out)
+    print("css", len((HERE / "screen-embed.css").read_text()), "fragment", len(out))
+
+
+if __name__ == "__main__":
+    main()
