@@ -808,7 +808,10 @@ async function screenLayers(s, only){
         await sleep(400 + Math.random()*300); } }
     if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
-  if(!only && !s.sample && !s.states && nearTxLine(s)) fetchStates(s).then(st=>{ if(st && s === current){ s.states = st; drawSheet(s); } }).catch(()=>{});
+  // the state geometry is clipped to the frame it was read for, so a frame that grows (added parcels) reads it again
+  const fk = s.frame.map(v=>Math.round(v)).join(",");
+  if(!s.sample && s._statesFrame !== fk && nearTxLine(s)){ s._statesFrame = fk; s.states = null;
+    fetchStates(s).then(st=>{ if(st && s === current && s._statesFrame === fk){ s.states = st; drawSheet(s); } }).catch(()=>{}); }
   const tasks = [
     job("flood", async()=>{ const f = await fetchFlood(env, [c.lng,c.lat]); const polys = f.polys.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length);
       // an empty answer means no FEMA map here, which is not the same as outside the floodplain
@@ -1080,12 +1083,18 @@ function drawSheet(s){
       const xs = pts.map(p=>T.X(p[0])), ys = pts.map(p=>T.Y(p[1])), cx = xs.reduce((a,b)=>a+b)/xs.length, cy = ys.reduce((a,b)=>a+b)/ys.length;
       const lines = [[name==="MEXICO" ? "MEXICO" : "STATE OF " + name, LS.street, "d"], ["TEXAS RECORDS END AT THE STATE LINE", LS.rec]];
       const flat = leroyBlock(0, 0, lines, {ink:lc, halo:ls}), sw = Math.max(...xs)-Math.min(...xs), sh = Math.max(...ys)-Math.min(...ys);
-      const rot = sw < flat.w && sh > sw ? -90 : 0, hw = (rot ? flat.h : flat.w)/2 + 6, hh = (rot ? flat.w : flat.h)/2 + 6;
+      const rot = sw < flat.w && sh > sw ? -90 : 0;
+      // a sliver too thin for two lines gets the name alone, small, so it stays on its own side of the line
+      const thin = (rot ? sw : sh) < flat.h + 4, use = thin ? [[lines[0][0], LS.rec, "d"]] : lines, blk = thin ? leroyBlock(0, 0, use, {ink:lc, halo:ls}) : flat;
+      const hw = (rot ? blk.h : blk.w)/2 + 6, hh = (rot ? blk.w : blk.h)/2 + 6;
       const x = Math.min(Math.max(cx, DX+hw), DX+DW-hw), y = Math.min(Math.max(cy, DY+hh), DY+DH-hh);
-      o.push(leroyBlock(x, y, lines, {rot, ink:lc, halo:ls}).svg); };
-    const g = 16, grid = []; for(let i=1;i<g;i++) for(let k=1;k<g;k++) grid.push([x0+(x1-x0)*i/g, y0+(y1-y0)*k/g]);
-    for(const n of ST.others) place(n.name, grid.filter(p=>inRings(p[0],p[1],n.rings)));
-    if(ST.mexico) place("MEXICO", grid.filter(p=>!inRings(p[0],p[1],ST.txRings) && !ST.others.some(n=>inRings(p[0],p[1],n.rings)))); }
+      o.push(leroyBlock(x, y, use, {rot, ink:lc, halo:ls}).svg); };
+    // sample the frame on a grid, finer when a strip is too thin for the coarse one to land in
+    const pick = test => { for(const g of [16, 64, 200]){ const pts = [];
+        for(let i=1;i<g;i++) for(let k=1;k<g;k++){ const p = [x0+(x1-x0)*i/g, y0+(y1-y0)*k/g]; if(test(p)) pts.push(p); }
+        if(pts.length) return pts; } return []; };
+    for(const n of ST.others) place(n.name, pick(p=>inRings(p[0],p[1],n.rings)));
+    if(ST.mexico) place("MEXICO", pick(p=>!inRings(p[0],p[1],ST.txRings) && !ST.others.some(n=>inRings(p[0],p[1],n.rings)))); }
   if(SKETCH && SKETCH.pts.length){ o.push(`<path d="${pathOf([SKETCH.pts],T,SKETCH.pts.length>2)}" fill="rgba(146,26,29,.12)" stroke="#921A1D" stroke-width="2" stroke-dasharray="6 3"/>`);
     for(const p of SKETCH.pts) o.push(`<circle cx="${T.X(p[0])}" cy="${T.Y(p[1])}" r="4" fill="#921A1D"/>`); }
   o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="-12" letter-spacing="10">PRELIMINARY</text><text font-size="38" y="40" letter-spacing="12">NOT A SURVEY</text></g>`);
