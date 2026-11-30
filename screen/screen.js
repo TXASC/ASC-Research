@@ -1670,13 +1670,14 @@ async function submitRequest(e){
 /* The page on txasc.com carries a hidden native Webflow form ("Site Screen request").
    The request goes through it, so it lands in Webflow's form submissions and the site's notification email.
    Off the site (the GitHub preview) there is no form and nothing is sent. */
+const tc = v => v ? String(v).toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase()) : "";
 function webflowForm(){ return document.querySelector('form[data-name="Site Screen request"]'); }
 function requestFields(row, s){
   const P = row.packet || {}, yn = v => v ? "Yes" : "No", lines = [];
   if(P.record){ const r = P.record; if(r.legal) lines.push("Legal (appraisal): " + r.legal); if(r.deed) lines.push("Deed: " + r.deed + (r.deed_date ? " (" + r.deed_date + ")" : "")); if(r.plat) lines.push("Plat: " + r.plat); }
   if(P.acreage && P.acreage.length) lines.push("Acreage: " + P.acreage.map(a=>a.source + " " + a.acres).join("; ") + (P.acreage_gap ? " | " + P.acreage_gap : ""));
   if(P.owner && P.owner.some(Boolean)) lines.push("Owner of record: " + P.owner.filter(Boolean).join("; "));
-  if(P.adjoiners && P.adjoiners.length) lines.push("Adjoiners: " + P.adjoiners.slice(0,12).map(a=>(a.owner||"?") + (a.deed ? " [" + a.deed + "]" : "") + " " + a.shared_ft + " ft").join("; ") + (P.adjoiners.length > 12 ? "; +" + (P.adjoiners.length-12) + " more" : ""));
+  if(P.adjoiners && P.adjoiners.length) lines.push("Adjoiners: " + P.adjoiners.slice(0,12).map(a=>(a.owner||"owner not listed") + (a.deed ? " [" + a.deed + "]" : "") + " " + a.shared_ft + " ft").join("; ") + (P.adjoiners.length > 12 ? "; +" + (P.adjoiners.length-12) + " more" : ""));
   if(P.roads && P.roads.length) lines.push("Roads: " + P.roads.slice(0,6).map(r=>r.name + (r.row_ft ? " (" + r.row_ft + " ft ROW" + (r.row_src ? ", " + r.row_src : "") + ")" : "")).join("; "));
   if(P.road_touch != null) lines.push("Mapped road within ~100 ft: " + yn(P.road_touch) + " (not legal access)");
   if(P.fema_effective) lines.push("FEMA map effective: " + P.fema_effective);
@@ -1686,7 +1687,7 @@ function requestFields(row, s){
     "Name": row.name, "Email": row.email, "Phone": row.phone || "", "Company": row.company || "",
     "Role": row.role || "", "Timing": row.timing || "", "Wants": row.wants_proposal ? "Packet and a proposal" : "Packet",
     "Wants-Records": yn(row.wants_records), "Note": row.note || "",
-    "Site": row.location || "", "Screen-No": P.screen_no || "", "County": row.county || "", "Acres": row.acres == null ? "" : String(row.acres),
+    "Site": row.location || "", "Screen-No": P.screen_no || "", "County": tc(row.county), "Acres": row.acres == null ? "" : String(row.acres),
     "Coordinates": row.lat == null ? "" : row.lat + ", " + row.lng, "Appraisal-ID": row.prop_id || "",
     "Flood": row.flood_zones ? row.flood_zones + (row.pct_outside_floodplain != null ? " | about " + row.pct_outside_floodplain + "% outside mapped floodplain (approximate)" : "") : "",
     "Suggested-Survey": row.survey || "", "Stage": STAGE, "Site-Type": row.site_type || "", "Came-From": FOR || "direct",
@@ -1708,7 +1709,7 @@ function sendWebflow(form, fields){
 /* Hand the screen to the quote form on /contact so nothing is typed twice */
 function quoteHandoff(){ const s = current; if(!s) return;
   const L = s.layers || {}, rec = recommend(s);
-  const h = { title: s.sample ? "" : String(s.title).slice(0,160), loc: s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`), county: s.county || "",
+  const h = { title: s.sample ? "" : String(s.title).slice(0,160), loc: s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`), county: tc(s.county),
     acres: s.pin || s.sample ? null : +s.acres.toFixed(2), flood: L.flood && L.flood.status==="ok" ? (L.flood.zonesOnTract.join(", ") || "X") : "", link: s.sample ? "" : shareURL(s),
     no: screenNo(s), survey: FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key };
   try { sessionStorage.setItem("asc_screen", JSON.stringify(h)); } catch(_){}
@@ -1987,4 +1988,12 @@ function init(){
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
       const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); } }); } }
 }
+/* On the site page, keep site-wide restyle experiments (the staging-only Field Notes theme tags elements with fn-* classes)
+   off the tool, so staging shows the tool the way it will look on txasc.com. No effect anywhere else. */
+function keepToolStyles(){ const root = document.getElementById("asc-screen"); if(!root) return;
+  const strip = el => { if(el.classList) [...el.classList].forEach(c=>{ if(c.startsWith("fn-")) el.classList.remove(c); }); };
+  strip(root); root.querySelectorAll('[class*="fn-"]').forEach(strip);
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type === "attributes") strip(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeType===1){ strip(n); n.querySelectorAll('[class*="fn-"]').forEach(strip); } }); } })
+    .observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); }
+keepToolStyles();
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
