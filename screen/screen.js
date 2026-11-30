@@ -1700,8 +1700,8 @@ async function submitRequest(e){
     else await sleep(200); // GitHub preview: nothing is sent, the packet opens locally
     track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
     try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
-    f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is open below.` : "Your request is in.";
-    $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet unlocked.");
+    f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is ready to download.` : "Your request is in.";
+    $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet ready to download.");
   } catch(ex){
     err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Site Screen packet: "+(s?s.title:"site"))}&body=${encodeURIComponent((s?shareURL(s)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false;
   } finally { btn.disabled = false; updWant(); }
@@ -1756,7 +1756,7 @@ function quoteHandoff(){ const s = current; if(!s) return;
   track("quote_click", {county:h.county||"none", acres_band:acreBand(h.acres), survey:h.survey});
 }
 
-function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Open my packet and request a proposal" : "Open my packet"; }
+function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Download the packet and request a proposal" : "Download the packet"; }
 /* ===== Bulk ===== */
 async function runBulk(){
   const lines = $("#bulkText").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,30); if(!lines.length) return;

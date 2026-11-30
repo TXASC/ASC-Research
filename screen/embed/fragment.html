@@ -51,7 +51,7 @@
       <div class="res-actions">
         <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
         <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
-        <a class="btn btn-line" href="#packet" id="btnPacket">Get the full packet</a>
+        <a class="btn btn-line" href="#packet" id="btnPacket">Download the packet</a>
         <a class="btn btn-red" href="#packet" id="btnProposal">Request a proposal</a>
       </div>
     </div>
@@ -118,8 +118,8 @@
     <div class="wrap packet-grid">
       <div class="packet-copy">
         <p class="kicker">The full packet</p>
-        <h2>Open the complete screen.</h2>
-        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and it opens right here, ready to save as a PDF. The findings above stay free either way.</p>
+        <h2>Download the complete screen.</h2>
+        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and download it right here as a PDF. The findings above stay free either way.</p>
         <ul class="pk-list" id="pkList">
           <li><b>Full-size sheet</b> in the same 24 × 36 layout as our survey deliverables</li>
           <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
@@ -137,7 +137,7 @@
         <form id="reqForm" novalidate>
           <fieldset class="pf-want" id="wantSet">
             <legend>What would you like?</legend>
-            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, open here to save as a PDF</i></span></label>
+            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, ready to download as a PDF</i></span></label>
             <label class="want"><input type="radio" name="want" value="proposal"><span><b>The packet and a survey proposal</b><i>A written scope and price for this tract. Nothing is ordered until you approve it.</i></span></label>
           </fieldset>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
@@ -181,20 +181,20 @@
             <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
             <label class="check wide"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
           </div>
-          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Open my packet</button>
+          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
           <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold. Road access, boundary lines and acreage are not verified by this screen.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
         <div class="done" id="reqDone" hidden tabindex="-1">
-          <p class="kicker">Packet open</p>
-          <h3 id="doneH">Your packet is open below.</h3>
+          <p class="kicker">Packet ready</p>
+          <h3 id="doneH">Your packet is ready to download.</h3>
           <ol class="next">
-            <li><strong>Save it now.</strong> The sheet and the full brief are unlocked on this screen. Save them as a PDF to forward to your team.</li>
+            <li><strong>Download it now.</strong> The sheet and the full brief are unlocked on this screen. Download them as a PDF to forward to your team.</li>
             <li><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
             <li><strong>If you asked for a proposal,</strong> it comes as a separate written scope and price. Nothing is ordered until you approve it.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
-          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Save sheet and brief as PDF</button>
+          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
           <button class="btn btn-line" type="button" id="again">Screen another site</button></div>
         </div>
       </div>
@@ -231,7 +231,7 @@
     <div class="sl-head">
       <div><p class="kicker">Compare</p><h2 id="slH">Your short list</h2></div>
       <div class="sl-actions">
-        <a class="btn btn-red" href="#packet" id="slPacket">Get the list packet</a>
+        <a class="btn btn-red" href="#packet" id="slPacket">Download the list packet</a>
         <button class="linkbtn" type="button" id="slClear">Clear the list</button>
       </div>
     </div>
@@ -261,7 +261,7 @@
 </section>
 <div class="noprint" aria-hidden="true">
   <img src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/sheet-logo.png" alt="" width="80" height="149">
-  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, opens on the Site Screen page once you add your contact details.</p>
+  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
   <p>Adams Surveying Company · (469) 317-0250 · surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
