@@ -50,6 +50,8 @@ const CONFIG = {
   // the city calls the layer incomplete, so a miss says nothing.
   dallasPlats: "https://services2.arcgis.com/rwnOSbfKSwyTBcwN/ArcGIS/rest/services/Plats/FeatureServer/4",
   // Parcel outlines for counties the statewide feed can miss: Hidalgo CAD parcels as published for the RGV 911 district
+  // US Census TIGERweb state boundaries, read only when the sheet frame reaches the Texas line
+  states: "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
   parcelFallback: [{county:"HIDALGO", box:[-98.6, 26.0, -97.85, 26.8], url:"https://gis.rgv911.org/server/rest/services/RGV911_Web_Apps_MIL1/MapServer/7"}]
 };
 
@@ -468,6 +470,32 @@ async function fetchCity(p){
   const r = (j.results||[])[0]; return r ? {name:r.attributes.city_name, edited:r.attributes.last_edited_date} : {name:null};
 }
 
+/* ===== Neighboring states (sheets that reach the Texas line) ===== */
+// Texas appraisal, road and city data stop at the state line, so the far side of a border sheet would
+// otherwise read as empty paper. The state line is drawn and the far side is named.
+const STATE_NAME = {OK:"OKLAHOMA", NM:"NEW MEXICO", LA:"LOUISIANA", AR:"ARKANSAS"};
+function nearTxLine(s){ const [x0,y0,x1,y1] = s.frame, diagKm = Math.hypot(x1-x0, y1-y0)/FT/1000;
+  return txEdgeKm(s.center) < diagKm/2 + 3; }
+async function fetchStates(s){
+  const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
+  const j = await getJSON(CONFIG.states + "/query?" + qs({geometry:[a[0],a[1],b[0],b[1]].join(","), geometryType:"esriGeometryEnvelope", inSR:4326,
+    spatialRel:"esriSpatialRelIntersects", outFields:"STUSAB", returnGeometry:true, outSR:4326, maxAllowableOffset:0.00004, f:"json"}), {}, 15000);
+  const feats = (j.features||[]).filter(f=>f.geometry && f.geometry.rings);
+  const tx = feats.find(f=>f.attributes.STUSAB==="TX");
+  if(!tx) return null;
+  const toFt = rr => rr.map(r=>r.map(s.P.f));
+  const txRings = fitRings(toFt(tx.geometry.rings), s.frame);
+  const others = feats.filter(f=>STATE_NAME[f.attributes.STUSAB]).map(f=>({name:STATE_NAME[f.attributes.STUSAB], rings:fitRings(toFt(f.geometry.rings), s.frame)})).filter(o=>o.rings.length);
+  // ground in the frame that no US state covers: along the Rio Grande that is Mexico (the Gulf side is left alone)
+  let mexico = null;
+  if(s.center.lat < 31.95 && s.center.lng < -97.14){ const pts = [], n = 14;
+    for(let i=0;i<=n;i++) for(let k=0;k<=n;k++){ const x = x0+(x1-x0)*i/n, y = y0+(y1-y0)*k/n;
+      if(!inRings(x,y,txRings) && !others.some(o=>inRings(x,y,o.rings))) pts.push([x,y]); }
+    if(pts.length >= 3) mexico = {name:"MEXICO", at:pts.reduce((m,p)=>[m[0]+p[0]/pts.length, m[1]+p[1]/pts.length],[0,0]), pts}; }
+  if(!others.length && !mexico) return null;
+  return {txRings, others, mexico};
+}
+
 /* ===== Owner, adjoiners and record labels (public appraisal roll) ===== */
 const ownerName = v => { const t = String(v||"").replace(/\s+/g," ").trim(); return !t || /^(UNKNOWN|NONE|N\/A|CONFIDENTIAL|NULL)$/i.test(t) ? null : t.toUpperCase(); };
 // "D.R.D.C.T." style record abbreviations from the county name
@@ -780,6 +808,10 @@ async function screenLayers(s, only){
         await sleep(400 + Math.random()*300); } }
     if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
+  // the state geometry is clipped to the frame it was read for, so a frame that grows (added parcels) reads it again
+  const fk = s.frame.map(v=>Math.round(v)).join(",");
+  if(!s.sample && s._statesFrame !== fk && nearTxLine(s)){ s._statesFrame = fk; s.states = null;
+    fetchStates(s).then(st=>{ if(st && s === current && s._statesFrame === fk){ s.states = st; drawSheet(s); } }).catch(()=>{}); }
   const tasks = [
     job("flood", async()=>{ const f = await fetchFlood(env, [c.lng,c.lat]); const polys = f.polys.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length);
       // an empty answer means no FEMA map here, which is not the same as outside the floodplain
@@ -1014,6 +1046,13 @@ function drawSheet(s){
   if(LAYER_ON.water && wa && wa.status==="ok"){ o.push(`<g${fx("water")}>`); for(const i of wa.items){
     if(i.paths) o.push(`<path d="${pathOf(i.paths,T,false)}" fill="none" stroke="#2a86c0" stroke-width="1.6"/>`);
     if(i.rings) o.push(`<path d="${pathOf(i.rings,T)}" fill="#2a86c0" fill-opacity=".18" stroke="#2a86c0" stroke-width=".9"/>`); } o.push(`</g>`); }
+  // the state line and the far side of it, named, so a border sheet never shows unexplained empty paper
+  const ST = s.states;
+  if(ST){ const pad = [x0-(x1-x0), y0-(y1-y0), x1+(x1-x0), y1+(y1-y0)], box = [[pad[0],pad[1]],[pad[2],pad[1]],[pad[2],pad[3]],[pad[0],pad[3]]];
+    const tint = aerialOn ? "rgba(255,255,255,.28)" : "rgba(120,120,120,.10)";
+    for(const n of ST.others) o.push(`<path d="${pathOf(n.rings,T)}" fill="${tint}" stroke="none" pointer-events="none"/>`);
+    if(ST.mexico) o.push(`<path d="${pathOf([box, ...ST.txRings],T)}" fill="${tint}" fill-rule="evenodd" stroke="none" pointer-events="none"/>`);
+    o.push(`<path d="${pathOf(ST.txRings,T)}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`); }
   // neighbors, labeled from the appraisal roll like adjoiner callouts
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok"){ o.push(`<g${fx("adj")}>`);
@@ -1038,6 +1077,24 @@ function drawSheet(s){
     : [...rec.map(t=>[t, LS.rec]), [`${acTxt(s.acres)} ACRES ±`, LS.tract, "d"], [`(${fmt(sig2(s.areaSqft),0)} SQ. FT. ±)`, LS.tractSub],
        [s.sample ? "SAMPLE TRACT" : s.sketch ? "SKETCHED OUTLINE" : s.added.length ? "APPRAISAL PARCELS (COMBINED)" : "APPRAISAL PARCEL" + (s.propId ? " " + s.propId : ""), LS.rec]];
   o.push(leroyBlock(T.X(cx), T.Y(cy), lbl, {ink:lc, halo:ls}).svg); }
+  if(ST){ const lc = aerialOn ? "#fff" : "#333", ls = aerialOn ? "#111" : halo;
+    // name each far side at the middle of its own ground; a narrow strip gets the name turned along it, and no name leaves the drawing
+    const place = (name, pts) => { if(!pts.length) return;
+      const xs = pts.map(p=>T.X(p[0])), ys = pts.map(p=>T.Y(p[1])), cx = xs.reduce((a,b)=>a+b)/xs.length, cy = ys.reduce((a,b)=>a+b)/ys.length;
+      const lines = [[name==="MEXICO" ? "MEXICO" : "STATE OF " + name, LS.street, "d"], ["TEXAS RECORDS END AT THE STATE LINE", LS.rec]];
+      const flat = leroyBlock(0, 0, lines, {ink:lc, halo:ls}), sw = Math.max(...xs)-Math.min(...xs), sh = Math.max(...ys)-Math.min(...ys);
+      const rot = sw < flat.w && sh > sw ? -90 : 0;
+      // a sliver too thin for two lines gets the name alone, small, so it stays on its own side of the line
+      const thin = (rot ? sw : sh) < flat.h + 4, use = thin ? [[lines[0][0], LS.rec, "d"]] : lines, blk = thin ? leroyBlock(0, 0, use, {ink:lc, halo:ls}) : flat;
+      const hw = (rot ? blk.h : blk.w)/2 + 6, hh = (rot ? blk.w : blk.h)/2 + 6;
+      const x = Math.min(Math.max(cx, DX+hw), DX+DW-hw), y = Math.min(Math.max(cy, DY+hh), DY+DH-hh);
+      o.push(leroyBlock(x, y, use, {rot, ink:lc, halo:ls}).svg); };
+    // sample the frame on a grid, finer when a strip is too thin for the coarse one to land in
+    const pick = test => { for(const g of [16, 64, 200]){ const pts = [];
+        for(let i=1;i<g;i++) for(let k=1;k<g;k++){ const p = [x0+(x1-x0)*i/g, y0+(y1-y0)*k/g]; if(test(p)) pts.push(p); }
+        if(pts.length) return pts; } return []; };
+    for(const n of ST.others) place(n.name, pick(p=>inRings(p[0],p[1],n.rings)));
+    if(ST.mexico) place("MEXICO", pick(p=>!inRings(p[0],p[1],ST.txRings) && !ST.others.some(n=>inRings(p[0],p[1],n.rings)))); }
   if(SKETCH && SKETCH.pts.length){ o.push(`<path d="${pathOf([SKETCH.pts],T,SKETCH.pts.length>2)}" fill="rgba(146,26,29,.12)" stroke="#921A1D" stroke-width="2" stroke-dasharray="6 3"/>`);
     for(const p of SKETCH.pts) o.push(`<circle cx="${T.X(p[0])}" cy="${T.Y(p[1])}" r="4" fill="#921A1D"/>`); }
   o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="-12" letter-spacing="10">PRELIMINARY</text><text font-size="38" y="40" letter-spacing="12">NOT A SURVEY</text></g>`);
@@ -1127,8 +1184,9 @@ function notesColumn(s, T){
   head("GENERAL NOTES"); widen();
   const lid = t && t.grid && t.grid.lidar;
   const gn = [
+    "This is not a boundary survey and should not be used as such.",
     "This sheet assembles public data. No field work was performed and nothing shown was located on the ground.",
-    "Tract lines come from county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet and are not a boundary.",
+    "Tract lines come from county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet.",
     t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate. Not a design topographic survey.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
     "Positions are geographic (WGS 84) from public map services. No survey datum, coordinate system or survey basis is established.",
     "Transmission lines (HIFLD) show proximity only. They say nothing about capacity, service, cost or timing."];
