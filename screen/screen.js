@@ -1656,8 +1656,10 @@ async function submitRequest(e){
   const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Opening…";
   try {
     const wf = webflowForm();
-    if(!dry && wf) await sendWebflow(wf, requestFields(row, s));
-    else await sleep(dry ? 500 : 200);
+    if(dry) await sleep(500);
+    else if(wf) await sendWebflow(wf, requestFields(row, s));
+    else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
+    else await sleep(200); // GitHub preview: nothing is sent, the packet opens locally
     track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
     try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
     f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is open below.` : "Your request is in.";
