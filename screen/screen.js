@@ -1236,7 +1236,7 @@ function titleStrip(s){
   o.push(`<line x1="${TX}" y1="5" x2="${TX}" y2="${SH-5}" stroke="#111" stroke-width="1.4"/>`);
   o.push(`<image href="${BASE}img/sheet-logo.png" x="${cx-39}" y="20" width="78" height="${(78*950/510).toFixed(1)}"/>`);
   o.push(`<line x1="${TX}" y1="186" x2="${SW-5}" y2="186" stroke="#111" stroke-width="1.2"/>`);
-  ["1475 Richardson Drive, Suite 255","Richardson, TX 75080","Ph: (469) 317-0250","www.txasc.com","surveytx@txasc.com"].forEach((l,i)=>o.push(`<text x="${cx}" y="${202+i*10.5}" text-anchor="middle" font-family="${SF}" font-size="${i===0?6.1:7}" fill="#111">${esc(l)}</text>`));
+  ["TBPELS Firm No. 10177500","Ph: (469) 317-0250","www.txasc.com","surveytx@txasc.com"].forEach((l,i)=>o.push(`<text x="${cx}" y="${204+i*12}" text-anchor="middle" font-family="${SF}" font-size="${i===0?6.1:7}" fill="#111">${esc(l)}</text>`));
   o.push(`<line x1="${TX}" y1="258" x2="${SW-5}" y2="258" stroke="#111" stroke-width="1.2"/>`);
   const tl = sheetTitleLines(s), mid = 258 + (606-258)/2;
   o.push(`<g transform="translate(${cx} ${mid}) rotate(-90)" font-family="${SF}" text-anchor="middle" fill="#111">${tl.map((l,i)=>`<text y="${(i-(tl.length-1)/2)*14+4}" font-size="${i===0?11:10}" font-weight="${i===0?600:400}">${esc(l)}</text>`).join("")}</g>`);
