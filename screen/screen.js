@@ -1007,10 +1007,27 @@ function sheetTitleLines(s){
   const abs = r.abstract ? "Abstract No. " + r.abstract : "";
   return ["PRELIMINARY SITE SCREEN", String(s.title||"Site").toUpperCase(), (s.pin ? `NO PARCEL MATCHED · ${PIN_R}-FT RADIUS AT PIN` : `BEING ${acTxt(s.acres)} ACRES ±`), rec || abs || (s.sample ? "ILLUSTRATIVE SAMPLE TRACT" : s.pin ? "PARTIAL SCREEN, NOT A PARCEL" : s.sketch ? "SKETCHED OUTLINE" : "APPRAISAL PARCEL"), city + cty].map(t=>t.length>58?t.slice(0,56)+"…":t);
 }
-function drawSheet(s){
-  if(!s) return; if(ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
+/* Hero bento: the sample sheet and the three record cards point at each other. Hover a layer on the sheet or a card,
+   and the pair lights up with what that record means once it becomes a survey. When nobody is pointing, it steps through them. */
+function heroBento(){
+  const svg = $("#heroSheet"), cards = [...document.querySelectorAll(".hb-card[data-k]")]; if(!svg || !cards.length) return;
+  const of = { tract:"parcel", adj:"parcel", road:"parcel", flood:"flood", contours:"terrain" };
+  let cur = null, held = false, i = 0, timer = null;
+  const set = k => { if(k === cur) return; cur = k; svg.setAttribute("class", k ? "hl hl-" + k : "");
+    cards.forEach(c => c.classList.toggle("on", c.dataset.k === k)); };
+  const keys = cards.map(c => c.dataset.k), reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tick = () => { if(held || document.hidden) return; set(keys[i++ % keys.length]); };
+  if(!reduce){ setTimeout(()=>{ tick(); timer = setInterval(tick, 3600); }, 1400); }
+  svg.addEventListener("mouseover", e => { const g = e.target.closest && e.target.closest("[data-l]"); if(g && of[g.dataset.l]){ held = true; set(of[g.dataset.l]); } });
+  svg.addEventListener("mouseleave", () => { held = false; });
+  cards.forEach(c => { const go = () => { held = true; set(c.dataset.k); };
+    c.addEventListener("mouseenter", go); c.addEventListener("focus", go); c.addEventListener("click", go);
+    c.addEventListener("mouseleave", () => { held = false; }); });
+}
+function drawSheet(s, target){
+  if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
-  const fx = k => { if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
+  const fx = k => { if(target) return ` data-l="${k}"`; if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
   o.push(`<defs><filter id="fGhost"><feColorMatrix type="saturate" values="0.15"/></filter>
     <clipPath id="cpDraw"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath>
     <clipPath id="cpVic"><rect x="${NX+150}" y="${DY+4}" width="${NW-152}" height="112"/></clipPath>
@@ -1079,7 +1096,7 @@ function drawSheet(s){
   // tract: pale tint and a heavy boundary-weight line, as on the plotted sheets
   const probe = !!s.pin;
   if(probe){ o.push(`<path d="${pathOf(s.rings,T)}" fill="rgba(208,49,45,.05)" stroke="#921A1D" stroke-width="1.4" stroke-dasharray="5 4" pointer-events="none"/>`); const px = T.X(0), py = T.Y(0); o.push(`<path d="M${px-9} ${py}H${px+9}M${px} ${py-9}V${py+9}" stroke="#921A1D" stroke-width="1.6"/><circle cx="${px}" cy="${py}" r="3.2" fill="none" stroke="#921A1D" stroke-width="1.2"/>`); }
-  if(!probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="${aerialOn?"rgba(146,26,29,.16)":"rgba(208,49,45,.12)"}" fill-rule="evenodd" stroke="${aerialOn?"#fff":"#111"}" stroke-width="2.6" stroke-linejoin="round" class="tract"/>`);
+  if(!probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="${aerialOn?"rgba(146,26,29,.16)":"rgba(208,49,45,.12)"}" fill-rule="evenodd" stroke="${aerialOn?"#fff":"#111"}" stroke-width="2.6" stroke-linejoin="round" class="tract"${target?' data-l="tract"':""}/>`);
   if(aerialOn && !probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="none" stroke="#921A1D" stroke-width="1.2" pointer-events="none"/>`);
   if(s.added.length) for(const p of s.parcels) o.push(`<path class="adjp sel" data-oid="${esc(p.oid)}" d="${pathOf(p.ringsLL.map(r=>r.map(s.P.f)),T)}" fill="rgba(146,26,29,.001)" stroke="#921A1D" stroke-width=".9" stroke-dasharray="3 3"/>`);
   { const [cx,cy] = interiorPoint(s.rings), lc = aerialOn ? "#fff" : ink, ls = aerialOn ? "#111" : halo;
@@ -1118,6 +1135,7 @@ function drawSheet(s){
   o.push(notesColumn(s, T));
   o.push(titleStrip(s));
   o.push(`<rect x="5" y="5" width="${SW-10}" height="${SH-10}" rx="16" fill="none" stroke="#111" stroke-width="2.2"/>`);
+  if(target){ target.innerHTML = o.join("").replace(/id="([^"]+)"/g, 'id="hs-$1"').replace(/url\(#/g, "url(#hs-").replace(/href="#/g, 'href="#hs-'); return; }
   svg.innerHTML = `<title id="sheetTitle">Preliminary site screen sheet for ${esc(s.title||"site")}</title>` + o.join("");
 }
 /* Adjoiner and road labels, plat style: owner, called acreage or lot/block, deed record; road name with right-of-way width.
@@ -1999,6 +2017,9 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
+  const hs = $("#heroSheet"); if(hs){ try { const sm = SAMPLES.find(x=>x.id==="ind") || SAMPLES[0]; drawSheet(siteFromSample(sm), hs); } catch(e){ const f = hs.closest(".hb-sheet"); if(f) f.hidden = true; } }
+  const ho = document.querySelector(".hb-open"); if(ho) ho.addEventListener("click", ()=>{ $("#loc").value = ""; screen("sample:"+ho.dataset.s); });
+  heroBento();
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });
