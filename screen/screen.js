@@ -1522,6 +1522,9 @@ function zoomAt(f, px, py){ const k0 = ZM.k, k1 = Math.min(ZMAX, Math.max(1, k0*
 function resetZoom(){ ZM.k = 1; ZM.x = 0; ZM.y = 0; applyZoom(); }
 function initZoom(){
   const svg = $("#sheet"), wrap = $("#sheetWrap"); if(!svg || !wrap) return;
+  if(!$("#zoomBar")){ const z = document.createElement("div"); z.className = "zoombar"; z.id = "zoomBar"; z.setAttribute("aria-label", "Zoom the sheet");
+    z.innerHTML = `<button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button><span class="zlev" id="zLev" aria-live="polite">100%</span><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>`;
+    wrap.insertBefore(z, $("#sketchBar")); }
   $("#zIn").addEventListener("click", ()=>zoomAt(1.5)); $("#zOut").addEventListener("click", ()=>zoomAt(1/1.5)); $("#zFit").addEventListener("click", resetZoom);
   svg.addEventListener("wheel", e=>{ if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const [px,py] = svgPoint(e); zoomAt(Math.exp(-e.deltaY*0.0022), px, py); }, {passive:false});
   const pts = new Map(); let drag = null, pinch = null, swallow = false;
