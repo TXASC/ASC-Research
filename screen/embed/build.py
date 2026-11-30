@@ -85,7 +85,7 @@ SITE_EXTRA = f"""
 {SCOPE} label{{margin-bottom:0;font-weight:inherit}}
 {SCOPE} ul,{SCOPE} ol{{margin-bottom:0}}
 {SCOPE} img{{vertical-align:baseline}}
-.asc-screen-wf{{display:none!important}}
+.w-form:has(>form[data-name="Site Screen request"]),.asc-screen-wf{{display:none!important}}
 html{{scroll-padding-top:90px}}
 /* Printing on the site page: locked = a short note, unlocked = the packet only */
 @media print{{

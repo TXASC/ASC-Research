@@ -506,7 +506,7 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen label{margin-bottom:0;font-weight:inherit}
 #asc-screen ul,#asc-screen ol{margin-bottom:0}
 #asc-screen img{vertical-align:baseline}
-.asc-screen-wf{display:none!important}
+.w-form:has(>form[data-name="Site Screen request"]),.asc-screen-wf{display:none!important}
 html{scroll-padding-top:90px}
 /* Printing on the site page: locked = a short note, unlocked = the packet only */
 @media print{
