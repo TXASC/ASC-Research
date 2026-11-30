@@ -368,6 +368,7 @@
 #asc-screen .explain{padding:96px 0;background:var(--ink2);color:var(--text);position:relative;overflow:hidden}
 #asc-screen .explain h2{color:#fff;max-width:720px}
 #asc-screen .two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}
+#asc-screen .one{margin-top:26px}
 #asc-screen .ex-card{background:rgba(255,255,255,.03);border:1px solid var(--line-d);border-radius:20px;padding:26px}
 #asc-screen .ex-card h3{color:#fff}
 #asc-screen .ex-card p,#asc-screen .ex-card li{color:#c4d0da}

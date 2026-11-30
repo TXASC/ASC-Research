@@ -398,8 +398,6 @@ const floodOut = f => f.sfhaStrip ? "A narrow strip of mapped 1% floodplain touc
 function floodFlags(f){ if(!f || f.status!=="ok") return []; const out = [];
   if(f.cover != null && f.cover >= 0.02 && f.cover < 0.95) out.push(`FEMA has no flood map for about ${fmt((1-f.cover)*100,0)}% of the tract. That part is unstudied, not cleared.`);
   if((f.zonesOnTract||[]).some(z=>/^V/.test(z))) out.push("FEMA V zone (coastal wave hazard) mapped on the tract.");
-  const yrsOld = f.firm && f.firm.effMs ? (Date.now() - f.firm.effMs)/3.156e10 : null;
-  if(yrsOld && yrsOld >= 10) out.push(`FEMA map from ${new Date(f.firm.effMs).getUTCFullYear()}; newer development may not be reflected.`);
   return out; }
 function zoneName(a){ if(!a) return null; if(/FLOODWAY/i.test(a.ZONE_SUBTY||"")) return "AE floodway"; if(/0\.2/.test(a.ZONE_SUBTY||"")) return "X (0.2% annual chance)"; if(a.FLD_ZONE==="X") return "X (minimal)"; return a.FLD_ZONE; }
 async function fetchWetlands(envLL){
@@ -1104,8 +1102,8 @@ function drawSheet(s){
     if(ST.mexico) place("MEXICO", pick(p=>!inRings(p[0],p[1],ST.txRings) && !ST.others.some(n=>inRings(p[0],p[1],n.rings)))); }
   if(SKETCH && SKETCH.pts.length){ o.push(`<path d="${pathOf([SKETCH.pts],T,SKETCH.pts.length>2)}" fill="rgba(146,26,29,.12)" stroke="#921A1D" stroke-width="2" stroke-dasharray="6 3"/>`);
     for(const p of SKETCH.pts) o.push(`<circle cx="${T.X(p[0])}" cy="${T.Y(p[1])}" r="4" fill="#921A1D"/>`); }
-  o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="-12" letter-spacing="10">PRELIMINARY</text><text font-size="38" y="40" letter-spacing="12">NOT A SURVEY</text></g>`);
-  o.push(`<g pointer-events="none"><rect x="${DX+8}" y="${DY+8}" width="318" height="17" rx="2" fill="#fff" stroke="#921A1D" stroke-width=".8"/><text x="${DX+16}" y="${DY+20}" font-family="${SF}" font-size="8.6" font-weight="600" fill="#921A1D" letter-spacing=".6">PRELIMINARY PUBLIC-RECORD SCREEN · NOT A SURVEY · ${esc(today().toUpperCase())}</text></g>`);
+  o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="10" letter-spacing="10">PRELIMINARY</text></g>`);
+  o.push(`<g pointer-events="none"><rect x="${DX+8}" y="${DY+8}" width="250" height="17" rx="2" fill="#fff" stroke="#921A1D" stroke-width=".8"/><text x="${DX+16}" y="${DY+20}" font-family="${SF}" font-size="8.6" font-weight="600" fill="#921A1D" letter-spacing=".6">PRELIMINARY PUBLIC-RECORD SCREEN · ${esc(today().toUpperCase())}</text></g>`);
   o.push(`</g>`);
   o.push(notesColumn(s, T));
   o.push(titleStrip(s));
@@ -1194,7 +1192,7 @@ function notesColumn(s, T){
     "This is not a boundary survey and should not be used as such.",
     "This sheet assembles public data. No field work was performed and nothing shown was located on the ground.",
     "Tract lines come from county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet.",
-    t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate. Not a design topographic survey.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
+    t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
     "Positions are geographic (WGS 84) from public map services. No survey datum, coordinate system or survey basis is established.",
     "Transmission lines (HIFLD) show proximity only. They say nothing about capacity, service, cost or timing."];
   gn.forEach((g,i)=>{ num(i+1, g); widen(); });
@@ -1211,7 +1209,7 @@ function notesColumn(s, T){
   if(wa && wa.status==="ok") sd.push(waterText(wa) + ".");
   if(so && so.status==="ok" && so.units.length) sd.push(`Main soil: ${so.units[0].name.split(",")[0]} (~${fmt(so.units[0].share*100,0)}%, hydrologic group ${so.units[0].hyd||"n/a"}).`);
   if(pw && pw.status==="ok") sd.push(pw.nearest ? lineDistText(pw.nearest.d) + "." : `No transmission line mapped within ${s.powerMi||CONFIG.powerRadiusMi} mi.`);
-  const rd = L.road; if(rd && rd.status==="ok") sd.push(roadText(rd) + ". Access not verified.");
+  const rd = L.road; if(rd && rd.status==="ok") sd.push(roadText(rd) + ".");
   if(j && j.status==="ok") sd.push(j.text ? j.text : j.name ? `Inside mapped city limits of ${titleCase(j.name)}. Not a zoning finding.` : "Outside mapped city limits; an ETJ may still apply.");
   if(!s.sample){ const miss = STEPS.filter(([k])=>k!=="parcel" && L[k] && L[k].status==="fail").map(x=>x[1]), wait = STEPS.filter(([k])=>k!=="parcel" && (!L[k] || L[k].status==="wait")).map(x=>x[1]);
     if(miss.length) sd.push(`Not available when drawn: ${miss.join(", ")}. Nothing was assumed for these.`); if(wait.length) sd.push(`Still loading when drawn: ${wait.join(", ")}.`); }
@@ -1244,9 +1242,7 @@ function titleStrip(s){
   const rows = [["DRAWN BY","AUTO"],["CHECKED BY","NONE"],["DATE",mdY()]];
   rows.forEach(([k,v],i)=>{ const yy = 606 + i*13; o.push(`<line x1="${TX}" y1="${yy+13}" x2="${SW-5}" y2="${yy+13}" stroke="#111" stroke-width=".6"/><text x="${TX+5}" y="${yy+9.5}" font-family="${SF}" font-size="6.6" fill="#111">${k}</text><text x="${SW-9}" y="${yy+9.5}" text-anchor="end" font-family="${SF}" font-size="6.6" fill="#111">${v}</text>`); });
   o.push(`<line x1="${TX+52}" y1="606" x2="${TX+52}" y2="632" stroke="#111" stroke-width=".6"/>`);
-  o.push(`<text x="${cx}" y="666" text-anchor="middle" font-family="${SF}" font-size="12.5" font-weight="700" fill="#d0312d" letter-spacing=".5">PRELIMINARY</text>`);
-  wrapTxt("This document shall not be recorded for any purpose and shall not be used or viewed or relied upon as a final survey document.", 27).forEach((l,i)=>o.push(`<text x="${cx}" y="${677+i*7.4}" text-anchor="middle" font-family="${SF}" font-size="5.8" fill="#d0312d">${esc(l)}</text>`));
-  o.push(`<text x="${cx}" y="${724}" text-anchor="middle" font-family="${SF}" font-size="8" font-weight="700" fill="#d0312d">NOT A SURVEY</text>`);
+  o.push(`<text x="${cx}" y="700" text-anchor="middle" font-family="${SF}" font-size="12.5" font-weight="700" fill="#d0312d" letter-spacing=".5">PRELIMINARY</text>`);
   o.push(`<line x1="${TX}" y1="760" x2="${SW-5}" y2="760" stroke="#111" stroke-width="1.2"/>`);
   o.push(`<text x="${cx}" y="774" text-anchor="middle" font-family="${SF}" font-size="7.6" fill="#111">SHEET 1 OF 1</text><text x="${cx}" y="787" text-anchor="middle" font-family="${SF}" font-size="7" fill="#111">SCREEN No. ${esc(screenNo(s))}</text>`);
   return o.join("");
@@ -1353,7 +1349,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     "Proximity from a national public map. It says nothing about available capacity, service, cost or timing.", s.sample?"Illustrative sample":"HIFLD Electric Power Transmission Lines (public dataset, last edited 2023)", st("power"));
   const j = L.juris; row("Jurisdiction", j&&j.status==="ok"?(j.text?esc(j.text):j.name?`Inside mapped city limits of ${esc(j.name)}. Zoning, platting and permits run through the city. <a href="https://www.google.com/search?q=${encodeURIComponent("City of "+j.name+" Texas zoning map")}" target="_blank" rel="noopener">Find the city's zoning map</a>.`:"Outside mapped city limits. A city's extraterritorial jurisdiction may still control platting; county rules apply to roads and drainage."):"",
     "A mapped city limit, not a zoning determination or a city verification letter.", s.sample?"Illustrative sample":`TxGIO / Comptroller city boundaries${j&&j.edited?`, edited ${esc(String(j.edited).split(" ")[0])}`:""}`, st("juris"));
-  const rd = L.road; row("Road access", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line. A mapped road is not legal access: frontage, right-of-way and access easements are confirmed by title and survey. Access is not verified by this screen.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
+  const rd = L.road; row("Road access", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
   const refs = s.refs || {}, refList = [refs.addition&&`Addition: ${refs.addition}`, refs.lot&&`Lot ${refs.lot}`, refs.block&&`Block ${refs.block}`, refs.abstract&&`Abstract ${refs.abstract}`, refs.instrument&&`Instrument ${refs.instrument}`, refs.volPage, refs.plat&&`Plat ${refs.plat}`].filter(Boolean);
   const still = ["Where the boundary lines and corners actually are, and whether the deeds close and agree with the neighbors'",
     "Which recorded easements, setbacks and restrictions touch the tract, located on the ground",

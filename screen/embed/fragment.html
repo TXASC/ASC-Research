@@ -59,13 +59,8 @@
       <p class="covers-h">What this covers</p>
       <ul>
         <li>Every figure comes from public maps, read live and kept in this browser for up to a week. Each layer's source is named beside it.</li>
-        <li>Parcel lines are appraisal maps drawn for taxes, not boundaries. They can be off by tens of feet, and acreage is shown by source because the sources often disagree.</li>
-        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey. Where FEMA has no map, the land is unstudied, not cleared.</li>
-        <li>Wetlands are mapped indicators from the National Wetlands Inventory, not a delineation. Soils and terrain are screening reads, not a geotechnical report or design topography.</li>
-        <li>Transmission lines are shown by proximity only and say nothing about available capacity. City limits are mapped limits, not a zoning finding.</li>
-        <li>Road frontage means a mapped public road line runs within about 100 ft of the tract. It is not legal access; frontage, right-of-way and easements are confirmed by title and survey.</li>
-        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map, not a record width.</li>
-        <li>This is a preliminary screen, not a survey, and not for conveyance, design or construction.</li>
+        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey.</li>
+        <li>The screen reads public maps and records. A survey is the next step for the boundary, easements and topography.</li>
       </ul>
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
@@ -98,7 +93,7 @@
         </div>
         <div class="model-wrap" id="modelWrap" hidden>
           <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
-          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL · NOT A SURVEY</div>
+          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
           <p class="model-cap" id="modelCap"></p>
         </div>
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
@@ -182,7 +177,7 @@
             <label class="check wide"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
           </div>
           <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
-          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold. Road access, boundary lines and acreage are not verified by this screen.</p>
+          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
         <div class="done" id="reqDone" hidden tabindex="-1">
@@ -203,25 +198,13 @@
 </section>
 <section class="explain" aria-labelledby="whatH">
   <div class="wrap">
-    <p class="kicker light">Know the limits</p>
-    <h2 id="whatH">What this screen is, and what it is not</h2>
-    <div class="two">
+    <p class="kicker light">About the screen</p>
+    <h2 id="whatH">What this screen is</h2>
+    <div class="one">
       <div class="ex-card">
         <h3>It assembles the first look</h3>
         <p>The facts most people gather on the first day: the appraisal parcel and its neighbors, FEMA's mapped flood zones, the National Wetlands Inventory, mapped streams, NRCS soils, USGS lidar terrain, public transmission lines, and whether the tract sits inside mapped city limits. Each layer carries its source and date.</p>
         <p>The data has been public for years. Until now, pulling it together took a desktop study or an afternoon of map searches.</p>
-      </div>
-      <div class="ex-card">
-        <h3>It does not replace licensed or certified work</h3>
-        <ul class="ticks">
-          <li>A boundary or ALTA/NSPS survey, sealed by a Texas RPLS</li>
-          <li>A design topographic survey and quantities</li>
-          <li>A wetland delineation or a Phase I ESA</li>
-          <li>A geotechnical report</li>
-          <li>A city zoning verification letter</li>
-          <li>A utility capacity or interconnection study</li>
-          <li>A title commitment</li>
-        </ul>
       </div>
     </div>
     <div class="faq">
@@ -247,7 +230,7 @@
     </div>
     <p class="sl-note">Saved in this browser only. Nothing on the list reaches Adams Surveying Company unless you ask for a packet.</p>
     <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
-    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract; it is not legal access. Each link reruns the screen with today's data.</p>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract. Each link reruns the screen with today's data.</p>
     <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
   </div>
 </section>
