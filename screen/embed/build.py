@@ -5,8 +5,9 @@ Outputs, next to this file:
   screen-embed.css  screen.css with every rule scoped under #asc-screen, plus print rules for the site page
   fragment.html     the markup that goes in the Webflow HtmlEmbed on /site-screen
 
-Usage: python3 screen/embed/build.py <git-tag>
-The tag is the release jsDelivr serves the files from, e.g. screen-v1.0.0.
+Usage: python3 screen/embed/build.py <commit-sha>
+The ref is the commit SHA jsDelivr serves the files from (tags cannot be pushed from the build session).
+The committed fragment.html is built with the placeholder ref "REF".
 """
 import re, sys, pathlib
 
@@ -114,7 +115,7 @@ html{{scroll-padding-top:90px}}
 
 
 def main():
-    tag = sys.argv[1] if len(sys.argv) > 1 else "main"
+    tag = sys.argv[1] if len(sys.argv) > 1 else "REF"
     base = f"https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@{tag}/screen/"
     css = (SRC / "screen.css").read_text()
     css, nsub = PRINT_OLD.subn("", css)
