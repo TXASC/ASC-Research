@@ -4,6 +4,7 @@
 Outputs, next to this file:
   screen-embed.css  screen.css with every rule scoped under #asc-screen, plus print rules for the site page
   fragment.html     the markup that goes in the Webflow HtmlEmbed on /site-screen
+  head.html, foot.html  the stylesheet and script tags for the page head and footer code
 
 Usage: python3 screen/embed/build.py <commit-sha>
 The ref is the commit SHA jsDelivr serves the files from (tags cannot be pushed from the build session).
@@ -129,12 +130,15 @@ def main():
     frag = re.sub(r'(src|href)="img/', lambda m: f'{m.group(1)}="{base}img/', frag)
     frag = frag.replace('href="https://www.txasc.com/contact#quote"', 'href="/contact#quote"')
     frag = re.sub(r"\n\s*\n", "\n", frag)
-    out = (
+    head = (
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">\n'
         f'<link rel="stylesheet" href="{base}embed/screen-embed.css">\n'
-        f'<div id="asc-screen">\n{frag}\n</div>\n'
-        f'<script src="{base}screen.js" defer></script>\n'
     )
+    foot = f'<script src="{base}screen.js"></script>\n'
+    out = f'<div id="asc-screen">\n{frag}\n</div>\n'
+    # Webflow: page head code = head.html, HtmlEmbed = fragment.html, page footer code = foot.html
+    (HERE / "head.html").write_text(head)
+    (HERE / "foot.html").write_text(foot)
     (HERE / "fragment.html").write_text(out)
     print("css", len((HERE / "screen-embed.css").read_text()), "fragment", len(out))
 
