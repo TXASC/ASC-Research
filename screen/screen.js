@@ -1007,22 +1007,14 @@ function sheetTitleLines(s){
   const abs = r.abstract ? "Abstract No. " + r.abstract : "";
   return ["PRELIMINARY SITE SCREEN", String(s.title||"Site").toUpperCase(), (s.pin ? `NO PARCEL MATCHED · ${PIN_R}-FT RADIUS AT PIN` : `BEING ${acTxt(s.acres)} ACRES ±`), rec || abs || (s.sample ? "ILLUSTRATIVE SAMPLE TRACT" : s.pin ? "PARTIAL SCREEN, NOT A PARCEL" : s.sketch ? "SKETCHED OUTLINE" : "APPRAISAL PARCEL"), city + cty].map(t=>t.length>58?t.slice(0,56)+"…":t);
 }
-/* Hero bento: the sample sheet and the three record cards point at each other. Hover a layer on the sheet or a card,
-   and the pair lights up with what that record means once it becomes a survey. When nobody is pointing, it steps through them. */
-function heroBento(){
-  const svg = $("#heroSheet"), cards = [...document.querySelectorAll(".hb-card[data-k]")]; if(!svg || !cards.length) return;
-  const of = { tract:"parcel", adj:"parcel", road:"parcel", flood:"flood", contours:"terrain" };
-  let cur = null, held = false, i = 0, timer = null;
-  const set = k => { if(k === cur) return; cur = k; svg.setAttribute("class", k ? "hl hl-" + k : "");
-    cards.forEach(c => c.classList.toggle("on", c.dataset.k === k)); };
-  const keys = cards.map(c => c.dataset.k), reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const tick = () => { if(held || document.hidden) return; set(keys[i++ % keys.length]); };
-  if(!reduce){ setTimeout(()=>{ tick(); timer = setInterval(tick, 3600); }, 1400); }
-  svg.addEventListener("mouseover", e => { const g = e.target.closest && e.target.closest("[data-l]"); if(g && of[g.dataset.l]){ held = true; set(of[g.dataset.l]); } });
-  svg.addEventListener("mouseleave", () => { held = false; });
-  cards.forEach(c => { const go = () => { held = true; set(c.dataset.k); };
-    c.addEventListener("mouseenter", go); c.addEventListener("focus", go); c.addEventListener("click", go);
-    c.addEventListener("mouseleave", () => { held = false; }); });
+/* Hero demo: a short muted loop of the tool at work. Phones, data savers and reduced-motion visitors keep the still poster. */
+function heroDemo(){
+  const v = $("#heroDemo"); if(!v) return;
+  const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
+  if(mm("(prefers-reduced-motion: reduce)") || mm("(max-width: 700px)") || conn.saveData) return;
+  const go = () => { v.src = BASE + "media/site-screen-demo.mp4"; v.load(); const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  if(document.readyState === "complete") setTimeout(go, 300); else window.addEventListener("load", () => setTimeout(go, 300), { once:true });
+  document.addEventListener("visibilitychange", () => { if(!v.src) return; document.hidden ? v.pause() : v.play().catch(()=>{}); });
 }
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
@@ -2017,9 +2009,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
-  const hs = $("#heroSheet"); if(hs){ try { const sm = SAMPLES.find(x=>x.id==="ind") || SAMPLES[0]; drawSheet(siteFromSample(sm), hs); } catch(e){ const f = hs.closest(".hb-sheet"); if(f) f.hidden = true; } }
-  const ho = document.querySelector(".hb-open"); if(ho) ho.addEventListener("click", ()=>{ $("#loc").value = ""; screen("sample:"+ho.dataset.s); });
-  heroBento();
+  heroDemo();
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });

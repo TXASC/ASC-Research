@@ -127,7 +127,7 @@ def main():
     main_ = re.search(r"<main>\n(.*?)\n</main>", html, re.S).group(1)
     tail = re.search(r'(<div class="noprint".*?<div class="toast"[^>]*></div>)', html, re.S).group(1)
     frag = main_ + "\n" + tail
-    frag = re.sub(r'(src|href)="img/', lambda m: f'{m.group(1)}="{base}img/', frag)
+    frag = re.sub(r'(src|href|poster)="img/', lambda m: f'{m.group(1)}="{base}img/', frag)
     frag = frag.replace('href="https://www.txasc.com/contact#quote"', 'href="/contact#quote"')
     frag = re.sub(r"\n\s*\n", "\n", frag)
     head = (
