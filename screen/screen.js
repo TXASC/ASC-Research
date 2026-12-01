@@ -1011,10 +1011,19 @@ function sheetTitleLines(s){
 function heroDemo(){
   const v = $("#heroDemo"); if(!v) return;
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
-  if(mm("(prefers-reduced-motion: reduce)") || mm("(max-width: 700px)") || conn.saveData) return;
-  const go = () => { v.src = BASE + "media/site-screen-demo.mp4"; v.load(); const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
-  if(document.readyState === "complete") setTimeout(go, 300); else window.addEventListener("load", () => setTimeout(go, 300), { once:true });
-  document.addEventListener("visibilitychange", () => { if(!v.src) return; document.hidden ? v.pause() : v.play().catch(()=>{}); });
+  if(mm("(prefers-reduced-motion: reduce)") || conn.saveData) return; // poster only
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
+  const file = mm("(max-width: 700px)") ? "site-screen-demo-m.mp4" : "site-screen-demo.mp4"; // phone cut has larger captions
+  let inView = false, loaded = false;
+  const play = () => { if(!inView || document.hidden) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  const pause = () => { if(loaded) v.pause(); };
+  const start = () => {
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
+    } else { inView = true; play(); }
+  };
+  if(document.readyState === "complete") setTimeout(start, 300); else window.addEventListener("load", () => setTimeout(start, 300), { once:true });
+  document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
