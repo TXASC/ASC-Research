@@ -1745,11 +1745,7 @@ async function submitRequest(e){
   const dry = DRY || /^TEST\b/i.test(d.name);
   const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Opening…";
   try {
-    const wf = webflowForm();
-    if(dry) await sleep(500);
-    else if(wf) await sendWebflow(wf, requestFields(row, s));
-    else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
-    else await sleep(200); // GitHub preview: nothing is sent, the packet opens locally
+    await deliverRequest(dry, () => requestFields(row, s)); // throws unless the request reached the office (or nothing was meant to be sent)
     track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
     try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
     f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is ready to download.` : "Your request is in.";
@@ -1764,6 +1760,16 @@ async function submitRequest(e){
    Off the site (the GitHub preview) there is no form and nothing is sent. */
 const tc = v => v ? String(v).toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase()) : "";
 function webflowForm(){ return document.querySelector('form[data-name="Site Screen request"]'); }
+/* One packet request. Resolves only once the request has gone through, or when nothing was meant to be sent
+   (test mode, or the GitHub preview where the packet opens locally). On txasc.com a missing form throws, so the
+   visitor gets the email/call line instead of a success screen: a request must never vanish silently. */
+async function deliverRequest(dry, fields){
+  if(dry){ await sleep(500); return "dry"; }
+  const wf = webflowForm();
+  if(wf){ await sendWebflow(wf, fields()); return "sent"; }
+  if(ON_SITE) throw new Error("Site Screen request form missing");
+  await sleep(200); return "local";
+}
 function requestFields(row, s){
   const P = row.packet || {}, yn = v => v ? "Yes" : "No", lines = [];
   if(P.record){ const r = P.record; if(r.legal) lines.push("Legal (appraisal): " + r.legal); if(r.deed) lines.push("Deed: " + r.deed + (r.deed_date ? " (" + r.deed_date + ")" : "")); if(r.plat) lines.push("Plat: " + r.plat); }
@@ -2064,6 +2070,7 @@ function init(){
   $("#btnProposal").addEventListener("click", askQuote);
   $("#reqForm").addEventListener("change", e=>{ if(e.target.name === "want") updWant(); if(e.target.name === "tract" && current){ current.confirm = e.target.value; renderMatch(current); } });
   if(DRY) document.body.classList.add("dry");
+  if(ON_SITE && !webflowForm()) console.error("Site Screen: the native Webflow form \"Site Screen request\" is not on this page, so packet requests will fail (visitors see the email/call line). Add it in the Designer.");
   $("#reqForm").addEventListener("submit", submitRequest);
   $("#altLink").addEventListener("click", quoteHandoff);
   if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
