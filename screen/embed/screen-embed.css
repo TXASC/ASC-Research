@@ -78,21 +78,25 @@
 #asc-screen .hud span{position:absolute}
 #asc-screen .hud-tl{top:0;left:0}#asc-screen .hud-tr{top:0;right:0;color:rgba(94,209,255,.8)}#asc-screen .hud-bl{bottom:0;left:0}#asc-screen .hud-br{bottom:0;right:0}
 #asc-screen .hud span::before{content:"";display:inline-block;width:8px;height:8px;border:1px solid currentColor;margin-right:8px;vertical-align:-1px}
-#asc-screen .hero-in{position:relative;z-index:3;max-width:1360px;margin:0 auto;padding:40px 28px 56px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);gap:36px;align-items:center}
+/* The whole hero (headline, box and demo) fits the first screen under the header */
+#asc-screen .hero-in{position:relative;z-index:3;max-width:1360px;margin:0 auto;padding:28px 28px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:44px;align-items:center;align-content:center;min-height:calc(100vh - var(--hdr-h,72px));min-height:calc(100svh - var(--hdr-h,72px))}
 #asc-screen .hero .monitor{display:none}
-#asc-screen .hero-copy .field-row{flex-direction:column;align-items:stretch}
-#asc-screen .hero-copy .field-row input{min-height:56px;flex:none}
-#asc-screen .hero-copy .field-row .btn{justify-content:center}
-#asc-screen .hb-video{margin:0}
+#asc-screen .hero-copy .field-row input{height:54px}
+#asc-screen .hero-copy .field-row .btn{justify-content:center;white-space:nowrap;padding-left:20px;padding-right:20px}
+#asc-screen .hero-copy .guide{font-size:12.5px}
+#asc-screen .hero-copy .c-foot{margin-top:12px}
+#asc-screen .hero-copy .console{padding:18px 20px 16px}
+#asc-screen .hb-video{margin:0;width:100%;max-width:calc((100vh - var(--hdr-h,72px) - 70px) * 16 / 9);justify-self:center}
 #asc-screen .hb-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0f1d2b;border:1px solid rgba(255,255,255,.28);outline:6px solid rgba(15,29,43,.7);box-shadow:0 40px 80px -40px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.03)}
 #asc-screen .hb-frame video{display:block;width:100%;height:100%;object-fit:cover}
 @media (max-width:700px){#asc-screen .hb-frame{border-radius:10px;outline:0}}
-#asc-screen .eyebrow{display:inline-flex!important;align-items:center!important;gap:10px!important;color:var(--text)!important;letter-spacing:.12em!important;text-transform:uppercase!important;background:rgba(10,15,20,.45)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;margin:0 0 22px!important;padding:8px 14px!important;font:500 12px var(--mono)!important}
+#asc-screen .eyebrow{display:inline-flex!important;align-items:center!important;gap:10px!important;color:var(--text)!important;letter-spacing:.12em!important;text-transform:uppercase!important;background:rgba(10,15,20,.45)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;margin:0 0 16px!important;padding:7px 13px!important;font:500 12px var(--mono)!important}
 #asc-screen .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 2px var(--red);opacity:.6}}
-#asc-screen .hero h1{font-size:40px!important;color:#fff!important;max-width:860px;margin-bottom:14px}
+#asc-screen .hero h1{font-size:40px!important;color:#fff!important;max-width:860px;margin-bottom:12px}
 #asc-screen .accent{color:#ff5a4e}
-#asc-screen .lede{font-size:16px;line-height:1.6;max-width:720px;color:#c4d0da;margin-bottom:22px}
+#asc-screen .hero h1 .accent{display:block}
+#asc-screen .lede{font-size:16px;line-height:1.55;max-width:720px;color:#c4d0da;margin-bottom:18px}
 #asc-screen .console{background:rgba(14,22,30,.82);border:1px solid var(--line-d2);border-radius:14px;padding:22px 22px 18px;backdrop-filter:blur(8px);box-shadow:0 24px 48px -30px rgba(0,0,0,.7);position:relative}
 #asc-screen .console::before{content:"";position:absolute;left:22px;width:64px;top:-1px;height:2px;background:var(--red);border-radius:2px}
 #asc-screen .c-step,#asc-screen .chips legend{display:flex;align-items:center;gap:10px;font:600 13px var(--bd);color:#fff;margin:0 0 10px;padding:0}
@@ -433,13 +437,17 @@
   #asc-screen .nav a[href*="projects"]{display:none}
 }
 @media (max-width:1060px){
-  #asc-screen .hero-in{grid-template-columns:1fr}
+  #asc-screen .hero-in{gap:28px}
   #asc-screen .monitor{display:none}
   #asc-screen .res-grid,#asc-screen .packet-grid,#asc-screen .kept-grid{grid-template-columns:1fr}
   #asc-screen .panel,#asc-screen .packet-form{position:static}
   #asc-screen .two,#asc-screen .b-grid,#asc-screen .faq{grid-template-columns:1fr}
   #asc-screen .nav{display:none}
   #asc-screen .wf-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:880px){
+  #asc-screen .hero-in{grid-template-columns:1fr;min-height:0}
+  #asc-screen .hb-video{max-width:none}
 }
 @media (max-width:640px){
   #asc-screen .wrap{padding:0 16px}
@@ -539,6 +547,9 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen img{vertical-align:baseline}
 .w-form:has(>form[data-name="Site Screen request"]),.asc-screen-wf{display:none!important}
 html{scroll-padding-top:90px}
+/* the site header is not over the hero here; screen.js measures it into --hdr-h / --hdr-over */
+#asc-screen .hero{padding-top:var(--hdr-over,0px)}
+#asc-screen{--hdr-h:70px}
 /* Printing on the site page: locked = a short note, unlocked = the packet only */
 @media print{
   body *:not(:has(#asc-screen)):not(#asc-screen):not(#asc-screen *){display:none!important}

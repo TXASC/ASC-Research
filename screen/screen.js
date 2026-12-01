@@ -1008,6 +1008,22 @@ function sheetTitleLines(s){
   return ["PRELIMINARY SITE SCREEN", String(s.title||"Site").toUpperCase(), (s.pin ? `NO PARCEL MATCHED · ${PIN_R}-FT RADIUS AT PIN` : `BEING ${acTxt(s.acres)} ACRES ±`), rec || abs || (s.sample ? "ILLUSTRATIVE SAMPLE TRACT" : s.pin ? "PARTIAL SCREEN, NOT A PARCEL" : s.sketch ? "SKETCHED OUTLINE" : "APPRAISAL PARCEL"), city + cty].map(t=>t.length>58?t.slice(0,56)+"…":t);
 }
 /* Hero demo: a short muted loop of the tool at work. Phones, data savers and reduced-motion visitors keep the still poster. */
+// On txasc.com: measure the site header so the hero (headline, box, demo) fills exactly the first screen under it.
+function fitFold(){
+  const root = document.getElementById("asc-screen"), hero = root && root.querySelector(".hero"); if(!hero) return;
+  const f = () => {
+    let hb = 0;
+    document.querySelectorAll("header,nav,.w-nav,[class*=header],[class*=navbar]").forEach(e => {
+      if(root.contains(e)) return;
+      const cs = getComputedStyle(e); if(cs.position !== "fixed" && cs.position !== "sticky") return;
+      const r = e.getBoundingClientRect(); if(r.top <= 1 && r.height > 0 && r.height < 220 && r.bottom > hb) hb = r.bottom;
+    });
+    const top = hero.getBoundingClientRect().top + scrollY;
+    root.style.setProperty("--hdr-over", Math.max(0, Math.round(hb - top)) + "px");
+    root.style.setProperty("--hdr-h", Math.round(Math.max(hb, top)) + "px");
+  };
+  f(); addEventListener("resize", f, { passive:true }); addEventListener("load", f, { once:true });
+}
 function heroDemo(){
   const v = $("#heroDemo"); if(!v) return;
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
@@ -2018,7 +2034,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
-  heroDemo();
+  fitFold(); heroDemo();
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });

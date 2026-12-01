@@ -140,6 +140,9 @@ SITE_EXTRA = f"""
 {SCOPE} img{{vertical-align:baseline}}
 .w-form:has(>form[data-name="Site Screen request"]),.asc-screen-wf{{display:none!important}}
 html{{scroll-padding-top:90px}}
+/* the site header is not over the hero here; screen.js measures it into --hdr-h / --hdr-over */
+{SCOPE} .hero{{padding-top:var(--hdr-over,0px)}}
+{SCOPE}{{--hdr-h:70px}}
 /* Printing on the site page: locked = a short note, unlocked = the packet only */
 @media print{{
   body *:not(:has({SCOPE})):not({SCOPE}):not({SCOPE} *){{display:none!important}}
