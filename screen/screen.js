@@ -2075,15 +2075,11 @@ function init(){
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
       const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); } }); } }
 }
-/* On the site page, switch off the staging-only Field Notes restyle (it keys on fn-* classes on <html>, <body> and elements),
-   so staging shows this page the way it will look on txasc.com. If that theme ever goes live, restyle the tool for it on purpose
-   and remove this. No effect where the theme isn't loaded. */
+/* txasc.com runs the site-wide Field Notes theme. It stays on, so the site header and footer match every other page;
+   the tool's own CSS raises the properties the theme forces (see embed/build.py). Here we only keep the theme's
+   fn-* tagging off the tool's own elements, so its dark/light flip doesn't recolor them. */
 function keepToolStyles(){ const root = document.getElementById("asc-screen"); if(!root) return;
   const strip = el => { if(el.classList) [...el.classList].forEach(c=>{ if(c.startsWith("fn-")) el.classList.remove(c); }); };
-  const offSheet = n => { if(n.tagName === "LINK" && /asc-fn-/.test(n.href || "")) n.disabled = true; };
-  document.querySelectorAll('link[href*="asc-fn-"]').forEach(offSheet);
-  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) offSheet(n); }))).observe(document.head, {childList:true});
-  [document.documentElement, document.body].forEach(el=>{ strip(el); new MutationObserver(()=>strip(el)).observe(el, {attributes:true, attributeFilter:["class"]}); });
   strip(root); root.querySelectorAll('[class*="fn-"]').forEach(strip);
   new MutationObserver(ms=>{ for(const m of ms){ if(m.type === "attributes") strip(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeType===1){ strip(n); n.querySelectorAll('[class*="fn-"]').forEach(strip); } }); } })
     .observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); }
