@@ -5,13 +5,13 @@
 "use strict";
 
 /* ===== Settings ===== */
+// On txasc.com the page is a Webflow page that loads this file from a pinned release; images and clips come from the same release.
+const BASE = (()=>{ const c = document.currentScript; return c && c.src ? c.src.replace(/[^/]*$/, "") : ""; })();
+const ON_SITE = /(^|\.)txasc\.com$|\.webflow\.io$/.test(location.hostname);
 const CONFIG = {
-  site: "https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io",
+  site: ON_SITE ? location.origin : "https://www.txasc.com",
   // The staging contact form reads ?type=alta|boundary|topo|construction|unsure and ?loc=
-  quoteUrl: "https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/contact",
-  // Proposal requests are written to an insert-only table. The anonymous role can INSERT and cannot SELECT,
-  // so submitted names and emails are not readable from this page or by anyone holding this key.
-  store: { url: "https://cjwiaxadnoboqvjvycwt.supabase.co", key: "sb_publishable_cX2htvqwO__Kg326qQQzug_ii7pPiVf", table: "snapshot_requests" },
+  quoteUrl: ON_SITE ? "/contact" : "https://www.txasc.com/contact",
   geocoder: "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
   parcels: "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer",
   cities: "https://feature.geographic.texas.gov/arcgis/rest/services/City_Boundaries/Texas_City_Boundaries/MapServer",
@@ -69,6 +69,13 @@ const STAGES = [["early","Just looking"],["option","Buying it"],["design","Desig
 let TYPE = null, STAGE = "early";
 // test mode: read once, so it survives the address bar rewriting the query; it never goes into share links
 const DRY = /[?&]dry=1/.test(location.search);
+// ?for= : which service page sent the visitor (sets the quote type and the hero line)
+const FOR_MAP = {alta:["alta","an ALTA/NSPS survey"], topo:["topo","a topographic survey"], boundary:["boundary","a boundary survey"], construction:["construction","construction staking"],
+  platting:["platting","a plat or replat"], ec:["elevation","an Elevation Certificate"], elevation:["elevation","an Elevation Certificate"], capture:["topo","aerial mapping"]};
+const FOR = (()=>{ const k = (new URLSearchParams(location.search).get("for")||"").toLowerCase(); return FOR_MAP[k] ? k : null; })();
+// Google Analytics events, only when the site has GA4 loaded. No names, emails, phones or addresses are sent.
+function track(name, p){ try { const g = window.gtag; if(typeof g === "function") g("event", name, Object.assign({tool:"site_screen", entry:FOR||"direct"}, p||{})); } catch(_){} }
+function acreBand(a){ return a == null ? "none" : a < 1 ? "<1" : a < 5 ? "1-5" : a < 20 ? "5-20" : a < 100 ? "20-100" : "100+"; }
 
 /* ===== Helpers ===== */
 const $ = s => document.querySelector(s);
@@ -391,8 +398,6 @@ const floodOut = f => f.sfhaStrip ? "A narrow strip of mapped 1% floodplain touc
 function floodFlags(f){ if(!f || f.status!=="ok") return []; const out = [];
   if(f.cover != null && f.cover >= 0.02 && f.cover < 0.95) out.push(`FEMA has no flood map for about ${fmt((1-f.cover)*100,0)}% of the tract. That part is unstudied, not cleared.`);
   if((f.zonesOnTract||[]).some(z=>/^V/.test(z))) out.push("FEMA V zone (coastal wave hazard) mapped on the tract.");
-  const yrsOld = f.firm && f.firm.effMs ? (Date.now() - f.firm.effMs)/3.156e10 : null;
-  if(yrsOld && yrsOld >= 10) out.push(`FEMA map from ${new Date(f.firm.effMs).getUTCFullYear()}; newer development may not be reflected.`);
   return out; }
 function zoneName(a){ if(!a) return null; if(/FLOODWAY/i.test(a.ZONE_SUBTY||"")) return "AE floodway"; if(/0\.2/.test(a.ZONE_SUBTY||"")) return "X (0.2% annual chance)"; if(a.FLD_ZONE==="X") return "X (minimal)"; return a.FLD_ZONE; }
 async function fetchWetlands(envLL){
@@ -424,8 +429,9 @@ async function fetchTerrain(site){
   const url = CONFIG.dem + "/exportImage?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:nx+","+ny, format:"tiff", pixelType:"F32", noData:-9999,
     interpolation:"RSP_BilinearInterpolation", compression:"None", f:"image"});
   let buf; const hit = await cacheGet(url); if(hit) buf = await hit.arrayBuffer();
-  if(!buf){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 14000);
-    try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); } finally { clearTimeout(t); } }
+  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 30000 : 15000);
+    try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); }
+    catch(e){ if(k) throw e; await sleep(800); } finally { clearTimeout(t); } }
   const tif = parseTiff(buf), z = new Float32Array(tif.W*tif.H);
   let valid = 0; for(let i=0;i<z.length;i++){ const v = tif.data[i]; z[i] = (v < -1000 || v > 9000 || v === 0) ? NaN : v*FT; if(!isNaN(z[i])) valid++; }
   if(valid < z.length*0.5) throw new Error("no elevation coverage here");
@@ -989,6 +995,8 @@ function contourSegs(g, iv){ // marching squares, returns [[x1,y1,x2,y2,level],.
   }
   return out;
 }
+let _mctx = null;
+function textW(str, fs){ if(!_mctx) _mctx = document.createElement("canvas").getContext("2d"); _mctx.font = `${fs}px ${SF}`; return _mctx.measureText(str).width * 1.04; }
 function wrapTxt(s, n){ const out=[]; let line=""; String(s).split(/\s+/).forEach(w=>{ if((line+" "+w).trim().length>n && line){ out.push(line); line=w; } else line=(line+" "+w).trim(); }); if(line) out.push(line); return out; }
 const mdY = () => { const d = new Date(); return String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear(); };
 function screenNo(s){ const h = [...String(listKey(s))].reduce((a,c)=>(a*31 + c.charCodeAt(0))>>>0, 7); return "S" + String(new Date().getFullYear()).slice(2) + "-" + (h % 100000).toString().padStart(5,"0"); }
@@ -999,10 +1007,44 @@ function sheetTitleLines(s){
   const abs = r.abstract ? "Abstract No. " + r.abstract : "";
   return ["PRELIMINARY SITE SCREEN", String(s.title||"Site").toUpperCase(), (s.pin ? `NO PARCEL MATCHED · ${PIN_R}-FT RADIUS AT PIN` : `BEING ${acTxt(s.acres)} ACRES ±`), rec || abs || (s.sample ? "ILLUSTRATIVE SAMPLE TRACT" : s.pin ? "PARTIAL SCREEN, NOT A PARCEL" : s.sketch ? "SKETCHED OUTLINE" : "APPRAISAL PARCEL"), city + cty].map(t=>t.length>58?t.slice(0,56)+"…":t);
 }
-function drawSheet(s){
-  if(!s) return; const svg = $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
+/* Hero demo: a short muted loop of the tool at work. Phones, data savers and reduced-motion visitors keep the still poster. */
+// On txasc.com: measure the site header so the hero (headline, box, demo) fills exactly the first screen under it.
+function fitFold(){
+  const root = document.getElementById("asc-screen"), hero = root && root.querySelector(".hero"); if(!hero) return;
+  const f = () => {
+    let hb = 0;
+    document.querySelectorAll("header,nav,.w-nav,[class*=header],[class*=navbar]").forEach(e => {
+      if(root.contains(e)) return;
+      const cs = getComputedStyle(e); if(cs.position !== "fixed" && cs.position !== "sticky") return;
+      const r = e.getBoundingClientRect(); if(r.top <= 1 && r.height > 0 && r.height < 220 && r.bottom > hb) hb = r.bottom;
+    });
+    const top = hero.getBoundingClientRect().top + scrollY;
+    root.style.setProperty("--hdr-over", Math.max(0, Math.round(hb - top)) + "px");
+    root.style.setProperty("--hdr-h", Math.round(Math.max(hb, top)) + "px");
+  };
+  f(); addEventListener("resize", f, { passive:true }); addEventListener("load", f, { once:true });
+}
+function heroDemo(){
+  const v = $("#heroDemo"); if(!v) return;
+  const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
+  if(mm("(prefers-reduced-motion: reduce)") || conn.saveData) return; // poster only
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
+  const file = mm("(max-width: 700px)") ? "site-screen-demo-m.mp4" : "site-screen-demo.mp4"; // phone cut has larger captions
+  let inView = false, loaded = false;
+  const play = () => { if(!inView || document.hidden) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  const pause = () => { if(loaded) v.pause(); };
+  const start = () => {
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
+    } else { inView = true; play(); }
+  };
+  if(document.readyState === "complete") setTimeout(start, 300); else window.addEventListener("load", () => setTimeout(start, 300), { once:true });
+  document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
+}
+function drawSheet(s, target){
+  if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
-  const fx = k => { if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
+  const fx = k => { if(target) return ` data-l="${k}"`; if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
   o.push(`<defs><filter id="fGhost"><feColorMatrix type="saturate" values="0.15"/></filter>
     <clipPath id="cpDraw"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath>
     <clipPath id="cpVic"><rect x="${NX+150}" y="${DY+4}" width="${NW-152}" height="112"/></clipPath>
@@ -1017,7 +1059,7 @@ function drawSheet(s){
   const aerialOn = LAYER_ON.aerial && !s.sample;
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
   if(aerialOn || ghostOn){ const a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
-    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,1400).join(","), format:"jpg", f:"image"});
+    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"});
     o.push(aerialOn ? `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
       : `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
@@ -1052,11 +1094,18 @@ function drawSheet(s){
     const tint = aerialOn ? "rgba(255,255,255,.28)" : "rgba(120,120,120,.10)";
     for(const n of ST.others) o.push(`<path d="${pathOf(n.rings,T)}" fill="${tint}" stroke="none" pointer-events="none"/>`);
     if(ST.mexico) o.push(`<path d="${pathOf([box, ...ST.txRings],T)}" fill="${tint}" fill-rule="evenodd" stroke="none" pointer-events="none"/>`);
-    o.push(`<path d="${pathOf(ST.txRings,T)}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`); }
+    o.push(`<path d="${pathOf(ST.txRings,T)}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`);
+    // where two neighbor states meet each other (a tri-state corner), draw that line too; edges shared with Texas are already drawn
+    const near = (x,y) => x>=pad[0] && x<=pad[2] && y>=pad[1] && y<=pad[3], eps = Math.max(2, (x1-x0)/400), seg = [];
+    for(const n of ST.others) for(const r of n.rings) for(let i=0;i<r.length;i++){ const A = r[i], B = r[(i+1)%r.length], mx = (A[0]+B[0])/2, my = (A[1]+B[1])/2;
+      if(!near(mx,my)) continue; const dx = B[0]-A[0], dy = B[1]-A[1], d = Math.hypot(dx,dy) || 1, nx = -dy/d*eps, ny = dx/d*eps;
+      if(inRings(mx+nx,my+ny,ST.txRings) || inRings(mx-nx,my-ny,ST.txRings)) continue;
+      if(ST.others.filter(m=>m!==n).some(m=>inRings(mx+nx,my+ny,m.rings) || inRings(mx-nx,my-ny,m.rings))) seg.push(`M${T.X(A[0]).toFixed(1)} ${T.Y(A[1]).toFixed(1)}L${T.X(B[0]).toFixed(1)} ${T.Y(B[1]).toFixed(1)}`); }
+    if(seg.length) o.push(`<path d="${seg.join("")}" fill="none" stroke="${aerialOn?"#fff":"#333"}" stroke-width="1.8" stroke-dasharray="22 5 4 5 4 5" pointer-events="none"/>`); }
   // neighbors, labeled from the appraisal roll like adjoiner callouts
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok"){ o.push(`<g${fx("adj")}>`);
-    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(n.oid)}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#6d6d6d"}" stroke-width=".7"/>`);
+    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(n.oid)}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#4a4a4a"}" stroke-width="1"/>`);
     o.push(sheetLabels(s, T, aerialOn));
     o.push(`</g>`); }
   const pw = L.power;
@@ -1064,7 +1113,7 @@ function drawSheet(s){
   // tract: pale tint and a heavy boundary-weight line, as on the plotted sheets
   const probe = !!s.pin;
   if(probe){ o.push(`<path d="${pathOf(s.rings,T)}" fill="rgba(208,49,45,.05)" stroke="#921A1D" stroke-width="1.4" stroke-dasharray="5 4" pointer-events="none"/>`); const px = T.X(0), py = T.Y(0); o.push(`<path d="M${px-9} ${py}H${px+9}M${px} ${py-9}V${py+9}" stroke="#921A1D" stroke-width="1.6"/><circle cx="${px}" cy="${py}" r="3.2" fill="none" stroke="#921A1D" stroke-width="1.2"/>`); }
-  if(!probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="${aerialOn?"rgba(146,26,29,.16)":"rgba(208,49,45,.12)"}" fill-rule="evenodd" stroke="${aerialOn?"#fff":"#111"}" stroke-width="2.6" stroke-linejoin="round" class="tract"/>`);
+  if(!probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="${aerialOn?"rgba(146,26,29,.16)":"rgba(208,49,45,.12)"}" fill-rule="evenodd" stroke="${aerialOn?"#fff":"#111"}" stroke-width="2.6" stroke-linejoin="round" class="tract"${target?' data-l="tract"':""}/>`);
   if(aerialOn && !probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="none" stroke="#921A1D" stroke-width="1.2" pointer-events="none"/>`);
   if(s.added.length) for(const p of s.parcels) o.push(`<path class="adjp sel" data-oid="${esc(p.oid)}" d="${pathOf(p.ringsLL.map(r=>r.map(s.P.f)),T)}" fill="rgba(146,26,29,.001)" stroke="#921A1D" stroke-width=".9" stroke-dasharray="3 3"/>`);
   { const [cx,cy] = interiorPoint(s.rings), lc = aerialOn ? "#fff" : ink, ls = aerialOn ? "#111" : halo;
@@ -1097,12 +1146,13 @@ function drawSheet(s){
     if(ST.mexico) place("MEXICO", pick(p=>!inRings(p[0],p[1],ST.txRings) && !ST.others.some(n=>inRings(p[0],p[1],n.rings)))); }
   if(SKETCH && SKETCH.pts.length){ o.push(`<path d="${pathOf([SKETCH.pts],T,SKETCH.pts.length>2)}" fill="rgba(146,26,29,.12)" stroke="#921A1D" stroke-width="2" stroke-dasharray="6 3"/>`);
     for(const p of SKETCH.pts) o.push(`<circle cx="${T.X(p[0])}" cy="${T.Y(p[1])}" r="4" fill="#921A1D"/>`); }
-  o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="-12" letter-spacing="10">PRELIMINARY</text><text font-size="38" y="40" letter-spacing="12">NOT A SURVEY</text></g>`);
-  o.push(`<g pointer-events="none"><rect x="${DX+8}" y="${DY+8}" width="318" height="17" rx="2" fill="#fff" stroke="#921A1D" stroke-width=".8"/><text x="${DX+16}" y="${DY+20}" font-family="${SF}" font-size="8.6" font-weight="600" fill="#921A1D" letter-spacing=".6">PRELIMINARY PUBLIC-RECORD SCREEN · NOT A SURVEY · ${esc(today().toUpperCase())}</text></g>`);
+  o.push(`<g transform="translate(${DX+DW/2} ${DY+DH/2}) rotate(-30)" font-family="${SF}" font-weight="600" text-anchor="middle" fill="${aerialOn?"#fff":"#921A1D"}" opacity="${aerialOn?.22:.09}" pointer-events="none"><text font-size="64" y="10" letter-spacing="10">PRELIMINARY</text></g>`);
+  o.push(`<g pointer-events="none"><rect x="${DX+8}" y="${DY+8}" width="250" height="17" rx="2" fill="#fff" stroke="#921A1D" stroke-width=".8"/><text x="${DX+16}" y="${DY+20}" font-family="${SF}" font-size="8.6" font-weight="600" fill="#921A1D" letter-spacing=".6">PRELIMINARY PUBLIC-RECORD SCREEN · ${esc(today().toUpperCase())}</text></g>`);
   o.push(`</g>`);
   o.push(notesColumn(s, T));
   o.push(titleStrip(s));
   o.push(`<rect x="5" y="5" width="${SW-10}" height="${SH-10}" rx="16" fill="none" stroke="#111" stroke-width="2.2"/>`);
+  if(target){ target.innerHTML = o.join("").replace(/id="([^"]+)"/g, 'id="hs-$1"').replace(/url\(#/g, "url(#hs-").replace(/href="#/g, 'href="#hs-'); return; }
   svg.innerHTML = `<title id="sheetTitle">Preliminary site screen sheet for ${esc(s.title||"site")}</title>` + o.join("");
 }
 /* Adjoiner and road labels, plat style: owner, called acreage or lot/block, deed record; road name with right-of-way width.
@@ -1164,15 +1214,24 @@ function notesColumn(s, T){
   o.push(`<g transform="translate(${ax} ${ay})"><text y="7" text-anchor="middle" font-family="${SF}" font-size="11" font-weight="600" fill="#111">N</text><path d="M0 11L4 40 0 36 -4 40Z" fill="#111"/><line x1="0" y1="36" x2="0" y2="58" stroke="#111" stroke-width=".8"/><circle cy="44" r="4.5" fill="none" stroke="#111" stroke-width=".8"/></g>`);
   const [fx0,,fx1] = s.frame, sb = niceStep((fx1-fx0)/2.6), sbw = sb*T.k, sx = ax - sbw/2, sy = ay + 72;
   if(sbw < vw+20){ o.push(`<g font-family="${SF}" font-size="7" fill="#111"><rect x="${sx}" y="${sy}" width="${sbw/4}" height="4" fill="#111"/><rect x="${sx+sbw/4}" y="${sy}" width="${sbw/4}" height="4" fill="#fff" stroke="#111" stroke-width=".6"/><rect x="${sx+sbw/2}" y="${sy}" width="${sbw/2}" height="4" fill="#111"/>
-    <text x="${sx}" y="${sy-3}" text-anchor="middle">0</text><text x="${sx+sbw/2}" y="${sy-3}" text-anchor="middle">${fmt(sb/2,0)}</text><text x="${sx+sbw}" y="${sy-3}" text-anchor="middle">${fmt(sb,0)}</text><text x="${sx+sbw+4}" y="${sy+4}">Feet</text>
+    <text x="${sx}" y="${sy-3}" text-anchor="middle">0</text><text x="${sx+sbw/2}" y="${sy-3}" text-anchor="middle">${fmt(sb/2,0)}</text><text x="${sx+sbw}" y="${sy-3}" text-anchor="middle">${fmt(sb,0)}</text><text x="${sx+sbw+textW(fmt(sb,0),7)/2+3}" y="${sy-3}">Feet</text>
     <text x="${ax}" y="${sy+14}" text-anchor="middle">GRAPHIC SCALE (APPROX.)</text></g>`); }
-  // text blocks
-  let y = DY + 8, colX = NX, colW = 140;
-  const LH = 9.4, FS = 7.3;
-  const head = h => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="8" font-weight="600" fill="#111" text-decoration="underline">${esc(h)}</text>`); y += 11; };
-  const para = (txt, ind=0) => { const up = txt === txt.toUpperCase(), n = Math.floor((colW-ind)/(up?4.1:3.4)); for(const l of wrapTxt(txt, n)){ o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${esc(l)}</text>`); y += LH; } };
-  const num = (k, txt) => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${k}.</text>`); para(txt, 10); y += 2.5; };
-  const widen = () => { if(y > DY + 222 && colW < NW){ colW = NW; } };
+  // text blocks. The vicinity map, north arrow and scale bar are a reserved zone: lines beside it wrap short, measured
+  // against the real font, and the whole column shrinks a step at a time until it fits above the sheet footer.
+  const scaleOn = sbw < vw+20, zoneL = Math.min(vx, scaleOn ? sx : vx) - 6, zoneB = (scaleOn ? sy + 18 : ay + 62) + 3;
+  const tb0 = o.length;
+  for(const K of [1, .94, .88, .82, .76, .7]){
+  o.length = tb0; let over = false, legEnd = 0;
+  let y = DY + 8, colX = NX, colW = NW;
+  const LH = 9.4*K, FS = 7.3*K;
+  const head = h => { if(y - 8*K < zoneB && colX < zoneL) y = Math.max(y, zoneB + 8*K); o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${8*K}" font-weight="600" fill="#111" text-decoration="underline">${esc(h)}</text>`); y += 11*K; };
+  const avail = ind => ((y - FS < zoneB && colX < zoneL) ? Math.min(colW, zoneL - colX) : colW) - ind;
+  const para = (txt, ind=0) => { let line = "";
+    const flush = () => { o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${esc(line)}</text>`); y += LH; line = ""; };
+    for(const w of String(txt).split(/\s+/).filter(Boolean)){ const tl = line ? line + " " + w : w; if(line && textW(tl, FS) > avail(ind)) { flush(); line = w; } else line = tl; }
+    if(line) flush(); };
+  const num = (k, txt) => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${k}.</text>`); para(txt, 10*K); y += 2.5*K; };
+  const widen = () => {};
   head("RECORD INFORMATION (APPRAISAL ROLL)");
   if(s.sample) para("Illustrative sample tract. Shapes, figures and record data are examples only.");
   else if(s.pin) para(`No appraisal parcel was found at the pin (${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}). Layers were read for a ${PIN_R}-ft radius around it. This is not a tract.`);
@@ -1187,7 +1246,7 @@ function notesColumn(s, T){
     "This is not a boundary survey and should not be used as such.",
     "This sheet assembles public data. No field work was performed and nothing shown was located on the ground.",
     "Tract lines come from county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet.",
-    t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate. Not a design topographic survey.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
+    t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
     "Positions are geographic (WGS 84) from public map services. No survey datum, coordinate system or survey basis is established.",
     "Transmission lines (HIFLD) show proximity only. They say nothing about capacity, service, cost or timing."];
   gn.forEach((g,i)=>{ num(i+1, g); widen(); });
@@ -1204,7 +1263,7 @@ function notesColumn(s, T){
   if(wa && wa.status==="ok") sd.push(waterText(wa) + ".");
   if(so && so.status==="ok" && so.units.length) sd.push(`Main soil: ${so.units[0].name.split(",")[0]} (~${fmt(so.units[0].share*100,0)}%, hydrologic group ${so.units[0].hyd||"n/a"}).`);
   if(pw && pw.status==="ok") sd.push(pw.nearest ? lineDistText(pw.nearest.d) + "." : `No transmission line mapped within ${s.powerMi||CONFIG.powerRadiusMi} mi.`);
-  const rd = L.road; if(rd && rd.status==="ok") sd.push(roadText(rd) + ". Access not verified.");
+  const rd = L.road; if(rd && rd.status==="ok") sd.push(roadText(rd) + ".");
   if(j && j.status==="ok") sd.push(j.text ? j.text : j.name ? `Inside mapped city limits of ${titleCase(j.name)}. Not a zoning finding.` : "Outside mapped city limits; an ETJ may still apply.");
   if(!s.sample){ const miss = STEPS.filter(([k])=>k!=="parcel" && L[k] && L[k].status==="fail").map(x=>x[1]), wait = STEPS.filter(([k])=>k!=="parcel" && (!L[k] || L[k].status==="wait")).map(x=>x[1]);
     if(miss.length) sd.push(`Not available when drawn: ${miss.join(", ")}. Nothing was assumed for these.`); if(wait.length) sd.push(`Still loading when drawn: ${wait.join(", ")}.`); }
@@ -1213,12 +1272,14 @@ function notesColumn(s, T){
   y += 6; const ly0 = y; colW = 138;
   head("LEGEND");
   const leg = [["tract","SCREENED TRACT"],["adj","NEIGHBOR APPRAISAL PARCEL"],["flood","FEMA 1% ANNUAL-CHANCE"],["way","MAPPED FLOODWAY"],["wet","NWI WETLAND OR WATER"],["stream","MAPPED STREAM"],["major","LIDAR CONTOUR"],["power","TRANSMISSION (HIFLD)"]];
-  for(const [k,l] of leg){ if(y > SH-40) break; const sx = colX, yy = y-3;
-    o.push(k==="tract"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="rgba(208,49,45,.12)" stroke="#111" stroke-width="1.6"/>`:k==="adj"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#6d6d6d" stroke-width=".8"/>`:k==="flood"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hFlood)" stroke="#2f6aa8" stroke-width=".8"/>`:k==="way"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWay)" stroke="#173f6e" stroke-width=".8"/>`:k==="wet"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWet)" stroke="#2c7a5d" stroke-width=".8"/>`:k==="stream"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#2a86c0" stroke-width="1.6"/>`:k==="major"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#555" stroke-width="1"/>`:`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#b2600b" stroke-width="1.6" stroke-dasharray="7 2 2 2"/>`);
+  for(const [k,l] of leg){ if(y > SH-40){ over = true; break; } const sx = colX, yy = y-3;
+    o.push(k==="tract"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="rgba(208,49,45,.12)" stroke="#111" stroke-width="1.6"/>`:k==="adj"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#4a4a4a" stroke-width="1"/>`:k==="flood"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hFlood)" stroke="#2f6aa8" stroke-width=".8"/>`:k==="way"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWay)" stroke="#173f6e" stroke-width=".8"/>`:k==="wet"?`<rect x="${sx}" y="${yy-4}" width="16" height="7" fill="url(#hWet)" stroke="#2c7a5d" stroke-width=".8"/>`:k==="stream"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#2a86c0" stroke-width="1.6"/>`:k==="major"?`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#555" stroke-width="1"/>`:`<line x1="${sx}" y1="${yy}" x2="${sx+16}" y2="${yy}" stroke="#b2600b" stroke-width="1.6" stroke-dasharray="7 2 2 2"/>`);
     o.push(`<text x="${sx+20}" y="${y}" font-family="${SF}" font-size="6.6" fill="#1a1a1a">= ${l}</text>`); y += 9.5; }
-  y = ly0; colX = NX + 140; colW = 134;
+  legEnd = y; y = ly0; colX = NX + 140; colW = 134;
   head("ABBREVIATIONS");
-  for(const a of ["AC = ACRES","SQ. FT. = SQUARE FEET","NFHL = NATIONAL FLOOD HAZARD LAYER","NWI = NATIONAL WETLANDS INVENTORY","3DEP = USGS 3D ELEVATION PROGRAM","HIFLD = HOMELAND INFRASTRUCTURE FOUNDATION-LEVEL DATA","ETJ = EXTRATERRITORIAL JURISDICTION","± = APPROXIMATE"]){ if(y > SH-40) break; para(a); y += .8; }
+  for(const a of ["AC = ACRES","SQ. FT. = SQUARE FEET","NFHL = NATIONAL FLOOD HAZARD LAYER","NWI = NATIONAL WETLANDS INVENTORY","3DEP = USGS 3D ELEVATION PROGRAM","HIFLD = HOMELAND INFRASTRUCTURE FOUNDATION-LEVEL DATA","ETJ = EXTRATERRITORIAL JURISDICTION","± = APPROXIMATE"]){ if(y > SH-40){ over = true; break; } para(a); y += .8; }
+  if(!over && Math.max(y, legEnd) <= SH - 30) break;
+  }
   const src = s.sample ? "Illustrative sample." : "Sources: TxGIO, FEMA NFHL, USFWS NWI, USDA NRCS SSURGO, USGS 3DEP, HIFLD, Esri.";
   o.push(`<text x="${NX}" y="${SH-24}" font-family="${SF}" font-size="6.4" fill="#444">${esc(src)}</text>`);
   o.push(`<text x="${NX}" y="${SH-14}" font-family="${SF}" font-size="6.4" fill="#444">txasc · site screen · ${esc(screenNo(s))}</text><text x="${TX-8}" y="${SH-14}" text-anchor="end" font-family="${SF}" font-size="7" fill="#111">© ADAMS SURVEYING COMPANY ${new Date().getFullYear()}</text>`);
@@ -1227,9 +1288,9 @@ function notesColumn(s, T){
 function titleStrip(s){
   const o = [], cx = TX + TW/2;
   o.push(`<line x1="${TX}" y1="5" x2="${TX}" y2="${SH-5}" stroke="#111" stroke-width="1.4"/>`);
-  o.push(`<image href="img/sheet-logo.png" x="${cx-39}" y="20" width="78" height="${(78*950/510).toFixed(1)}"/>`);
+  o.push(`<image href="${BASE}img/sheet-logo.png" x="${cx-39}" y="20" width="78" height="${(78*950/510).toFixed(1)}"/>`);
   o.push(`<line x1="${TX}" y1="186" x2="${SW-5}" y2="186" stroke="#111" stroke-width="1.2"/>`);
-  ["1475 Richardson Drive, Suite 255","Richardson, TX 75080","Ph: (469) 317-0250","www.txasc.com","surveytx@txasc.com"].forEach((l,i)=>o.push(`<text x="${cx}" y="${202+i*10.5}" text-anchor="middle" font-family="${SF}" font-size="${i===0?6.1:7}" fill="#111">${esc(l)}</text>`));
+  ["TBPELS Firm No. 10177500","Ph: (469) 317-0250","www.txasc.com","surveytx@txasc.com"].forEach((l,i)=>o.push(`<text x="${cx}" y="${204+i*12}" text-anchor="middle" font-family="${SF}" font-size="${i===0?6.1:7}" fill="#111">${esc(l)}</text>`));
   o.push(`<line x1="${TX}" y1="258" x2="${SW-5}" y2="258" stroke="#111" stroke-width="1.2"/>`);
   const tl = sheetTitleLines(s), mid = 258 + (606-258)/2;
   o.push(`<g transform="translate(${cx} ${mid}) rotate(-90)" font-family="${SF}" text-anchor="middle" fill="#111">${tl.map((l,i)=>`<text y="${(i-(tl.length-1)/2)*14+4}" font-size="${i===0?11:10}" font-weight="${i===0?600:400}">${esc(l)}</text>`).join("")}</g>`);
@@ -1237,9 +1298,7 @@ function titleStrip(s){
   const rows = [["DRAWN BY","AUTO"],["CHECKED BY","NONE"],["DATE",mdY()]];
   rows.forEach(([k,v],i)=>{ const yy = 606 + i*13; o.push(`<line x1="${TX}" y1="${yy+13}" x2="${SW-5}" y2="${yy+13}" stroke="#111" stroke-width=".6"/><text x="${TX+5}" y="${yy+9.5}" font-family="${SF}" font-size="6.6" fill="#111">${k}</text><text x="${SW-9}" y="${yy+9.5}" text-anchor="end" font-family="${SF}" font-size="6.6" fill="#111">${v}</text>`); });
   o.push(`<line x1="${TX+52}" y1="606" x2="${TX+52}" y2="632" stroke="#111" stroke-width=".6"/>`);
-  o.push(`<text x="${cx}" y="666" text-anchor="middle" font-family="${SF}" font-size="12.5" font-weight="700" fill="#d0312d" letter-spacing=".5">PRELIMINARY</text>`);
-  wrapTxt("This document shall not be recorded for any purpose and shall not be used or viewed or relied upon as a final survey document.", 27).forEach((l,i)=>o.push(`<text x="${cx}" y="${677+i*7.4}" text-anchor="middle" font-family="${SF}" font-size="5.8" fill="#d0312d">${esc(l)}</text>`));
-  o.push(`<text x="${cx}" y="${724}" text-anchor="middle" font-family="${SF}" font-size="8" font-weight="700" fill="#d0312d">NOT A SURVEY</text>`);
+  o.push(`<text x="${cx}" y="700" text-anchor="middle" font-family="${SF}" font-size="12.5" font-weight="700" fill="#d0312d" letter-spacing=".5">PRELIMINARY</text>`);
   o.push(`<line x1="${TX}" y1="760" x2="${SW-5}" y2="760" stroke="#111" stroke-width="1.2"/>`);
   o.push(`<text x="${cx}" y="774" text-anchor="middle" font-family="${SF}" font-size="7.6" fill="#111">SHEET 1 OF 1</text><text x="${cx}" y="787" text-anchor="middle" font-family="${SF}" font-size="7" fill="#111">SCREEN No. ${esc(screenNo(s))}</text>`);
   return o.join("");
@@ -1278,7 +1337,7 @@ function drawModel(){
   ctx.strokeStyle = "#ff5a5f"; ctx.lineWidth = 2.5; ctx.beginPath();
   for(const r of s.rings){ r.forEach((p,i)=>{ const z = gridAt(g,p[0],p[1]); const q = pr(p[0],p[1],isNaN(z)?t.min:z+0.5); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
   ctx.stroke();
-  $("#modelCap").textContent = `Public lidar surface (USGS 3DEP), vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
+  $("#modelCap").textContent = `Public lidar surface (USGS 3DEP), vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
 }
 function modelLoop(){ if(VIEW!=="model") return; if(MODEL.auto && !MODEL.drag) MODEL.yaw += 0.0035; drawModel(); MODEL.raf = requestAnimationFrame(modelLoop); }
 function initModelInput(){ const cv = $("#model");
@@ -1346,7 +1405,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     "Proximity from a national public map. It says nothing about available capacity, service, cost or timing.", s.sample?"Illustrative sample":"HIFLD Electric Power Transmission Lines (public dataset, last edited 2023)", st("power"));
   const j = L.juris; row("Jurisdiction", j&&j.status==="ok"?(j.text?esc(j.text):j.name?`Inside mapped city limits of ${esc(j.name)}. Zoning, platting and permits run through the city. <a href="https://www.google.com/search?q=${encodeURIComponent("City of "+j.name+" Texas zoning map")}" target="_blank" rel="noopener">Find the city's zoning map</a>.`:"Outside mapped city limits. A city's extraterritorial jurisdiction may still control platting; county rules apply to roads and drainage."):"",
     "A mapped city limit, not a zoning determination or a city verification letter.", s.sample?"Illustrative sample":`TxGIO / Comptroller city boundaries${j&&j.edited?`, edited ${esc(String(j.edited).split(" ")[0])}`:""}`, st("juris"));
-  const rd = L.road; row("Road access", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line. A mapped road is not legal access: frontage, right-of-way and access easements are confirmed by title and survey. Access is not verified by this screen.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
+  const rd = L.road; row("Road access", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
   const refs = s.refs || {}, refList = [refs.addition&&`Addition: ${refs.addition}`, refs.lot&&`Lot ${refs.lot}`, refs.block&&`Block ${refs.block}`, refs.abstract&&`Abstract ${refs.abstract}`, refs.instrument&&`Instrument ${refs.instrument}`, refs.volPage, refs.plat&&`Plat ${refs.plat}`].filter(Boolean);
   const still = ["Where the boundary lines and corners actually are, and whether the deeds close and agree with the neighbors'",
     "Which recorded easements, setbacks and restrictions touch the tract, located on the ground",
@@ -1366,14 +1425,14 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
         ${rec.notes.length?`<ul class="ticks">${rec.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
         <p class="opt" style="margin-top:10px">A recommendation from the screen, not a requirement. Your lender, title company or engineer may ask for something different.</p></div>
       ${powerContextHTML(s)}
-      <div class="b-card navy"><h3>If you keep this site</h3><p>The boundary or ALTA, the design topography, and later the construction control and progress flights can come from one licensed Texas crew. ASC flies the site while the crew ties the boundary, on the same visit.</p><p><a href="#packet">Ask for a proposal with the packet</a> or call <a href="tel:+14693170250">(469) 317-0250</a>.</p></div>
+      <div class="b-card navy"><h3>If you keep this site</h3><p>The boundary or ALTA, the design topography, and later the construction control and progress flights can come from one licensed Texas crew. ASC flies the site while the crew ties the boundary, on the same visit.</p><p><a href="#packet">Request a survey quote for this site</a> or call <a href="tel:+14693170250">(469) 317-0250</a>.</p></div>
     </div>`;
+  $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
   // proposal context
   $("#pfSite").textContent = s.pin ? `Pin at ${s.center.lat.toFixed(5)}, ${s.center.lng.toFixed(5)}: no parcel matched. Pick a parcel or sketch the tract above for a full screen, or describe it in the note.`
     : `${s.sample?"Sample site":"Site"}: ${s.title}, ${s.area}${s.propId&&!s.sketch?` · Appraisal ID ${s.propId}`:""} · ${s.sample?acTxt(s.acres)+" ac (illustrative)":acreLine(s)}`;
   const gp = $("#pfGap"); if(gp){ const g = acreage(s).gap; gp.hidden = !g; gp.textContent = g ? "Acreage check: " + g : ""; }
   $("#tractSet").hidden = !!s.sample;
-  $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
 }
 
 /* ===== Render a whole site ===== */
@@ -1468,7 +1527,7 @@ async function screen(raw, {quiet=false}={}){
       guide(s.pin ? "No appraisal parcel at that point. Reading the public layers around the pin and the closest parcels…" : `Parcel found: ${acTxt(s.acres)} acres${s.county?` in ${titleCase(s.county)} County`:""}. Reading the public layers…`, "busy");
       safeReplace(null, "", shareURL(s)); $("#sheetWrap").classList.add("scanning");
       // show what is in after a few seconds; slower layers slide in on their own and the status line follows them
-      const all = screenLayers(s).then(()=>{ s._done = true; if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } });
+      const all = screenLayers(s).then(()=>{ s._done = true; if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } });
       s._all = all;
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
@@ -1500,6 +1559,44 @@ function note(msg){ const n = $("#notice"); if(msg){ n.textContent = msg; n.hidd
 function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LAYER_ON.aerial = true; $("#sheetWrap").classList.add("sketching"); $("#sketchBar").hidden = false; setView("sheet"); updSketch(); }
 function endSketch(){ SKETCH = null; $("#sheetWrap").classList.remove("sketching"); $("#sketchBar").hidden = true; if(current) drawSheet(current); }
 function updSketch(){ const n = SKETCH ? SKETCH.pts.length : 0; $("#sketchCount").textContent = n + (n >= 3 ? ` · about ${acTxt(Math.abs(ringArea(SKETCH.pts))/SQFT_AC)} ac` : ""); $("#sketchDone").disabled = !SKETCH || SKETCH.pts.length < 3; drawSheet(current); }
+/* sheet zoom: buttons, ctrl/cmd + wheel or trackpad pinch, two-finger pinch on phones, drag to pan once zoomed */
+const ZMAX = 6, ZM = {k:1, x:0, y:0, s:null};
+function applyZoom(){
+  const svg = $("#sheet"); if(!svg) return; ZM.k = Math.min(ZMAX, Math.max(1, ZM.k));
+  const w = SW/ZM.k, h = SH/ZM.k; ZM.x = Math.min(SW-w, Math.max(0, ZM.x)); ZM.y = Math.min(SH-h, Math.max(0, ZM.y));
+  svg.setAttribute("viewBox", `${ZM.x.toFixed(2)} ${ZM.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  const z = ZM.k > 1.001; $("#sheetWrap").classList.toggle("zoomed", z);
+  const lev = $("#zLev"); if(lev) lev.textContent = Math.round(ZM.k*100) + "%";
+  if($("#zFit")) $("#zFit").hidden = !z; if($("#zOut")) $("#zOut").disabled = !z; if($("#zIn")) $("#zIn").disabled = ZM.k >= ZMAX - 0.001;
+}
+function zoomAt(f, px, py){ const k0 = ZM.k, k1 = Math.min(ZMAX, Math.max(1, k0*f)); if(px == null){ px = ZM.x + SW/k0/2; py = ZM.y + SH/k0/2; }
+  ZM.x = px - (px - ZM.x)*k0/k1; ZM.y = py - (py - ZM.y)*k0/k1; ZM.k = k1; applyZoom(); }
+function resetZoom(){ ZM.k = 1; ZM.x = 0; ZM.y = 0; applyZoom(); }
+function initZoom(){
+  const svg = $("#sheet"), wrap = $("#sheetWrap"); if(!svg || !wrap) return;
+  if(!$("#zoomBar")){ const z = document.createElement("div"); z.className = "zoombar"; z.id = "zoomBar"; z.setAttribute("aria-label", "Zoom the sheet");
+    z.innerHTML = `<button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button><span class="zlev" id="zLev" aria-live="polite">100%</span><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>`;
+    wrap.insertBefore(z, $("#sketchBar")); }
+  $("#zIn").addEventListener("click", ()=>zoomAt(1.5)); $("#zOut").addEventListener("click", ()=>zoomAt(1/1.5)); $("#zFit").addEventListener("click", resetZoom);
+  svg.addEventListener("wheel", e=>{ if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const [px,py] = svgPoint(e); zoomAt(Math.exp(-e.deltaY*0.0022), px, py); }, {passive:false});
+  const pts = new Map(); let drag = null, pinch = null, swallow = false;
+  svg.addEventListener("pointerdown", e=>{ pts.set(e.pointerId, e);
+    if(pts.size === 2){ const [a,b] = [...pts.values()]; pinch = {d:Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), k:ZM.k}; drag = null; return; }
+    if(ZM.k > 1.001 && !SKETCH) drag = {x:e.clientX, y:e.clientY, zx:ZM.x, zy:ZM.y, moved:false, id:e.pointerId}; });
+  svg.addEventListener("pointermove", e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if(pinch && pts.size === 2){ const [a,b] = [...pts.values()], d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); if(pinch.d > 0){ const [px,py] = svgPoint({clientX:(a.clientX+b.clientX)/2, clientY:(a.clientY+b.clientY)/2}); zoomAt(pinch.k*d/pinch.d/ZM.k, px, py); } e.preventDefault(); return; }
+    if(!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    if(!drag.moved && Math.hypot(dx,dy) < 5) return;
+    if(!drag.moved){ drag.moved = true; wrap.classList.add("panning"); try { svg.setPointerCapture(drag.id); } catch(_){} $("#cursorHud").hidden = true; }
+    const r = svg.getBoundingClientRect(), u = (SW/ZM.k)/r.width; ZM.x = drag.zx - dx*u; ZM.y = drag.zy - dy*u; applyZoom(); });
+  const up = e=>{ pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(drag && drag.id === e.pointerId){ if(drag.moved) swallow = true; drag = null; wrap.classList.remove("panning"); } };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("click", e=>{ if(swallow){ swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  let saved = null;
+  addEventListener("beforeprint", ()=>{ saved = svg.getAttribute("viewBox"); svg.setAttribute("viewBox", `0 0 ${SW} ${SH}`); });
+  addEventListener("afterprint", ()=>{ if(saved) svg.setAttribute("viewBox", saved); saved = null; });
+  applyZoom();
+}
 function svgPoint(e){ const svg = $("#sheet"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
 async function finishSketch(){
   const base = SKETCH.base, pts = SKETCH.pts.slice(); endSketch();
@@ -1576,9 +1673,9 @@ function summary(s){ const L = s.layers, ok = k => L[k] && L[k].status==="ok", s
     url: shareURL(s), date: new Date().toISOString().slice(0,10) }; }
 function addCurrentToList(tries = 0){ if(!current) return false; if(current.pin){ toast("Pick a parcel or outline your tract first"); return false; }
   if(!current.sample && STEPS.some(([k])=>k!=="parcel" && (!current.layers[k] || current.layers[k].status==="wait"))){ if(tries >= 3 || !current._run){ toast("Wait for the screen to finish, then add it"); return false; }
-    toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); return true; }
+    toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); track("list_add", {list_size:LIST.length}); return true; }
 function renderList(){
-  const t = $("#slTable"), n = LIST.length; $("#navCount").hidden = !n; $("#navCount").textContent = n; $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n;
+  const t = $("#slTable"), n = LIST.length; const nc = $("#navCount"); if(nc){ nc.hidden = !n; nc.textContent = n; } $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n; const slp = $("#slPacket"); if(slp) slp.hidden = !n;
   if(!n){ t.innerHTML = ""; return; }
   // a cell says why it is empty: not read (the service didn't answer), not mapped, or simply absent on an older entry
   const c = (x, k, val) => { const st = x.st && x.st[k]; if(st === "fail") return '<span class="opt">not read · rescreen</span>'; if(st === "none") return '<span class="opt">not mapped</span>'; return val == null ? '<span class="opt">–</span>' : val; };
@@ -1648,19 +1745,70 @@ async function submitRequest(e){
   const dry = DRY || /^TEST\b/i.test(d.name);
   const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Opening…";
   try {
-    if(!dry){
-      const r = await fetch(CONFIG.store.url + "/rest/v1/" + CONFIG.store.table, {method:"POST", headers:{"Content-Type":"application/json", apikey:CONFIG.store.key, Authorization:"Bearer "+CONFIG.store.key, Prefer:"return=minimal"}, body:JSON.stringify(row)});
-      if(!r.ok) throw new Error("HTTP "+r.status);
-    } else await sleep(500);
+    const wf = webflowForm();
+    if(dry) await sleep(500);
+    else if(wf) await sendWebflow(wf, requestFields(row, s));
+    else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
+    else await sleep(200); // GitHub preview: nothing is sent, the packet opens locally
+    track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
     try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
-    f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is open below.` : "Your request is in.";
-    $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet unlocked.");
+    f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is ready to download.` : "Your request is in.";
+    $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet ready to download.");
   } catch(ex){
     err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Site Screen packet: "+(s?s.title:"site"))}&body=${encodeURIComponent((s?shareURL(s)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false;
   } finally { btn.disabled = false; updWant(); }
 }
 
-function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Open my packet and request a proposal" : "Open my packet"; }
+/* The page on txasc.com carries a hidden native Webflow form ("Site Screen request").
+   The request goes through it, so it lands in Webflow's form submissions and the site's notification email.
+   Off the site (the GitHub preview) there is no form and nothing is sent. */
+const tc = v => v ? String(v).toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase()) : "";
+function webflowForm(){ return document.querySelector('form[data-name="Site Screen request"]'); }
+function requestFields(row, s){
+  const P = row.packet || {}, yn = v => v ? "Yes" : "No", lines = [];
+  if(P.record){ const r = P.record; if(r.legal) lines.push("Legal (appraisal): " + r.legal); if(r.deed) lines.push("Deed: " + r.deed + (r.deed_date ? " (" + r.deed_date + ")" : "")); if(r.plat) lines.push("Plat: " + r.plat); }
+  if(P.acreage && P.acreage.length) lines.push("Acreage: " + P.acreage.map(a=>a.source + " " + a.acres).join("; ") + (P.acreage_gap ? " | " + P.acreage_gap : ""));
+  if(P.owner && P.owner.some(Boolean)) lines.push("Owner of record: " + P.owner.filter(Boolean).join("; "));
+  if(P.adjoiners && P.adjoiners.length) lines.push("Adjoiners: " + P.adjoiners.slice(0,12).map(a=>(a.owner||"owner not listed") + (a.deed ? " [" + a.deed + "]" : "") + " " + a.shared_ft + " ft").join("; ") + (P.adjoiners.length > 12 ? "; +" + (P.adjoiners.length-12) + " more" : ""));
+  if(P.roads && P.roads.length) lines.push("Roads: " + P.roads.slice(0,6).map(r=>r.name + (r.row_ft ? " (" + r.row_ft + " ft ROW" + (r.row_src ? ", " + r.row_src : "") + ")" : "")).join("; "));
+  if(P.road_touch != null) lines.push("Mapped road within ~100 ft: " + yn(P.road_touch) + " (not legal access)");
+  if(P.fema_effective) lines.push("FEMA map effective: " + P.fema_effective);
+  if(P.failed_layers && P.failed_layers.length) lines.push("Layers that did not load: " + P.failed_layers.join(", "));
+  if(P.tract_confirm) lines.push("Tract check: " + P.tract_confirm);
+  return {
+    "Name": row.name, "Email": row.email, "Phone": row.phone || "", "Company": row.company || "",
+    "Role": row.role || "", "Timing": row.timing || "", "Wants": row.wants_proposal ? "Packet and a proposal" : "Packet",
+    "Wants-Records": yn(row.wants_records), "Note": row.note || "",
+    "Site": row.location || "", "Screen-No": P.screen_no || "", "County": tc(row.county), "Acres": row.acres == null ? "" : String(row.acres),
+    "Coordinates": row.lat == null ? "" : row.lat + ", " + row.lng, "Appraisal-ID": row.prop_id || "",
+    "Flood": row.flood_zones ? row.flood_zones + (row.pct_outside_floodplain != null ? " | about " + row.pct_outside_floodplain + "% outside mapped floodplain (approximate)" : "") : "",
+    "Suggested-Survey": row.survey || "", "Stage": STAGE, "Site-Type": row.site_type || "", "Came-From": FOR || "direct",
+    "Reopen-Link": P.link || "", "Short-List": (P.list||[]).map(x=>x.title + " | " + x.url).join("\n"),
+    "Record-Notes": lines.join("\n").slice(0, 4000)
+  };
+}
+function sendWebflow(form, fields){
+  const wrap = form.parentElement, done = wrap.querySelector(".w-form-done"), fail = wrap.querySelector(".w-form-fail");
+  [done, fail].forEach(x=>{ if(x) x.style.display = "none"; }); form.style.display = "";
+  form.querySelectorAll("input[data-asc]").forEach(x=>x.remove());
+  Object.entries(fields).forEach(([k,v])=>{ const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.setAttribute("data-name", k); i.setAttribute("data-asc", "1"); i.value = v == null ? "" : String(v); form.appendChild(i); });
+  return new Promise((ok, no)=>{
+    const t0 = Date.now(), seen = x => x && x.style.display && x.style.display !== "none";
+    (function wait(){ if(seen(done)) return ok(); if(seen(fail)) return no(new Error("webflow form failed")); if(Date.now() - t0 > 20000) return no(new Error("timeout")); setTimeout(wait, 150); })();
+    const b = form.querySelector('[type="submit"]'); if(b) b.click(); else if(form.requestSubmit) form.requestSubmit(); else form.submit();
+  });
+}
+/* Hand the screen to the quote form on /contact so nothing is typed twice */
+
+function quoteHandoff(){ const s = current; if(!s) return;
+  const L = s.layers || {}, rec = recommend(s);
+  const h = { title: s.sample ? "" : String(s.title).slice(0,160), loc: s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`), county: tc(s.county),
+    acres: s.pin || s.sample ? null : +s.acres.toFixed(2), flood: L.flood && L.flood.status==="ok" ? (L.flood.zonesOnTract.join(", ") || "X") : "", link: s.sample ? "" : shareURL(s),
+    no: screenNo(s), survey: FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key };
+  try { sessionStorage.setItem("asc_screen", JSON.stringify(h)); } catch(_){}
+  track("quote_click", {county:h.county||"none", acres_band:acreBand(h.acres), survey:h.survey});
+}
+function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Download the packet and request a proposal" : "Download the packet"; }
 /* ===== Bulk ===== */
 async function runBulk(){
   const lines = $("#bulkText").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,30); if(!lines.length) return;
@@ -1826,7 +1974,7 @@ function insights(s){
 }
 /* motion cards: each theme gets a quiet b-roll loop under its text (a drawn motif stands in until the clip loads) */
 const INS_THEME = {"Floodplain":"flood","Ground":"ground","Water features":"water","Record":"record","Assemblage":"record","Transmission":"power"};
-const INS_CLIP = {flood:"img/clips/flood.mp4", ground:"img/clips/ground.mp4", water:"img/clips/water.mp4", power:"img/clips/power.mp4"}; /* records.mp4 joins when the file-room footage is picked */
+const INS_CLIP = {flood:BASE+"img/clips/flood.mp4", ground:BASE+"img/clips/ground.mp4", water:BASE+"img/clips/water.mp4", power:BASE+"img/clips/power.mp4"}; /* records.mp4 joins when the file-room footage is picked */
 function insMedia(th){
   const m = document.createElement("div"); m.className = "ins-media"; m.setAttribute("aria-hidden","true");
   m.innerHTML = `<div class="ins-motif m-${th}"></div>`;
@@ -1850,16 +1998,20 @@ function renderInsights(s){
   while(box.children.length > list.length) box.lastChild.remove();
 }
 /* hero reel: project-showcase aerials, played through slowly and cross-faded, one after another */
-const HERO_REEL = ["img/reel/1.mp4","img/reel/2.mp4","img/reel/3.mp4"];
+const HERO_REEL = ["img/reel/1.mp4","img/reel/2.mp4","img/reel/3.mp4"].map(u=>BASE+u);
 function heroReel(){
   const box = $("#heroReel"); if(!box || !HERO_REEL.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let i = 0; const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted",""); v.setAttribute("playsinline",""); box.appendChild(v); return v; };
   const A = mk(), B = mk(); let cur = A;
   const play = (v, src) => { v.src = src; v.addEventListener("loadedmetadata", ()=>{ v.playbackRate = 0.6; }, {once:true}); return v.play().catch(()=>{}); };
-  const next = () => { const nxt = cur===A ? B : A; i = (i+1) % HERO_REEL.length; play(nxt, HERO_REEL[i]).then(()=>{ nxt.classList.add("on"); cur.classList.remove("on"); const old = cur; cur = nxt; setTimeout(()=>old.pause(), 2600); }); };
+  const next = () => { const nxt = cur===A ? B : A; i = (i+1) % HERO_REEL.length; play(nxt, HERO_REEL[i]).then(()=>{ const old = cur; old.classList.add("under"); old.classList.remove("on"); nxt.classList.add("on"); cur = nxt;
+    let done = false; const drop = () => { if(done) return; done = true; old.pause(); old.classList.remove("under"); };
+    nxt.addEventListener("transitionend", e=>{ if(e.propertyName === "opacity") drop(); }, {once:true}); setTimeout(drop, 5000); }); };
   A.addEventListener("timeupdate", ()=>{ if(cur===A && A.duration && A.currentTime > A.duration - 1.6 && !A._x){ A._x = 1; next(); } });
   B.addEventListener("timeupdate", ()=>{ if(cur===B && B.duration && B.currentTime > B.duration - 1.6 && !B._x){ B._x = 1; next(); } });
   [A,B].forEach(v=>v.addEventListener("play", ()=>{ v._x = 0; }));
+  const hero = box.closest(".hero");
+  A.addEventListener("playing", ()=>{ if(hero) hero.classList.add("reel-live"); }, {once:true});
   play(A, HERO_REEL[0]).then(()=>A.classList.add("on"));
   if(HERO_REEL.length === 1){ A.loop = true; }
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden) cur.pause(); else cur.play().catch(()=>{}); });
@@ -1882,6 +2034,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
+  fitFold(); heroDemo();
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });
@@ -1907,17 +2060,26 @@ function init(){
   });
   document.addEventListener("click", e=>{ const b = e.target.closest(".pick"); if(!b) return; if(SKETCH) endSketch(); b.classList.add("on"); toast("Opening that parcel…"); screen(b.dataset.ll); });
   $("#matchBox").addEventListener("click", e=>{ const b = e.target.closest("[data-m]"); if(b) onMatch(b.dataset.m); });
-  $("#btnProposal").addEventListener("click", ()=>{ const r = $('#reqForm input[name="want"][value="proposal"]'); if(r){ r.checked = true; updWant(); } });
+  const askQuote = ()=>{ const r = $('#reqForm input[name="want"][value="proposal"]'); if(r){ r.checked = true; updWant(); } };
+  $("#btnProposal").addEventListener("click", askQuote);
   $("#reqForm").addEventListener("change", e=>{ if(e.target.name === "want") updWant(); if(e.target.name === "tract" && current){ current.confirm = e.target.value; renderMatch(current); } });
   if(DRY) document.body.classList.add("dry");
   $("#reqForm").addEventListener("submit", submitRequest);
+  $("#altLink").addEventListener("click", quoteHandoff);
+  if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
+  const slp = $("#slPacket"); if(slp) slp.addEventListener("click", e=>{ if(current || !LIST.length) return; e.preventDefault(); location.href = LIST[LIST.length-1].url.replace(/#.*$/,"") + "#packet"; });
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
-  initModelInput(); renderList(); renderMonitor(); heroReel();
+  initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });
-  const hdr = $("#hdr"), onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  // aerial imagery that the service can't serve at that size (small tracts, rural areas): ask again smaller, twice at most
+  $("#sheet").addEventListener("error", e=>{ const im = e.target; if(!im || im.tagName.toLowerCase()!=="image") return; const u = im.getAttribute("href")||"";
+    if(!/World_Imagery|ImageServer|MapServer/.test(u)) return; const n = +(im.dataset.retry||0); if(n >= 2) return;
+    const m = u.match(/size=(\d+)%2C(\d+)/); if(!m) return; im.dataset.retry = n+1;
+    im.setAttribute("href", u.replace(m[0], `size=${Math.max(200,Math.round(m[1]/2))}%2C${Math.max(200,Math.round(m[2]/2))}`)); }, true);
+  const hdr = $("#hdr"); if(hdr){ const onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll(); }
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);
@@ -1929,4 +2091,13 @@ function init(){
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
       const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); } }); } }
 }
+/* txasc.com runs the site-wide Field Notes theme. It stays on, so the site header and footer match every other page;
+   the tool's own CSS raises the properties the theme forces (see embed/build.py). Here we only keep the theme's
+   fn-* tagging off the tool's own elements, so its dark/light flip doesn't recolor them. */
+function keepToolStyles(){ const root = document.getElementById("asc-screen"); if(!root) return;
+  const strip = el => { if(el.classList) [...el.classList].forEach(c=>{ if(c.startsWith("fn-")) el.classList.remove(c); }); };
+  strip(root); root.querySelectorAll('[class*="fn-"]').forEach(strip);
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type === "attributes") strip(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeType===1){ strip(n); n.querySelectorAll('[class*="fn-"]').forEach(strip); } }); } })
+    .observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); }
+keepToolStyles();
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

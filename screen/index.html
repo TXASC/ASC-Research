@@ -4,21 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://www.txasc.com/site-screen">
+<script>/* The public Site Screen lives on txasc.com. Send github.io visitors there, keeping the screened location. Staff links (?staff=1) stay here. */
+if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.search)) location.replace("https://www.txasc.com/site-screen" + location.search + location.hash);</script>
 <title>Site Screen | Adams Surveying Company</title>
-<meta name="description" content="A free, preliminary public-record screen for Texas land, drawn on an ASC sheet: appraisal parcel, mapped floodplain, wetlands, soils, public-lidar terrain, transmission proximity and jurisdiction. Not a survey.">
+<meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Adams Surveying Company">
 <meta property="og:title" content="Site Screen | Adams Surveying Company">
-<meta property="og:description" content="A free, preliminary public-record screen for Texas land, drawn on an ASC sheet. Not a survey.">
+<meta property="og:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
 <meta property="og:url" content="https://txasc.github.io/ASC-Research/screen/">
 <meta property="og:image" content="https://txasc.github.io/ASC-Research/screen/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Site Screen | Adams Surveying Company">
-<meta name="twitter:description" content="A free, preliminary public-record screen for Texas land, drawn on an ASC sheet. Not a survey.">
+<meta name="twitter:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
 <meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,17 +33,17 @@
 
 <header class="hdr" id="hdr">
   <div class="hdr-in">
-    <a class="brand" href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
+    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
-      <a href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/services">Survey Services</a>
-      <a href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/projects">Projects</a>
-      <a href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/about">About</a>
+      <a href="https://www.txasc.com/services">Survey Services</a>
+      <a href="https://www.txasc.com/projects">Projects</a>
+      <a href="https://www.txasc.com/about">About</a>
       <a href="#console" aria-current="page">Site Screen</a>
       <a href="#shortlist" id="navList">Short list <span class="count" id="navCount" hidden>0</span></a>
     </nav>
     <div class="hdr-act">
       <a class="tel" href="tel:+14693170250"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>(469) 317-0250</a>
-      <a class="btn btn-red" href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/contact#quote">Request a Quote</a>
+      <a class="btn btn-red" href="https://www.txasc.com/contact#quote">Request a Quote</a>
     </div>
   </div>
 </header>
@@ -56,12 +59,12 @@
     <div class="hero-copy">
       <p class="eyebrow"><span class="dot"></span>Free site screen for Texas land</p>
       <h1 id="h1">Screen a Texas site <span class="accent">before you commit.</span></h1>
-      <p class="lede">See what public records flag, what they can't tell you, and what to verify next. Drop in a location and the screen reads the appraisal parcel, floodplain, wetlands, streams, soils, public lidar, road frontage, transmission lines and city limits, then lays it out on the sheet format our surveyors deliver.</p>
+      <p class="lede">Enter an address, pin, plus code or Google Maps link. The free Site Screen pulls the public record for the site: appraisal parcel, floodplain, wetlands, streams, soils, lidar terrain, road frontage, transmission lines and city limits. When you're ready, we take it from there and turn it into a signed and sealed survey.</p>
 
       <form class="console" id="console" autocomplete="off" novalidate>
         <div class="c-step"><label for="loc">Where is the site?</label></div>
         <div class="field-row">
-          <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates, plus code or map link" aria-describedby="guide">
+          <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, pin or map link" aria-describedby="guide">
           <button class="btn btn-red btn-lg" id="go" type="submit"><span>Screen this site</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         </div>
         <p class="guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
@@ -80,6 +83,12 @@
       </form>
     </div>
 
+    <figure class="hb-video">
+      <div class="hb-frame">
+        <video id="heroDemo" muted autoplay loop playsinline webkit-playsinline preload="none" poster="img/demo-poster.jpg" aria-label="A run of the Site Screen, from entering a site to the survey quote"></video>
+      </div>
+    </figure>
+
     <aside class="monitor" aria-label="What the screen reads">
       <div class="mon-head"><span>The surveyor's worklist</span><span class="mon-state" id="monState">Standing by</span></div>
       <div class="wf-bar" aria-hidden="true"><i></i></div>
@@ -94,29 +103,26 @@
     <div class="res-head">
       <div>
         <p class="kicker" id="resKind">Site screen</p>
-        <h2 id="resTitle">Site</h2>
+        <p class="res-title" id="resTitle">Site</p>
         <p class="res-sub" id="resSub"></p>
         <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
         <p class="res-rec" id="resRec" hidden></p>
       </div>
       <div class="res-actions">
+        <p class="res-next">Ready for the real survey? Send this screen to our team and we'll quote the signed and sealed version.</p>
         <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
         <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
-        <a class="btn btn-line" href="#packet" id="btnPacket">Get the full packet</a>
-        <a class="btn btn-red" href="#packet" id="btnProposal">Request a proposal</a>
+        <a class="btn btn-line" href="#packet" id="btnPacket">Download the packet</a>
+        <a class="btn btn-red" href="#packet" id="btnProposal">Request a survey quote for this site</a>
       </div>
     </div>
     <div class="covers" id="covers" hidden>
-      <h3>What this covers</h3>
+      <p class="covers-h">What this covers</p>
       <ul>
         <li>Every figure comes from public maps, read live and kept in this browser for up to a week. Each layer's source is named beside it.</li>
-        <li>Parcel lines are appraisal maps drawn for taxes, not boundaries. They can be off by tens of feet, and acreage is shown by source because the sources often disagree.</li>
-        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey. Where FEMA has no map, the land is unstudied, not cleared.</li>
-        <li>Wetlands are mapped indicators from the National Wetlands Inventory, not a delineation. Soils and terrain are screening reads, not a geotechnical report or design topography.</li>
-        <li>Transmission lines are shown by proximity only and say nothing about available capacity. City limits are mapped limits, not a zoning finding.</li>
-        <li>Road frontage means a mapped public road line runs within about 100 ft of the tract. It is not legal access; frontage, right-of-way and easements are confirmed by title and survey.</li>
-        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map, not a record width.</li>
-        <li>This is a preliminary screen, not a survey, and not for conveyance, design or construction.</li>
+        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey.</li>
+        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map.</li>
+        <li>The screen reads public maps and records. A survey is the next step for the boundary, easements and topography.</li>
       </ul>
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
@@ -137,6 +143,12 @@
         <div class="sheet-wrap" id="sheetWrap">
           <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
           <div class="cursor-hud" id="cursorHud" hidden></div>
+          <div class="zoombar" id="zoomBar" aria-label="Zoom the sheet">
+            <button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <span class="zlev" id="zLev" aria-live="polite">100%</span>
+            <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
+          </div>
           <div class="sketchbar" id="sketchBar" hidden>
             <span>Click the sheet to place corners. <strong id="sketchCount">0</strong> placed.</span>
             <button class="btn btn-small" type="button" id="sketchUndo">Undo</button>
@@ -146,7 +158,7 @@
         </div>
         <div class="model-wrap" id="modelWrap" hidden>
           <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
-          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL · NOT A SURVEY</div>
+          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
           <p class="model-cap" id="modelCap"></p>
         </div>
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
@@ -157,7 +169,7 @@
         <ol class="readout" id="readout"></ol>
         <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
         <div class="adj" id="adjBox" hidden>
-          <h4>Assemblage</h4>
+          <p class="adj-h">Assemblage</p>
           <p id="adjText">Click a neighboring parcel on the sheet to add it to the screen. Layers recompute for the combined outline.</p>
         </div>
       </aside>
@@ -168,10 +180,10 @@
     <div class="wrap packet-grid">
       <div class="packet-copy">
         <p class="kicker">The full packet</p>
-        <h2>Open the complete screen.</h2>
-        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and it opens right here, ready to save as a PDF. The findings above stay free either way.</p>
+        <h2>Download the complete screen.</h2>
+        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and download it right here as a PDF. The findings above stay free either way.</p>
         <ul class="pk-list" id="pkList">
-          <li><b>Full-size sheet</b> in the same 24 × 36 layout as our survey deliverables</li>
+          <li><b>Full-size 24 × 36 sheet</b> to send with your survey quote request</li>
           <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
           <li><b>Record references</b> read from the appraisal description</li>
           <li><b>Terrain and rough earthwork</b> from public lidar, with 3D model views</li>
@@ -188,7 +200,7 @@
         <form id="reqForm" novalidate>
           <fieldset class="pf-want" id="wantSet">
             <legend>What would you like?</legend>
-            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, open here to save as a PDF</i></span></label>
+            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, ready to download as a PDF</i></span></label>
             <label class="want"><input type="radio" name="want" value="proposal"><span><b>The packet and a survey proposal</b><i>A written scope and price for this tract. Nothing is ordered until you approve it.</i></span></label>
           </fieldset>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
@@ -232,20 +244,20 @@
             <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
             <label class="check wide"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
           </div>
-          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Open my packet</button>
-          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold. Road access, boundary lines and acreage are not verified by this screen.</p>
+          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
+          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
         <div class="done" id="reqDone" hidden tabindex="-1">
-          <p class="kicker">Packet open</p>
-          <h3 id="doneH">Your packet is open below.</h3>
+          <p class="kicker">Packet ready</p>
+          <p class="done-h" id="doneH">Your packet is ready to download.</p>
           <ol class="next">
-            <li><strong>Save it now.</strong> The sheet and the full brief are unlocked on this screen. Save them as a PDF to forward to your team.</li>
+            <li><strong>Download it now.</strong> The sheet and the full brief are unlocked on this screen. Download them as a PDF to forward to your team.</li>
             <li><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
             <li><strong>If you asked for a proposal,</strong> it comes as a separate written scope and price. Nothing is ordered until you approve it.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
-          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Save sheet and brief as PDF</button>
+          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
           <button class="btn btn-line" type="button" id="again">Screen another site</button></div>
         </div>
       </div>
@@ -255,25 +267,23 @@
 
 <section class="explain" aria-labelledby="whatH">
   <div class="wrap">
-    <p class="kicker light">Know the limits</p>
-    <h2 id="whatH">What this screen is, and what it is not</h2>
-    <div class="two">
+    <p class="kicker light">About the screen</p>
+    <h2 id="whatH">What this screen is</h2>
+    <div class="one">
       <div class="ex-card">
         <h3>It assembles the first look</h3>
         <p>The facts most people gather on the first day: the appraisal parcel and its neighbors, FEMA's mapped flood zones, the National Wetlands Inventory, mapped streams, NRCS soils, USGS lidar terrain, public transmission lines, and whether the tract sits inside mapped city limits. Each layer carries its source and date.</p>
-        <p>The data has been public for years. What cost money was assembling it: a desktop feasibility report, a data seat, or an afternoon of map tabs on a tract you may never buy.</p>
+        <p>The data has been public for years. Until now, pulling it together took a desktop study or an afternoon of map searches.</p>
       </div>
-      <div class="ex-card">
-        <h3>It does not replace licensed or certified work</h3>
-        <ul class="ticks">
-          <li>A boundary or ALTA/NSPS survey, sealed by a Texas RPLS</li>
-          <li>A design topographic survey and quantities</li>
-          <li>A wetland delineation or a Phase I ESA</li>
-          <li>A geotechnical report</li>
-          <li>A city zoning verification letter</li>
-          <li>A utility capacity or interconnection study</li>
-          <li>A title commitment</li>
-        </ul>
+    </div>
+    <div class="faq">
+      <div class="faq-q">
+        <h3>Is the Texas Site Screen free?</h3>
+        <p>Yes. The screen and its findings are free. The full packet is a PDF you download after telling us who you are.</p>
+      </div>
+      <div class="faq-q">
+        <h3>What does the Site Screen show?</h3>
+        <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, road frontage, transmission lines and city limits, each with its source.</p>
       </div>
     </div>
   </div>
@@ -284,13 +294,13 @@
     <div class="sl-head">
       <div><p class="kicker">Compare</p><h2 id="slH">Your short list</h2></div>
       <div class="sl-actions">
-        <a class="btn btn-red" href="#packet" id="slPacket">Get the list packet</a>
+        <a class="btn btn-red" href="#packet" id="slPacket">Download the list packet</a>
         <button class="linkbtn" type="button" id="slClear">Clear the list</button>
       </div>
     </div>
-    <p class="sl-note">Saved in this browser only. Nothing on the list reaches ASC unless you ask for a packet.</p>
+    <p class="sl-note">Saved in this browser only. Nothing on the list reaches Adams Surveying Company unless you ask for a packet.</p>
     <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
-    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract; it is not legal access. Each link reruns the screen with today's data.</p>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract. Each link reruns the screen with today's data.</p>
     <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
   </div>
 </section>
@@ -298,18 +308,18 @@
 <section class="kept" aria-labelledby="keptH">
   <div class="wrap kept-grid">
     <div>
-      <p class="kicker light">When a site is kept</p>
-      <h2 id="keptH">One crew for the boundary and the ground.</h2>
-      <p>Once a tract is under option or contract, the questions this screen can't answer get real: where the boundary actually is, which recorded easements touch it, and what the ground actually does.</p>
+      <p class="kicker light">From screen to survey</p>
+      <h2 id="keptH">Your screen is the head start on the survey.</h2>
+      <p>The record research on this screen is already done. Send it with your quote request and our team starts from it: the parcel, deed references, flood zone and terrain carry straight into the survey, and an ASC RPLS signs and seals the final deliverable.</p>
       <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
     </div>
     <div class="kept-side">
       <ul class="facts">
-        <li><b>2009</b><span>Established in Richardson</span></li>
-        <li><b>2 RPLS</b><span>On staff. Every survey is reviewed by one.</span></li>
+        <li><b>Since 2009</b><span>Surveying land across Texas</span></li>
+        <li><b>Part 107</b><span>FAA-certified drone pilots on staff</span></li>
         <li><b>Veteran</b><span>Owned and operated</span></li>
       </ul>
-      <a class="btn btn-red btn-lg" id="altLink" href="https://txasc-c4b03fc922e0177f01298f114a33dce1.webflow.io/contact#quote">Start a quote with this site</a>
+      <a class="btn btn-red btn-lg" id="altLink" href="https://www.txasc.com/contact#quote">Request a survey quote for this site</a>
     </div>
   </div>
 </section>
@@ -323,15 +333,15 @@
       <p><a href="tel:+14693170250">(469) 317-0250</a><br><a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a></p>
     </div>
     <div class="foot-legal">
-      <p><strong>Preliminary screen. Not a survey.</strong> This page assembles public data from TxGIO, FEMA, USFWS, USDA NRCS, USGS, HIFLD and Esri. It is not a boundary survey, is not certified, and must not be used for conveyance, design or construction. Appraisal parcel lines can be off by tens of feet. Flood, wetland, soil, terrain and earthwork figures are approximations from map overlays and public lidar, not field measurements. Transmission proximity says nothing about available capacity. A mapped city limit is not a zoning verification.</p>
-      <p>Established 2009 · Veteran-owned · Two RPLS on staff</p>
+      <p>This page assembles public data from TxGIO, FEMA, USFWS, USDA NRCS, USGS, HIFLD and Esri.</p>
+      <p>Established 2009 · Veteran-owned · Multiple RPLSs on staff</p>
     </div>
   </div>
 </footer>
 
 <div class="noprint" aria-hidden="true">
   <img src="img/sheet-logo.png" alt="" width="80" height="149">
-  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, opens on the Site Screen page once you add your contact details.</p>
+  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
   <p>Adams Surveying Company · (469) 317-0250 · surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
