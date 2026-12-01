@@ -1321,7 +1321,7 @@ function drawModel(){
   ctx.strokeStyle = "#ff5a5f"; ctx.lineWidth = 2.5; ctx.beginPath();
   for(const r of s.rings){ r.forEach((p,i)=>{ const z = gridAt(g,p[0],p[1]); const q = pr(p[0],p[1],isNaN(z)?t.min:z+0.5); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
   ctx.stroke();
-  $("#modelCap").textContent = `Public lidar surface (USGS 3DEP), vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
+  $("#modelCap").textContent = `Public lidar surface (USGS 3DEP), vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
 }
 function modelLoop(){ if(VIEW!=="model") return; if(MODEL.auto && !MODEL.drag) MODEL.yaw += 0.0035; drawModel(); MODEL.raf = requestAnimationFrame(modelLoop); }
 function initModelInput(){ const cv = $("#model");
