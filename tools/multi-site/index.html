@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Multi-Site Screen | Adams Surveying Company</title>
+<meta name="description" content="Paste a list of Texas sites and get one table: county, acreage, owner of record, flood zone, mapped wetlands, wells, pipelines and water provider for each.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+#list{width:100%;min-height:150px;font:14px var(--mono);padding:12px;border-radius:12px;border:1px solid var(--line2);background:#fff;color:var(--char)}
+.ms td{vertical-align:top}
+.ms td.st{white-space:nowrap}
+.ms .wait{color:var(--char-muted)}
+.ms tr.flag td:first-child{box-shadow:inset 3px 0 0 #d0312d}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / ALTA</div>
+    <p class="eyebrow">Multi-site screen</p>
+    <h1>Screen a whole portfolio in one pass.</h1>
+    <p class="lede">Paste up to 25 sites, one per line: addresses, coordinates, plus codes or map links. You get one table to sort out which sites need attention before you order surveys.</p>
+    <form id="form">
+      <textarea id="list" aria-label="Sites, one per line" placeholder="1500 Marilla St, Dallas, TX&#10;32.7555, -97.3308&#10;https://maps.google.com/?q=29.7604,-95.3698"></textarea>
+      <div class="bar"><button class="btn btn-red" id="go" type="submit">Screen the sites</button><span class="small muted" id="count"></span></div>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="bar"><button class="btn btn-line" id="copy" type="button">Copy table for a spreadsheet</button><button class="btn btn-line" id="csv" type="button">Download CSV</button></div>
+    <div class="scroll-x"><table class="tbl ms small" id="tbl"></table></div>
+    <div class="src">Public records read today: TxGIO statewide parcels (appraisal rolls), FEMA National Flood Hazard Layer, USFWS National Wetlands Inventory, Railroad Commission of Texas wells and pipelines, PUC water service areas. A screen for planning, not a survey or a title review.</div>
+    <div class="close" id="close" style="margin-top:22px"></div>
+  </section>
+</div>
+</main>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

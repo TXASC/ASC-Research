@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Grid and Surface Coordinates | Adams Surveying Company</title>
+<meta name="description" content="Find the Texas State Plane zone and TxDOT surface adjustment factor for any Texas county, and convert between lat-long, grid and surface coordinates.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+.coord{font:500 15px var(--mono)}
+.conv .row{gap:10px}
+.conv .field input,.conv .field select{font-family:var(--mono)}
+.outtbl td:nth-child(n+2){font-family:var(--mono);text-align:right;white-space:nowrap}
+.copy{border:0;background:none;color:var(--red);font:600 12px var(--bd);cursor:pointer;padding:0 0 0 6px}
+</style>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / Grid and surface</div>
+    <p class="eyebrow">Grid and surface coordinates</p>
+    <h1>The right zone and factor for any Texas county.</h1>
+    <p class="lede">Enter a site or pick a county. You get the State Plane zone, the TxDOT surface adjustment factor, and a converter between lat-long, grid and surface coordinates.</p>
+    <form class="locate" id="form">
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location">
+      <button class="btn btn-red" id="go" type="submit">Find the county</button>
+    </form>
+    <div class="row" style="margin-top:10px;max-width:420px"><div class="field"><label for="county">Or pick a county</label><select id="county"><option value="">Choose a county…</option></select></div></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="cols">
+      <div class="grid">
+        <div class="card" id="zone"></div>
+        <div class="card conv">
+          <h3>Convert a coordinate</h3>
+          <div class="row"><div class="field"><label for="have">I have</label><select id="have"><option value="ll">Latitude and longitude</option><option value="grid">Grid (State Plane) northing and easting</option><option value="surf">Surface northing and easting</option></select></div></div>
+          <div class="row"><div class="field"><label for="c1" id="l1">Latitude</label><input id="c1" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="c2" id="l2">Longitude</label><input id="c2" inputmode="decimal" autocomplete="off"></div></div>
+          <table class="tbl outtbl small" id="res"></table>
+          <h3 style="margin-top:18px">Convert a distance</h3>
+          <div class="row"><div class="field"><label for="dist">Distance (ft)</label><input id="dist" inputmode="decimal" autocomplete="off" placeholder="1000.00"></div><div class="field"><label for="dkind">Measured as</label><select id="dkind"><option value="grid">Grid</option><option value="surf">Surface (ground)</option></select></div></div>
+          <p class="coord" id="dres"></p>
+          <div class="src">NAD83 Texas State Plane in U.S. survey feet. Surface = grid × the TxDOT county factor, scaled about the zone origin as TxDOT does. Lat-long from a phone or map app lands within a few feet of NAD83.</div>
+        </div>
+      </div>
+      <aside class="grid">
+        <div class="card" id="close"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/saf-data.js"></script>
+<script src="spcs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

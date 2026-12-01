@@ -32,3 +32,20 @@ A free plat and replat planner. The visitor enters a location and a plain-langua
 - "What to gather" checklist (owner side / ASC / city) with have / need help / you pull it marks, and a "Start my plat" request that inserts into `snapshot_requests` (kind `request`, goal `plat:<goal>`, site_type `plat`, timing = target CPC date, `packet` JSON with city, tier, plat type, target and checklist marks).
 - `?demo=1` uses a sample Dallas lot with no lookups; `?dry=1` (or a name starting TEST) sends nothing. `noindex,nofollow`.
 - Pure logic lives in `plat/planner.js` (tests: `node --test tests/planner.test.js`).
+
+## Free tools preview (`/tools/`)
+
+A test site for the free tools planned for the txasc.com service pages, shown in the site's header and footer so they can be tried hands-on before anything goes into Webflow. Every lookup goes from the visitor's browser to a public service; nothing is stored or sent to ASC, and every page is `noindex,nofollow`. Each tool ends in a "Request a quote" link to `txasc.com/contact?type=…&loc=…#quote`.
+
+| Page | Service page | What it does |
+| --- | --- | --- |
+| `tools/title-commitment/` | ALTA | Reads a title commitment PDF in the browser (pdf.js), lists every Schedule B item with its recording references, grouped by what a survey shows, plus Table A items named in the text. |
+| `tools/multi-site/` | ALTA | Up to 25 sites: county, acres, owner, flood zone, wetlands, wells, pipelines, water provider. Copy or CSV. |
+| `tools/plat-check/` | Platting | Platted lot or acreage tract, city limits, what to gather. Uses `plat/planner.js`. |
+| `tools/site-presets/?preset=engineer\|investor\|lender\|contractor` | Topo, ALTA, Construction | Site Screen checks picked by role. |
+| `tools/lidar-check/` | Drone and lidar | Public 3DEP lidar in 3D (three.js) with flight year and quality, beside today's aerial. |
+| `tools/cut-fill/` | Construction | Draw a pad on the aerial (Leaflet), set or balance the grade, rough cut and fill in CY from 3DEP. |
+| `tools/grid-surface/` | Construction | State Plane zone and TxDOT county surface factor, lat-long / grid / surface converter. |
+
+- `tools/js/engine.js` is a copy of the shared helpers in `screen/screen.js` (see its header). `tools/js/common.js` holds the page shell and the public-record reads. `tools/js/saf-data.js` is TxDOT's county surface adjustment factor table.
+- Pure logic is tested with `node --test tests/tools.test.js` (organizer, State Plane math, earthwork).

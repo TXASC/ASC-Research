@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Title Commitment Organizer | Adams Surveying Company</title>
+<meta name="description" content="Drop in a Texas title commitment. Get every Schedule B item listed with its recording reference and sorted by what an ALTA survey shows. The file never leaves your computer.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+.facts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.facts .card{padding:12px 16px;flex:1 1 180px}
+.facts .k{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--char-muted)}
+.facts .v{font:700 18px var(--hd);font-stretch:110%}
+.grp{margin:0 0 18px}
+.grp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.grp-h h3{margin:0}
+.item{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line2)}
+.item:first-of-type{border-top:0}
+.item .n{font:600 14px var(--mono);color:var(--red)}
+.item .t{font-size:15px}
+.item .t.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.refs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ref{font:500 12px var(--mono);background:var(--warm2);border-radius:6px;padding:3px 7px}
+.more{background:none;border:0;color:var(--red);font:600 13px var(--bd);cursor:pointer;padding:4px 0}
+.paste{margin-top:14px;max-width:860px}
+.paste summary{cursor:pointer;color:#cfd8e0;font-size:14px}
+.paste textarea{width:100%;min-height:160px;margin-top:10px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;padding:12px;font:13px var(--mono)}
+.ta{display:flex;flex-wrap:wrap;gap:8px}
+.ta span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.ta b{font-family:var(--mono);color:var(--red);margin-right:6px}
+</style>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / ALTA</div>
+    <p class="eyebrow">Title commitment organizer</p>
+    <h1>See what your title commitment asks of the survey.</h1>
+    <p class="lede">Drop in the commitment PDF, and the lender's survey requirements if you have them. You get every Schedule B item listed with its recording number and sorted by what an ALTA survey shows. The file is read in your browser and never uploaded.</p>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+      <b>Drop the commitment PDF here</b>, or click to choose it.<br><span class="small">You can add the lender letter too. Both are read together.</span>
+    </label>
+    <details class="paste"><summary>No PDF? Paste the Schedule B text instead</summary>
+      <textarea id="pasted" placeholder="SCHEDULE B&#10;1. The following restrictive covenants of record…&#10;10. The following matters…&#10;a. Easement granted to…"></textarea>
+      <button class="btn btn-ghost" id="pasteGo" type="button" style="margin-top:10px">Organize this text</button>
+    </details>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols" id="cols">
+      <div id="groups"></div>
+      <aside class="grid">
+        <div class="card" id="summary"></div>
+        <div class="card" id="tableA" hidden></div>
+        <div class="card">
+          <h3>Ready for a quote?</h3>
+          <p class="small muted">Send the commitment with your site, and we read it against your lender's requirements. Your quote includes the scope and a delivery date.</p>
+          <a class="btn btn-red" id="quote" href="#">Request an ALTA quote</a>
+          <button class="btn btn-line" id="copy" type="button" style="margin-top:8px">Copy this list</button>
+          <p class="small muted" style="margin:10px 0 0">Attach the commitment PDF on the quote page.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="organizer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
