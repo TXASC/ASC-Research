@@ -41,14 +41,14 @@ function render({site, raw, parcel, city, county, dp}){
     : `<div class="big">Not clear from the record</div><p>The legal description doesn't say lot or abstract plainly. Recorded deeds and plats settle it.</p>`;
   const cards = [];
   cards.push(card("How it's recorded", recorded + (legal ? `<div class="legal">${esc(legal)}</div>` : "") +
-    (parcel ? `<p class="small muted" style="margin:0">${[parcel.owner && "Owner of record: " + esc(titleCase(parcel.owner)), parcel.legalAcres && "Legal area " + acTxt(parcel.legalAcres) + " ac", parcel.mapAcres && "Mapped about " + acTxt(parcel.mapAcres) + " ac"].filter(Boolean).join(" · ")}</p>` : ""),
+    (parcel ? `<p class="small muted" style="margin:0">${[parcel.owner && "Owner of record: " + esc(titleCase(parcel.owner)), parcel.legalAcres && "Legal area " + acTxt(parcel.legalAcres) + " ac", parcel.mapAcres && "Mapped about " + acTxt(parcel.mapAcres) + " ac"].filter(Boolean).join(", ")}</p>` : ""),
     `${parcel ? esc(titleCase(parcel.county || "")) + " County appraisal roll" + (parcel.legalFrom ? " (" + parcel.legalFrom + ")" : "") + ", via TxGIO statewide parcels" : "No parcel found at this point in the statewide parcel map"}`));
   cards.push(card("Who reviews a plat here", city === undefined
     ? `<div class="big">Not checked</div><p>The city boundary map didn't answer just now. Try again in a minute, or send the request and we'll confirm who reviews the plat.</p>`
     : city
     ? `<div class="big">City of ${esc(city)}</div><p>The site is inside mapped city limits, so the city reviews and approves plats here.</p>`
     : `<div class="big">${esc(county || "The county")}${county ? " County" : ""}</div><p>The site is outside mapped city limits. The county reviews plats here, and a nearby city may also review them if the site is in its extraterritorial jurisdiction.</p>`,
-    `TxGIO Texas city boundaries${county ? ` · <a href="https://www.txasc.com/platting#county-${county.toLowerCase().replace(/[^a-z]+/g,"-")}">${esc(county)} County on our platting map</a>` : ""}`));
+    `TxGIO Texas city boundaries${county ? `, <a href="https://www.txasc.com/platting#county-${county.toLowerCase().replace(/[^a-z]+/g,"-")}">${esc(county)} County on our platting map</a>` : ""}`));
   if(dp) cards.push(card("City of Dallas plat record", `<p>${esc(titleCase(dp.NAME))}${dp.BASEBLOCK ? ", block " + esc(dp.BASEBLOCK) : ""}${dp.LOT_NO ? ", lot " + esc(dp.LOT_NO) : ""}${dp.DOCUMENT_NUMBER ? `<br><span class="ref" style="font-family:var(--mono);font-size:13px">Doc. ${esc(dp.DOCUMENT_NUMBER)}</span>` : ""}</p>`, "City of Dallas plat parcels layer, which the city lists as reference only"));
   const pt = PL.platType(goal, kind);
   cards.push(card("What usually comes next", `<div class="big">${esc(pt.name)}</div><p>${esc(pt.why)}</p><p class="small muted" style="margin:0">The city or county decides the plat type and whether a lot can be built on. We confirm it from the recorded plats and deeds before you file.</p>`, "Texas Local Government Code chapters 212 and 232"));

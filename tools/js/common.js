@@ -17,7 +17,7 @@ function shell(current){
   setHero(heroFor());
   const hdr = document.createElement("div");
   hdr.innerHTML = `
-  <div class="ribbon"><b>TEST PAGE</b> · A working preview of how these tools would sit on txasc.com. Public records only, nothing is saved.</div>
+  <div class="ribbon"><b>TEST PAGE.</b> A working preview of how these tools would sit on txasc.com. Public records only, nothing is saved.</div>
   <header class="hdr"><div class="hdr-in">
     <a class="brand" href="${SITE}/" aria-label="Adams Surveying Company home"><img src="${ROOT}img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
@@ -157,7 +157,7 @@ function siteMap(node, center, rings, layers=[], legend=[]){
   node.innerHTML = `<img alt="Aerial view of the site" src="${imageryUrl(a, b, W, H)}">${svg}${north}<div class="bar" style="width:${(nice/w*100).toFixed(2)}%">${nice >= 5280 ? fmt(nice/5280,1)+" mi" : fmt(nice)+" ft"}<i></i></div>` +
     (legend.length ? `<div class="legend">${legend.map(l=>`<div><i style="background:${l.color}"></i>${l.label}</div>`).join("")}</div>` : "");
   let cap = node.nextElementSibling; if(!cap || !cap.classList.contains("mapcap")){ cap = document.createElement("div"); cap.className = "mapcap"; node.after(cap); }
-  cap.innerHTML = `<span><b>Map</b>Aerial: Esri World Imagery. ${rings && rings.length ? "Outline: county appraisal parcel via TxGIO, a tax map, not surveyed lines." : "Pin: the location you entered."}</span><span>Approximate · not a survey</span>`;
+  cap.innerHTML = `<span><b>Map</b>Aerial: Esri World Imagery. ${rings && rings.length ? "Outline: county appraisal parcel via TxGIO, a tax map, not surveyed lines." : "Pin: the location you entered."}</span><span>Approximate, not a survey</span>`;
 }
 
 /* ---------- distances ---------- */
