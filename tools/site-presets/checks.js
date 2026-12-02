@@ -66,7 +66,7 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
     const rows = (j.Table||[]).slice(1).sort((m,n)=>(+n[2]||0)-(+m[2]||0)), tot = rows.reduce((t,r)=>t+(+r[2]||0),0) || 1;
     if(!rows.length) return {html:`<p>No soil map unit found here.</p>`, src:"USDA NRCS soil survey"};
     const HG = {A:"drains fast",B:"drains moderately",C:"drains slowly",D:"drains very slowly"}, r = rows[0];
-    return {flag: /^D/.test(r[3]||"") ? "look" : "ok", html:`<div class="big">${esc(r[4] || "Drainage not rated")}</div><p>${esc(r[1])}${r[3] ? `. Hydrologic group ${esc(r[3])} (${HG[String(r[3])[0]] || "rated"}).` : "."}</p>
+    return {flag: /^D/.test(r[3]||"") ? "look" : "ok", html:`<div class="big">${r[3] && HG[String(r[3])[0]] ? esc(HG[String(r[3])[0]][0].toUpperCase()+HG[String(r[3])[0]].slice(1)) : esc(r[4] || "Drainage not rated")}</div><p>${esc(r[1])}${r[3] ? `. Hydrologic group ${esc(r[3])}${r[4] ? `, ${esc(r[4].toLowerCase())}` : ""}.` : "."}</p>
       ${rows.length > 1 ? `<ul class="list small">${rows.slice(1,3).map(x=>`<li>${esc(x[1])}: about ${fmt((+x[2]||0)/tot*100,0)}%</li>`).join("")}</ul>` : ""}`,
       src:"USDA NRCS soil survey (SSURGO). Not a geotechnical report."}; }},
 

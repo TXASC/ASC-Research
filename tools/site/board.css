@@ -53,6 +53,6 @@
 .sheet-h h2{font:500 24px var(--hd);margin:0}
 .sheet-x{appearance:none;background:none;border:0;color:var(--brass-l);font:600 15px var(--bd);cursor:pointer;padding:8px 4px}
 .sheet iframe{flex:1;border:0;width:100%;background:var(--card)}
-@media (max-width:1180px){.bd-grid{grid-template-columns:1fr}.bd-map{border-right:0;border-bottom:1px solid var(--hair2)}.bd-map #map{position:static}}
+@media (max-width:1180px){.bd-grid{grid-template-columns:1fr}.bd-map{border-right:0;border-bottom:1px solid var(--hair2)}.bd-map #map{position:relative;top:auto}}
 @media (max-width:620px){.bd{padding:0 12px 30px}.bd-rh,.bd-r{grid-template-columns:54px 110px minmax(0,1fr) 18px}.bd-acts{grid-template-columns:1fr 1fr}.bd-det{padding-left:16px}.bd-cta{flex-direction:column;align-items:stretch}}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet.on{transition:none}}
