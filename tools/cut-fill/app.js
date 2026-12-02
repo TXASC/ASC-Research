@@ -31,11 +31,11 @@ async function finish(){
     if(cells.length < 4) throw new Error("The pad is too small for the public ground model. Draw a larger pad.");
     const st = EW.stats(cells); gridInfo.stats = st;
     $("#padInfo").textContent = `About ${fmt(sig2(areaSf))} sq ft. Existing ground ${fmt(st.lo,1)} to ${fmt(st.hi,1)} ft, average ${fmt(st.avg,1)} ft.`;
-    if(!$("#elev").value) $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(1);
+    if(!$("#elev").value) $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(2);
     $("#balance").disabled = false; compute();
   } catch(e){ $("#padInfo").textContent = e.message || "The ground model didn't load. Try again in a minute."; }
 }
-$("#balance").addEventListener("click", ()=>{ if(!cells) return; $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(1); compute(); });
+$("#balance").addEventListener("click", ()=>{ if(!cells) return; $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(2); compute(); });
 ["input","change"].forEach(t=>{ $("#elev").addEventListener(t, compute); $("#shrink").addEventListener(t, compute); });
 
 function compute(){

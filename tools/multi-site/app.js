@@ -15,7 +15,8 @@ async function screenOne(raw){
     soft(arcQuery(CONFIG.fema, g, {outFields:"FLD_ZONE,SFHA_TF"})),
     soft(arcQuery(CONFIG.nwi, g, {outFields:"WETLAND_TYPE"})),
     soft(getJSON(CONFIG.rrc + "/1/query?" + qs({...g, spatialRel:"esriSpatialRelIntersects", distance:150, units:"esriSRUnit_Meter", returnCountOnly:true, f:"json"}), {}, 14000)),
-    soft(arcQuery(CONFIG.rrc + "/13", {...g, distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,SYSTEM_NAME,DIAMETER"})),
+    // geometry must be requested: the RRC service skips the spatial filter on attribute-only pipeline queries
+    soft(arcQuery(CONFIG.rrc + "/13", {...g, distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,SYSTEM_NAME,DIAMETER", returnGeometry:true, outSR:4326, maxAllowableOffset:0.001})),
     soft(arcQuery(CONFIG.waterCcn, ptGeom(s), {outFields:"UTILITY"}))
   ]);
   const zones = fl ? [...new Set(fl.map(x=>x.attributes.FLD_ZONE).filter(Boolean))] : null, sfha = fl && fl.some(x=>x.attributes.SFHA_TF === "T");

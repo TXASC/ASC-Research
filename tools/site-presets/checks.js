@@ -49,18 +49,29 @@ const CHECKS = {
       src:"USGS 3DEP elevation and lidar index. Approximate, not a topographic survey."}; }},
 
   soils: {title:"Soils", run: async s => {
-    const q = `SELECT TOP 3 mu.muname, c.drainagecl, c.hydgrp, c.comppct_r FROM mapunit mu JOIN component c ON c.mukey = mu.mukey
-      WHERE mu.mukey IN (SELECT * FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('point(${s.lng.toFixed(6)} ${s.lat.toFixed(6)})')) AND c.majcompflag = 'Yes' ORDER BY c.comppct_r DESC`;
-    const j = await getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 15000);
-    const r = (j.Table||[]).slice(1)[0]; if(!r) return {html:`<p>No soil map unit found at this point.</p>`, src:"USDA NRCS soil survey"};
-    const HG = {A:"drains fast",B:"drains moderately",C:"drains slowly",D:"drains very slowly"};
-    return {html:`<div class="big">${esc(r[1] || "Drainage not rated")}</div><p>${esc(r[0])}${r[2] ? `. Hydrologic group ${esc(r[2])} (${HG[String(r[2])[0]] || "rated"}).` : "."}</p>`,
+    // same Soil Data Access query as Site Screen: map units under the tract (or a small square at the point)
+    const d = 0.0002, rings = s.parcel && s.parcel.rings.length ? s.parcel.rings : [[[s.lng-d,s.lat-d],[s.lng+d,s.lat-d],[s.lng+d,s.lat+d],[s.lng-d,s.lat+d],[s.lng-d,s.lat-d]]];
+    const polys = rings.map(r => { const t = r.length > 160 ? r.filter((_,i)=>i%Math.ceil(r.length/160)===0) : r.slice(); if(t[0][0]!==t[t.length-1][0]||t[0][1]!==t[t.length-1][1]) t.push(t[0]); return "((" + t.map(p=>p[0].toFixed(6)+" "+p[1].toFixed(6)).join(",") + "))"; });
+    const wkt = polys.length === 1 ? "POLYGON" + polys[0] : "MULTIPOLYGON(" + polys.join(",") + ")";
+    const q = `~DeclareGeometry(@aoi)~
+select @aoi = geometry::STGeomFromText('${wkt}', 4326).MakeValid()
+select P.mukey, mu.muname, sum(P.mupolygongeo.STIntersection(@aoi).STArea()) as a,
+ (select top 1 hydgrp from component c where c.mukey=P.mukey and c.majcompflag='Yes' and hydgrp is not null order by comppct_r desc) as hyd,
+ (select top 1 drainagecl from component c where c.mukey=P.mukey and c.majcompflag='Yes' and drainagecl is not null order by comppct_r desc) as drn
+from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey, mu.muname`;
+    const j = await getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 20000);
+    const rows = (j.Table||[]).slice(1).sort((m,n)=>(+n[2]||0)-(+m[2]||0)), tot = rows.reduce((t,r)=>t+(+r[2]||0),0) || 1;
+    if(!rows.length) return {html:`<p>No soil map unit found here.</p>`, src:"USDA NRCS soil survey"};
+    const HG = {A:"drains fast",B:"drains moderately",C:"drains slowly",D:"drains very slowly"}, r = rows[0];
+    return {html:`<div class="big">${esc(r[4] || "Drainage not rated")}</div><p>${esc(r[1])}${r[3] ? `. Hydrologic group ${esc(r[3])} (${HG[String(r[3])[0]] || "rated"}).` : "."}</p>
+      ${rows.length > 1 ? `<ul class="list small">${rows.slice(1,3).map(x=>`<li>${esc(x[1])}: about ${fmt((+x[2]||0)/tot*100,0)}%</li>`).join("")}</ul>` : ""}`,
       src:"USDA NRCS soil survey (SSURGO). Not a geotechnical report."}; }},
 
   power: {title:"Power lines", run: async s => {
     const f = await arcQuery(CONFIG.lines, {...ptGeom(s), distance:1600, units:"esriSRUnit_Meter"}, {outFields:"VOLTAGE,OWNER", ...OUT4326});
     if(!f.length) return {html:`<div class="big">None within a mile</div><p>No mapped transmission lines within about a mile.</p>`, src:"HIFLD electric transmission lines"};
-    const rows = f.map(x=>({v:x.attributes.VOLTAGE, o:x.attributes.OWNER, d:nearestToLine(s, x.geometry.paths), paths:x.geometry.paths})).sort((m,n)=>m.d-n.d);
+    const rows = f.map(x=>({v:x.attributes.VOLTAGE, o:x.attributes.OWNER, d:nearestToLine(s, x.geometry.paths), paths:x.geometry.paths})).sort((m,n)=>m.d-n.d)
+      .filter((r,i,all)=>!all.slice(0,i).some(q=>q.v===r.v && q.o===r.o && Math.abs(q.d-r.d) < 60));
     return {html:`<div class="big">${rows[0].v > 0 ? fmt(rows[0].v,0) + " kV" : "A line"} about ${ftTxt(rows[0].d)} away</div>
       <ul class="list">${rows.slice(0,3).map(r=>`<li>${r.v > 0 ? fmt(r.v,0) + " kV" : "Voltage not listed"}${r.o && !/NOT AVAILABLE/i.test(r.o) ? ", " + esc(titleCase(r.o)) : ""}: ${ftTxt(r.d)}</li>`).join("")}</ul>`,
       src:"HIFLD electric transmission lines", layers:[{lines:rows.flatMap(r=>r.paths), color:COL.power, width:3}], legend:[{color:COL.power, label:"Transmission line"}]}; }},
@@ -131,7 +142,7 @@ const CHECKS = {
     const rows = f.filter(x=>!/complete|cancel/i.test(x.attributes.PROJ_STAT || "")), seen = new Set();
     const list = rows.filter(x=>{ const k = [x.attributes.HWY_NBR, x.attributes.LIMITS_FROM, x.attributes.LIMITS_TO].join("|"); if(seen.has(k)) return false; seen.add(k); return true; });
     return {html: list.length ? `<div class="big">${list.length} active ${list.length === 1 ? "project" : "projects"} within a mile</div><ul class="list">${list.slice(0,4).map(x=>{ const a = x.attributes;
-        return `<li><b>${esc(roadName(a.HWY_NBR || ""))}</b> ${esc(a.LIMITS_FROM || "")}${a.LIMITS_TO ? " to " + esc(a.LIMITS_TO) : ""}${a.TYPE_OF_WORK ? `: ${esc(String(a.TYPE_OF_WORK).toLowerCase())}` : ""}${a.PT_PHASE ? ` <span class="muted">(${esc(a.PT_PHASE)})</span>` : ""}</li>`; }).join("")}</ul>`
+        return `<li><b>${esc(roadName(a.HWY_NBR || ""))}</b> ${esc(lim(a.LIMITS_FROM))}${a.LIMITS_TO && !/^\s*in\s/i.test(a.LIMITS_TO) ? " to " + esc(lim(a.LIMITS_TO)) : ""}${a.TYPE_OF_WORK ? `: ${esc(String(a.TYPE_OF_WORK).toLowerCase())}` : ""}${a.PT_PHASE ? ` <span class="muted">(${esc(a.PT_PHASE)})</span>` : ""}</li>`; }).join("")}</ul>`
       : `<div class="big">None within a mile</div><p>No active TxDOT projects mapped within about a mile.</p>`,
       src:"TxDOT Project Tracker. Road work along a frontage can change access or take right-of-way.",
       layers:list.length ? [{lines:list.flatMap(x=>x.geometry ? x.geometry.paths : []), color:COL.project, width:5}] : [], legend:list.length ? [{color:COL.project, label:"TxDOT project"}] : []}; }},
@@ -141,8 +152,9 @@ const CHECKS = {
     return {html: f.length ? `<div class="big">Yes</div><p>The site is in a federal Qualified Opportunity Zone (tract ${esc(f[0].attributes.GEOID10)}).</p>` : `<div class="big">No</div><p>The site is not in a federal Qualified Opportunity Zone.</p>`,
       src:"HUD Qualified Opportunity Zones. Ask your tax adviser what it means for you."}; }}
 };
-function roadName(r){ const t = String(r||"").trim(); const m = t.match(/^(IH|US|SH|FM|RM|SL|SS|BU|BI|SP|PR|RE|CR)0*(\d+)([A-Z]?)$/i);
-  if(!m) return titleCase(t); const pre = {IH:"I-", US:"US ", SH:"SH ", FM:"FM ", RM:"RM ", SL:"Loop ", SS:"Spur ", SP:"Spur ", BU:"Bus. ", BI:"Bus. I-", PR:"Park Rd ", RE:"Rec. Rd ", CR:"CR "}[m[1].toUpperCase()]; return pre + m[2] + (m[3]||""); }
+const lim = t => String(t||"").trim().replace(/\b(IH|US|SH|FM|SL|SS|SP)\s*0*(\d+)\s*([A-Z]?)\b/gi, (m)=>roadName(m)).replace(/\b([A-Z]{2,})\b/g, w=>/^(I-|US|SH|FM|RM|CR)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).replace(/\bOf\b/g,"of");
+function roadName(r){ const t = String(r||"").trim(); const m = t.match(/^(IH|US|SH|FM|RM|SL|SS|BU|BI|SP|PR|RE|CR)\s*0*(\d+)\s*([A-Z]?)$/i);
+  if(!m) return titleCase(t); const pre = {IH:"I-", US:"US ", SH:"SH ", FM:"FM ", RM:"RM ", SL:"Loop ", SS:"Spur ", SP:"Spur ", BU:"Bus. ", BI:"Bus. I-", PR:"Park Rd ", RE:"Rec. Rd ", CR:"CR "}[m[1].toUpperCase()]; return pre + m[2] + (m[3]||"").toUpperCase(); }
 
 const PRESETS = {
   engineer: {label:"Engineer or architect", short:"Engineer", h1:"Design base check", lede:"The public records an engineer checks first: floodplain, wetlands, ground relief and lidar date, soils, power lines, water and sewer providers, wells and pipelines.",
