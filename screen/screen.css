@@ -187,8 +187,17 @@ code{font-family:var(--mono);font-size:.9em}
 .tag.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#1f9d62;margin-right:6px;vertical-align:1px;animation:pulse 1.6s infinite}
 .tag.sample{background:#f6ead5;color:#8a5a12}
 .tag.sketch{background:#e5ebf0;color:var(--ink2)}
-.res-actions{display:flex;gap:8px;flex-wrap:wrap}
-.res-next{flex:1 1 100%;margin:0 0 2px;font-size:14.5px;color:var(--char-muted,#4a5056);max-width:52ch}
+.res-actions{flex:1 1 100%;display:flex;flex-direction:column;gap:10px}
+.res-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.res-step{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;padding:16px 18px;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;color:var(--char)!important;text-decoration:none!important;transition:border-color .2s,transform .2s,box-shadow .2s}
+.res-step b{font-size:16px;font-weight:700;line-height:1.25}
+.res-step span{font-size:14px;line-height:1.45;color:var(--char-muted,#4a5056)!important}
+.res-step:hover,.res-step:focus-visible{border-color:var(--char)!important;box-shadow:0 6px 18px rgba(20,24,28,.08)}
+.res-step-quote{background:var(--red)!important;border-color:var(--red)!important}
+.res-step-quote b,.res-step-quote span{color:#fff!important}
+.res-step-quote:hover,.res-step-quote:focus-visible{border-color:var(--red)!important;filter:brightness(1.06)}
+.res-tools{display:flex;gap:20px;margin:0;font-size:14px}
+.insights{scroll-margin-top:110px}
 
 /* insights: the screen's plain-language read */
 .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:22px}
@@ -460,7 +469,7 @@ code{font-family:var(--mono);font-size:.9em}
   .field-row{flex-direction:column}
   .c-more{grid-template-columns:1fr}
   .res-head .res-title{font-size:26px}
-  .res-actions .btn{flex:1 1 45%}
+  .res-steps{grid-template-columns:1fr}
   .insights{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 18px;padding:0 16px 4px}
   .ins{flex:0 0 84%;scroll-snap-align:start}
   .wf-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
