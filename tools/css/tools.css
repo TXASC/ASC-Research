@@ -62,7 +62,7 @@ p{margin:0 0 1em}
 
 /* page hero: dimmed ASC aerial, sheet neatline with graticule ticks */
 .phero{position:relative;overflow:hidden;color:var(--text);padding:96px 0 72px;
-  background:linear-gradient(90deg,rgba(18,13,9,.96) 0%,rgba(18,13,9,.86) 42%,rgba(18,13,9,.55) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 40%),var(--hero,none) center/cover no-repeat,var(--bg)}
+  background:linear-gradient(90deg,rgba(18,13,9,.96) 0%,rgba(18,13,9,.84) 40%,rgba(18,13,9,.74) 62%,rgba(18,13,9,.97) 88%),linear-gradient(0deg,var(--bg) 0%,transparent 40%),var(--hero,none) center/cover no-repeat,var(--bg)}
 .phero .wrap{position:relative;z-index:4}
 .neat{position:absolute;inset:22px 22px 0;z-index:3;pointer-events:none;border:1px solid rgba(239,228,207,.16);border-bottom:0}
 .neat::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,rgba(239,228,207,.34) 0 1px,transparent 1px 80px)}
