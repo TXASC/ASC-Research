@@ -30,7 +30,7 @@
 .st-c{position:relative;z-index:2;text-align:center;padding-top:132px;max-width:780px}
 .st-c h1{font:500 clamp(44px,4.6vw,68px)/1.06 var(--hd);margin:0 0 14px;letter-spacing:-.015em}
 .st-sub{color:var(--muted);font-size:18px;margin:0 0 30px}
-.st-search{position:relative;display:flex;align-items:center;gap:12px;background:rgba(24,18,13,.92);border:1px solid rgba(239,228,207,.24);border-radius:10px;padding:7px 7px 7px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:left}
+.st-search{position:relative;z-index:3;display:flex;align-items:center;gap:12px;background:rgba(24,18,13,.92);border:1px solid rgba(239,228,207,.24);border-radius:10px;padding:7px 7px 7px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:left}
 .st-search:focus-within{border-color:var(--brass)}
 .st-search svg{width:20px;height:20px;flex:none;stroke:var(--muted);fill:none;stroke-width:2}
 .st-search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 17px var(--bd);padding:11px 0}
