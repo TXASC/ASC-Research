@@ -11,6 +11,7 @@ const CHECKS = {
       src:`${esc(p.county || "")} County appraisal roll${p.taxYear ? " (" + p.taxYear + ")" : ""}, via TxGIO statewide parcels. Acreage measured from the mapped outline.`}; }},
 
   city: {title:"City limits and zoning", run: async s => {
+    if(s.city === undefined) throw new Error("city boundaries unavailable");
     const z = `https://www.google.com/search?q=${encodeURIComponent((s.city || s.county + " County") + " Texas zoning map")}`;
     return {html: s.city ? `<div class="big">City of ${esc(s.city)}</div><p>Zoning is set by the city. <a href="${z}" target="_blank" rel="noopener">Find the ${esc(s.city)} zoning map</a>.</p>`
       : `<div class="big">Outside city limits</div><p>Texas counties don't zone land, so most rural sites have no zoning. A nearby city may still review plats in its extraterritorial jurisdiction.</p>`,

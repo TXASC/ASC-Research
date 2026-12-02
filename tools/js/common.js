@@ -83,6 +83,8 @@ async function cityAt(p){
   const j = await getJSON(CONFIG.cities + "/identify?" + qs({geometry:p.lng+","+p.lat, geometryType:"esriGeometryPoint", sr:4326, layers:"all", tolerance:0, mapExtent:ext, imageDisplay:"400,400,96", returnGeometry:false, f:"json"}));
   const r = (j.results||[])[0]; return r ? titleCase(r.attributes.city_name) : null;
 }
+// The city at a point, or undefined when the boundary service didn't answer (never "outside city limits" by mistake).
+async function cityOrUnknown(p){ for(let k=0;k<2;k++){ try { return await cityAt(p); } catch(_){ if(k === 0) await sleep(800); } } return undefined; }
 async function countyAt(p){
   const f = await arcQuery(CONFIG.counties, ptGeom(p), {outFields:"CNTY_NM"}); return f[0] ? f[0].attributes.CNTY_NM : null;
 }

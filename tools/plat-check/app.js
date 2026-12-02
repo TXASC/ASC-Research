@@ -25,7 +25,7 @@ async function dallasPlat(site){
 }
 
 wireLocator({form:$("#form"), input:$("#loc"), status:$("#status"), button:$("#go"), onSite: async (site, raw)=>{
-  const [parcel, city] = await Promise.all([parcelAt(site).catch(()=>null), cityAt(site).catch(()=>null)]);
+  const [parcel, city] = await Promise.all([parcelAt(site).catch(()=>null), cityOrUnknown(site)]);
   const county = (parcel && parcel.county) || await countyAt(site).catch(()=>null);
   let dp = null; if(county && /dallas/i.test(county) && city === "Dallas") dp = await dallasPlat(site).catch(()=>null);
   cur = {site, raw, parcel, city, county, dp}; render(cur);
@@ -43,7 +43,9 @@ function render({site, raw, parcel, city, county, dp}){
   cards.push(card("How it's recorded", recorded + (legal ? `<div class="legal">${esc(legal)}</div>` : "") +
     (parcel ? `<p class="small muted" style="margin:0">${[parcel.owner && "Owner of record: " + esc(titleCase(parcel.owner)), parcel.legalAcres && "Legal area " + acTxt(parcel.legalAcres) + " ac", parcel.mapAcres && "Mapped about " + acTxt(parcel.mapAcres) + " ac"].filter(Boolean).join(" · ")}</p>` : ""),
     `${parcel ? esc(titleCase(parcel.county || "")) + " County appraisal roll" + (parcel.legalFrom ? " (" + parcel.legalFrom + ")" : "") + ", via TxGIO statewide parcels" : "No parcel found at this point in the statewide parcel map"}`));
-  cards.push(card("Who reviews a plat here", city
+  cards.push(card("Who reviews a plat here", city === undefined
+    ? `<div class="big">Not checked</div><p>The city boundary map didn't answer just now. Try again in a minute, or send the request and we'll confirm who reviews the plat.</p>`
+    : city
     ? `<div class="big">City of ${esc(city)}</div><p>The site is inside mapped city limits, so the city reviews and approves plats here.</p>`
     : `<div class="big">${esc(county || "The county")}${county ? " County" : ""}</div><p>The site is outside mapped city limits. The county reviews plats here, and a nearby city may also review them if the site is in its extraterritorial jurisdiction.</p>`,
     `TxGIO Texas city boundaries${county ? ` · <a href="https://www.txasc.com/platting#county-${county.toLowerCase().replace(/[^a-z]+/g,"-")}">${esc(county)} County on our platting map</a>` : ""}`));
@@ -52,7 +54,7 @@ function render({site, raw, parcel, city, county, dp}){
   cards.push(card("What usually comes next", `<div class="big">${esc(pt.name)}</div><p>${esc(pt.why)}</p><p class="small muted" style="margin:0">The city or county decides the plat type and whether a lot can be built on. We confirm it from the recorded plats and deeds before you file.</p>`, "Texas Local Government Code chapters 212 and 232"));
   $("#cards").innerHTML = cards.join("");
 
-  const tier = city === "Dallas" ? 1 : city ? 2 : 3, list = PL.paperwork(goal, kind, tier);
+  const tier = city === "Dallas" ? 1 : city || city === undefined ? 2 : 3, list = PL.paperwork(goal, kind, tier);
   const mine = list.filter(x=>x.who === "you"), ours = list.filter(x=>x.who !== "you");
   $("#gather").innerHTML = `<h3>What to gather</h3><p class="small muted">Mark what you already have. Missing owner signatures and lender sign-offs are the most common reason plats stall, so it helps to start them early.</p>
     <div class="who">From you</div><div class="gather">${mine.map(x=>`<div class="g" data-id="${x.id}"><div>${esc(x.label)}<small>${esc(x.note)}</small></div>
@@ -63,7 +65,7 @@ function render({site, raw, parcel, city, county, dp}){
 
   function updateQuote(){
     const marks = [...$("#gather").querySelectorAll(".g")].map(g=>{ const on = g.querySelector('[aria-pressed="true"]'); return on ? `${g.dataset.id}:${on.dataset.v}` : null; }).filter(Boolean);
-    const note = [`Goal: ${(PL.GOALS.find(g=>g.id===goal)||{}).short}`, `Record: ${kind}`, city ? "City of " + city : county ? county + " County (outside city limits)" : null, marks.length ? "Have: " + marks.join(", ") : null].filter(Boolean).join("; ");
+    const note = [`Goal: ${(PL.GOALS.find(g=>g.id===goal)||{}).short}`, `Record: ${kind}`, city === undefined ? "City limits not checked" : city ? "City of " + city : county ? county + " County (outside city limits)" : null, marks.length ? "Have: " + marks.join(", ") : null].filter(Boolean).join("; ");
     $("#start").href = quoteHref("platting", raw, note);
   }
   $("#next").innerHTML = `<h3>Start your plat</h3><p class="small muted">Send the address and what you want to do. We pull the recorded plats and deeds, confirm the plat type with the city or county, and your quote includes the scope and a delivery date.</p>
