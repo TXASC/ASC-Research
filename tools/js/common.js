@@ -4,10 +4,20 @@
 /* ---------- page shell ---------- */
 const ROOT = (()=>{ const s = document.currentScript; return s && s.src ? s.src.replace(/js\/common\.js.*$/, "") : "../"; })();
 const SITE = "https://www.txasc.com";
+const CDN = "https://cdn.prod.website-files.com/688241b065a92cf70b5b8969/";
+const HERO = {apt:CDN+"6afdc568006b4d14ba1bed66_asc-v2-ortho-apartments.jpg", hill:CDN+"6afdc5684d2d00f568f5f959_asc-v2-ortho-hillside.jpg", crane:CDN+"6afdc56c6d85fcd0654bd4ef_asc-v2-aerial-crane.jpg"};
+function heroFor(){
+  const path = location.pathname, pre = new URLSearchParams(location.search).get("preset");
+  if(/title-commitment|multi-site/.test(path) || /lender|investor/.test(pre||"")) return HERO.apt;
+  if(/cut-fill|grid-surface/.test(path) || pre === "contractor") return HERO.crane;
+  return HERO.hill;
+}
+const setHero = url => document.body.style.setProperty("--hero", `url("${url}")`);
 function shell(current){
+  setHero(heroFor());
   const hdr = document.createElement("div");
   hdr.innerHTML = `
-  <div class="ribbon"><b>Test page.</b> A working preview of how these tools would sit on txasc.com. Public records only, nothing is saved.</div>
+  <div class="ribbon"><b>TEST PAGE</b> · A working preview of how these tools would sit on txasc.com. Public records only, nothing is saved.</div>
   <header class="hdr"><div class="hdr-in">
     <a class="brand" href="${SITE}/" aria-label="Adams Surveying Company home"><img src="${ROOT}img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
@@ -18,18 +28,25 @@ function shell(current){
       <a href="${SITE}/about">About ASC</a>
       <a href="${SITE}/contact">Contact Us</a>
     </nav>
-    <a class="btn btn-red" href="${SITE}/contact#quote">Request a Quote</a>
+    <div class="hdr-r"><a class="phone" href="tel:+14693170250"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>(469) 317-0250</a>
+    <a class="btn btn-red" href="${SITE}/contact#quote">Request a Quote</a></div>
   </div></header>`;
   document.body.prepend(...hdr.children);
+  document.querySelectorAll(".phero").forEach(h=>{ const n = document.createElement("div"); n.className = "neat"; n.innerHTML = "<i></i><i></i>"; h.prepend(n); });
   const ft = document.createElement("footer"); ft.className = "ft";
-  ft.innerHTML = `<div class="wrap"><div>Adams Surveying Company · Dallas-Fort Worth and across Texas · TBPELS Firm No. 10177500</div>
-    <div><a href="${ROOT}">All free tools</a> · <a href="${SITE}/contact#quote">Request a quote</a></div></div>`;
+  ft.innerHTML = `<div class="wrap">
+    <div class="ft-top"><div><img src="${ROOT}img/logo.png" alt="Adams Surveying Company"><div>Land surveying across Texas.</div></div>
+      <div class="ft-links"><a href="${ROOT}">All free tools</a><a href="${SITE}/services">Survey services</a><a href="${SITE}/site-screen">Site Screen</a><a href="${SITE}/contact#quote">Request a quote</a><a href="tel:+14693170250">(469) 317-0250</a></div></div>
+    <div class="tblock"><div><svg width="18" height="30" viewBox="0 0 18 30" aria-hidden="true"><path d="M9 1 16 22 9 17 2 22Z" fill="none" stroke="currentColor" stroke-width="1.2"/><text x="9" y="29" font-size="7" text-anchor="middle" fill="currentColor">N</text></svg></div>
+      <div><small>Firm</small><span>Adams Surveying Company, LLC</span></div><div><small>Registration</small><span>TBPELS Firm No. 10177500</span></div>
+      <div><small>Certification</small><span>TxDOT pre-certified</span></div><div><small>Practice</small><span>Across Texas</span></div></div>
+    <div class="tblock-note">Free tools read public records in your browser. They are a head start for planning, not a survey.</div></div>`;
   document.body.append(ft);
 }
 
 /* ---------- small UI helpers ---------- */
 const el = (tag, attrs={}, html="") => { const e = document.createElement(tag); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k, v); e.innerHTML = html; return e; };
-function setStatus(node, text, err){ node.textContent = text || ""; node.classList.toggle("err", !!err); }
+function setStatus(node, text, err){ node.textContent = text || ""; node.classList.toggle("err", !!err); node.classList.remove("done"); }
 function quoteHref(type, loc, note){
   const p = new URLSearchParams(); if(type) p.set("type", type); if(loc) p.set("loc", String(loc).slice(0, 300)); if(note) p.set("note", String(note).slice(0, 300));
   return `${SITE}/contact?${p}#quote`;
@@ -108,7 +125,11 @@ async function demGrid(a, b, long=160){
   if(valid < z.length*0.5) throw new Error("No public elevation coverage here.");
   return {W:t.W, H:t.H, z, a, b};
 }
-const imageryUrl = (a, b, w, h) => CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:w+","+h, format:"jpg", f:"image"});
+// Aerial export in Web Mercator. Mercator keeps local shapes, so the image lines up with outlines drawn in ground feet;
+// a lat-long (4326) export at a fixed pixel size gets its extent widened by the server and drifts off the parcel lines.
+const merc = ([lng, lat]) => [R*lng*Math.PI/180, R*Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360))];
+const imageryUrl = (a, b, w, h) => { const A = merc(a), B = merc(b);
+  return CONFIG.imagery + "?" + qs({bbox:[A[0],A[1],B[0],B[1]].map(v=>v.toFixed(2)).join(","), bboxSR:3857, imageSR:3857, size:w+","+h, format:"jpg", f:"image"}); };
 
 /* ---------- a small site map: aerial, the tract and any extra lines or points ---------- */
 // layers: [{lines:[[ [lng,lat],... ]], color, dash, width} | {points:[[lng,lat]], color, r}]
@@ -121,17 +142,22 @@ function siteMap(node, center, rings, layers=[], legend=[]){
   const a = P.i([x0,y0]), b = P.i([x1,y1]), W = 1280, H = 800;
   const X = ll => ((P.f(ll)[0]-x0)/w*W).toFixed(1), Y = ll => ((y1-P.f(ll)[1])/h*H).toFixed(1);
   const path = r => r.map((ll,i)=>(i?"L":"M")+X(ll)+","+Y(ll)).join("");
-  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  let svg = `<svg class="ov" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
   for(const L of layers){
     if(L.lines) svg += `<path d="${L.lines.map(path).join("")}" fill="none" stroke="${L.color}" stroke-width="${L.width||3}" ${L.dash?`stroke-dasharray="${L.dash}"`:""} stroke-linecap="round" opacity=".95"/>`;
     if(L.points) svg += L.points.map(ll=>`<circle cx="${X(ll)}" cy="${Y(ll)}" r="${L.r||6}" fill="${L.color}" stroke="#fff" stroke-width="2"/>`).join("");
   }
-  if(rings && rings.length) svg += `<path d="${rings.map(r=>path(r)+"Z").join("")}" fill="rgba(208,49,45,.10)" stroke="#ff4a3d" stroke-width="3.5"/>`;
+  if(rings && rings.length) svg += `<path d="${rings.map(r=>path(r)+"Z").join("")}" fill="rgba(192,40,47,.10)" stroke="#ff5a4a" stroke-width="3"/>`;
   else svg += `<circle cx="${W/2}" cy="${H/2}" r="9" fill="#ff4a3d" stroke="#fff" stroke-width="3"/>`;
   svg += `</svg>`;
+  // scale bar: a round length near a fifth of the frame width
+  const target = w/5, nice = [25,50,100,200,250,500,1000,2000,2500,5000].reduce((m,v)=>Math.abs(v-target) < Math.abs(m-target) ? v : m, 100);
+  const north = `<svg class="north" viewBox="0 0 34 52" aria-hidden="true"><path d="M17 3 28 34 17 27 6 34Z" fill="currentColor" fill-opacity=".9"/><path d="M17 3 17 27 6 34Z" fill="#120d09" fill-opacity=".55"/><text x="17" y="49" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor" font-family="Inter,sans-serif">N</text></svg>`;
   node.classList.add("sitemap");
-  node.innerHTML = `<img alt="Aerial view of the site" src="${imageryUrl(a, b, W, H)}">${svg}` +
+  node.innerHTML = `<img alt="Aerial view of the site" src="${imageryUrl(a, b, W, H)}">${svg}${north}<div class="bar" style="width:${(nice/w*100).toFixed(2)}%">${nice >= 5280 ? fmt(nice/5280,1)+" mi" : fmt(nice)+" ft"}<i></i></div>` +
     (legend.length ? `<div class="legend">${legend.map(l=>`<div><i style="background:${l.color}"></i>${l.label}</div>`).join("")}</div>` : "");
+  let cap = node.nextElementSibling; if(!cap || !cap.classList.contains("mapcap")){ cap = document.createElement("div"); cap.className = "mapcap"; node.after(cap); }
+  cap.innerHTML = `<span><b>Map</b>Aerial: Esri World Imagery. ${rings && rings.length ? "Outline: county appraisal parcel via TxGIO, a tax map, not surveyed lines." : "Pin: the location you entered."}</span><span>Approximate · not a survey</span>`;
 }
 
 /* ---------- distances ---------- */

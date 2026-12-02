@@ -5,8 +5,8 @@ const COL = {power:"#ffd24a", pipe:"#ff8a3d", project:"#5ed1ff", well:"#111"};
 
 const CHECKS = {
   record: {title:"Owner and legal description", run: async s => {
-    const p = s.parcel; if(!p) return {html:`<p>No parcel was found at this point in the statewide parcel map.</p>`, src:"TxGIO statewide parcels"};
-    return {html:`<div class="big">${p.mapAcres ? "About " + acTxt(p.mapAcres) + " acres" : p.legalAcres ? acTxt(p.legalAcres) + " acres" : "Parcel found"}</div>
+    const p = s.parcel; if(!p) return {flag:"look", html:`<p>No parcel was found at this point in the statewide parcel map.</p>`, src:"TxGIO statewide parcels"};
+    return {flag:"ok", html:`<div class="big">${p.mapAcres ? "About " + acTxt(p.mapAcres) + " acres" : p.legalAcres ? acTxt(p.legalAcres) + " acres" : "Parcel found"}</div>
       <ul class="list">${p.owner ? `<li>Owner of record: <b>${esc(titleCase(p.owner))}</b></li>` : ""}${p.legal ? `<li>Legal: ${esc(p.legal)}</li>` : ""}${p.legalAcres ? `<li>Acres on the roll: ${acTxt(p.legalAcres)}</li>` : ""}${p.situs ? `<li>Situs: ${esc(p.situs)}</li>` : ""}</ul>`,
       src:`${esc(p.county || "")} County appraisal roll${p.taxYear ? " (" + p.taxYear + ")" : ""}, via TxGIO statewide parcels. Acreage measured from the mapped outline.`}; }},
 
@@ -18,19 +18,21 @@ const CHECKS = {
       src:"TxGIO Texas city boundaries"}; }},
 
   flood: {title:"Flood zone", run: async s => {
-    const f = await arcQuery(CONFIG.fema, siteGeom(s), {outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE"});
+    const [f, pan] = await Promise.all([arcQuery(CONFIG.fema, siteGeom(s), {outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE"}),
+      arcQuery(CONFIG.fema.replace(/\/\d+$/, "/3"), ptGeom(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}).catch(()=>[])]);
+    const p0 = pan[0] && pan[0].attributes, panel = p0 && p0.FIRM_PAN ? `<p class="small muted" style="margin:6px 0 0">FIRM panel <b class="num">${esc(p0.FIRM_PAN)}</b>${p0.EFF_DATE ? `, effective ${new Date(p0.EFF_DATE).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}` : ""}</p>` : "";
     const zones = [...new Set(f.map(x=>x.attributes.FLD_ZONE + (/0\.2/.test(x.attributes.ZONE_SUBTY||"") ? " (0.2%)" : "")))];
     const sfha = f.some(x=>x.attributes.SFHA_TF === "T"), bfe = f.map(x=>x.attributes.STATIC_BFE).filter(v=>v > 0 && v < 9000);
     if(!f.length) return {html:`<div class="big">No FEMA map here</div><p>FEMA hasn't published a digital flood map for this spot.</p>`, src:"FEMA National Flood Hazard Layer"};
-    return {html:`<div class="big">${sfha ? "Mapped floodplain touches the site" : "Outside the mapped floodplain"}</div>
+    return {flag: sfha ? "look" : "ok", html:`<div class="big">${sfha ? "Mapped floodplain touches the site" : "Outside the mapped floodplain"}</div>
       <p>Zones: <b>${zones.map(esc).join(", ")}</b>${bfe.length ? `. Published base flood elevation ${fmt(Math.min(...bfe),1)}${bfe.length > 1 && Math.max(...bfe) !== Math.min(...bfe) ? "–" + fmt(Math.max(...bfe),1) : ""} ft.` : "."}</p>
-      ${sfha ? `<span class="tag warn">Worth a closer look</span>` : `<span class="tag ok">Zone X or similar</span>`}`,
+      ${sfha ? `<span class="tag warn">Worth a closer look</span>` : `<span class="tag ok">Zone X or similar</span>`}${panel}`,
       src:"FEMA National Flood Hazard Layer, read today. An aligned map overlay, not an on-the-ground elevation survey."}; }},
 
   wetlands: {title:"Mapped wetlands", run: async s => {
     const f = await arcQuery(CONFIG.nwi, siteGeom(s), {outFields:"WETLAND_TYPE,ATTRIBUTE"});
     const types = [...new Set(f.map(x=>x.attributes.WETLAND_TYPE).filter(Boolean))];
-    return {html: f.length ? `<div class="big">${f.length} mapped ${f.length === 1 ? "feature" : "features"}</div><p>${types.map(esc).join(", ")}</p>`
+    return {flag: f.length ? "look" : "ok", html: f.length ? `<div class="big">${f.length} mapped ${f.length === 1 ? "feature" : "features"}</div><p>${types.map(esc).join(", ")}</p>`
       : `<div class="big">None mapped</div><p>The national wetlands map shows nothing on the site.</p>`, src:"U.S. Fish and Wildlife Service National Wetlands Inventory (a map, not a delineation)"}; }},
 
   relief: {title:"Ground relief and public lidar", run: async s => {
@@ -64,16 +66,16 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
     const rows = (j.Table||[]).slice(1).sort((m,n)=>(+n[2]||0)-(+m[2]||0)), tot = rows.reduce((t,r)=>t+(+r[2]||0),0) || 1;
     if(!rows.length) return {html:`<p>No soil map unit found here.</p>`, src:"USDA NRCS soil survey"};
     const HG = {A:"drains fast",B:"drains moderately",C:"drains slowly",D:"drains very slowly"}, r = rows[0];
-    return {html:`<div class="big">${esc(r[4] || "Drainage not rated")}</div><p>${esc(r[1])}${r[3] ? `. Hydrologic group ${esc(r[3])} (${HG[String(r[3])[0]] || "rated"}).` : "."}</p>
+    return {flag: /^D/.test(r[3]||"") ? "look" : "ok", html:`<div class="big">${esc(r[4] || "Drainage not rated")}</div><p>${esc(r[1])}${r[3] ? `. Hydrologic group ${esc(r[3])} (${HG[String(r[3])[0]] || "rated"}).` : "."}</p>
       ${rows.length > 1 ? `<ul class="list small">${rows.slice(1,3).map(x=>`<li>${esc(x[1])}: about ${fmt((+x[2]||0)/tot*100,0)}%</li>`).join("")}</ul>` : ""}`,
       src:"USDA NRCS soil survey (SSURGO). Not a geotechnical report."}; }},
 
   power: {title:"Power lines", run: async s => {
     const f = await arcQuery(CONFIG.lines, {...ptGeom(s), distance:1600, units:"esriSRUnit_Meter"}, {outFields:"VOLTAGE,OWNER", ...OUT4326});
-    if(!f.length) return {html:`<div class="big">None within a mile</div><p>No mapped transmission lines within about a mile.</p>`, src:"HIFLD electric transmission lines"};
+    if(!f.length) return {flag:"ok", html:`<div class="big">None within a mile</div><p>No mapped transmission lines within about a mile.</p>`, src:"HIFLD electric transmission lines"};
     const rows = f.map(x=>({v:x.attributes.VOLTAGE, o:x.attributes.OWNER, d:nearestToLine(s, x.geometry.paths), paths:x.geometry.paths})).sort((m,n)=>m.d-n.d)
       .filter((r,i,all)=>!all.slice(0,i).some(q=>q.v===r.v && q.o===r.o && Math.abs(q.d-r.d) < 60));
-    return {html:`<div class="big">${rows[0].v > 0 ? fmt(rows[0].v,0) + " kV" : "A line"} about ${ftTxt(rows[0].d)} away</div>
+    return {flag: rows[0].d < 500 ? "look" : "ok", html:`<div class="big">${rows[0].v > 0 ? fmt(rows[0].v,0) + " kV" : "A line"} about ${ftTxt(rows[0].d)} away</div>
       <ul class="list">${rows.slice(0,3).map(r=>`<li>${r.v > 0 ? fmt(r.v,0) + " kV" : "Voltage not listed"}${r.o && !/NOT AVAILABLE/i.test(r.o) ? ", " + esc(titleCase(r.o)) : ""}: ${ftTxt(r.d)}</li>`).join("")}</ul>`,
       src:"HIFLD electric transmission lines", layers:[{lines:rows.flatMap(r=>r.paths), color:COL.power, width:3}], legend:[{color:COL.power, label:"Transmission line"}]}; }},
 
@@ -93,7 +95,7 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
     const geom = {...siteGeom(s), distance:150, units:"esriSRUnit_Meter"};
     const [f, o] = await Promise.all([arcQuery(CONFIG.rrc + "/1", geom, {outFields:"API,GIS_SYMBOL_DESCRIPTION", ...OUT4326}), arcQuery(CONFIG.rrc + "/2", geom, {outFields:"*", ...OUT4326}).catch(()=>[])]);
     const all = f.concat(o); const kinds = {}; all.forEach(x=>{ const k = x.attributes.GIS_SYMBOL_DESCRIPTION || "Orphan well"; kinds[k] = (kinds[k]||0)+1; });
-    return {html: all.length ? `<div class="big">${all.length} ${all.length === 1 ? "well" : "wells"} on or near the site</div><ul class="list">${Object.entries(kinds).map(([k,n])=>`<li>${n} × ${esc(k)}</li>`).join("")}</ul>`
+    return {flag: all.length ? "look" : "ok", html: all.length ? `<div class="big">${all.length} ${all.length === 1 ? "well" : "wells"} on or near the site</div><ul class="list">${Object.entries(kinds).map(([k,n])=>`<li>${n} × ${esc(k)}</li>`).join("")}</ul>`
       : `<div class="big">None mapped</div><p>No Railroad Commission well locations on the site or within about 500 ft.</p>`,
       src:"Railroad Commission of Texas public GIS (wells and orphan wells, within about 500 ft)",
       layers:all.length ? [{points:all.filter(x=>x.geometry).map(x=>[x.geometry.x, x.geometry.y]), color:COL.well, r:7}] : [], legend:all.length ? [{color:COL.well, label:"Well"}] : []}; }},
@@ -101,7 +103,7 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
   pipelines: {title:"Pipelines", run: async s => {
     const f = await arcQuery(CONFIG.rrc + "/13", {...siteGeom(s), distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,COMMODITY_DESCRIPTION,DIAMETER,STATUS,SYSTEM_NAME", ...OUT4326});
     const seen = new Set(), rows = f.filter(x=>{ const k = [x.attributes.OPERATOR, x.attributes.SYSTEM_NAME, x.attributes.DIAMETER].join("|"); if(seen.has(k)) return false; seen.add(k); return true; });
-    return {html: rows.length ? `<div class="big">${rows.length} ${rows.length === 1 ? "pipeline" : "pipelines"} cross or run near the site</div>
+    return {flag: rows.length ? "look" : "ok", html: rows.length ? `<div class="big">${rows.length} ${rows.length === 1 ? "pipeline" : "pipelines"} cross or run near the site</div>
       <ul class="list">${rows.slice(0,5).map(x=>{ const a = x.attributes; return `<li>${esc(titleCase(a.OPERATOR || "Operator not listed"))}${a.COMMODITY_DESCRIPTION ? ", " + esc(a.COMMODITY_DESCRIPTION.toLowerCase()) : ""}${+a.DIAMETER ? ", " + fmt(+a.DIAMETER, 0) + " in" : ""}${a.STATUS && a.STATUS !== "In Service" ? " (" + esc(a.STATUS) + ")" : ""}</li>`; }).join("")}</ul>`
       : `<div class="big">None mapped</div><p>No Railroad Commission pipeline routes on the site or within about 300 ft.</p>`,
       src:"Railroad Commission of Texas pipeline map (approximate routes; call 811 before digging)",
@@ -142,7 +144,7 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
       arcQuery(CONFIG.txdotProjects, {...ptGeom(s), distance:1600, units:"esriSRUnit_Meter"}, {outFields:"*", ...OUT4326, resultRecordCount:40}));
     const rows = f.filter(x=>!/complete|cancel/i.test(x.attributes.PROJ_STAT || "")), seen = new Set();
     const list = rows.filter(x=>{ const k = [x.attributes.HWY_NBR, x.attributes.LIMITS_FROM, x.attributes.LIMITS_TO].join("|"); if(seen.has(k)) return false; seen.add(k); return true; });
-    return {html: list.length ? `<div class="big">${list.length} active ${list.length === 1 ? "project" : "projects"} within a mile</div><ul class="list">${list.slice(0,4).map(x=>{ const a = x.attributes;
+    return {flag: list.length ? "look" : "ok", html: list.length ? `<div class="big">${list.length} active ${list.length === 1 ? "project" : "projects"} within a mile</div><ul class="list">${list.slice(0,4).map(x=>{ const a = x.attributes;
         return `<li><b>${esc(roadName(a.HWY_NBR || ""))}</b> ${esc(lim(a.LIMITS_FROM))}${a.LIMITS_TO && !/^\s*in\s/i.test(a.LIMITS_TO) ? " to " + esc(lim(a.LIMITS_TO)) : ""}${a.TYPE_OF_WORK ? `: ${esc(String(a.TYPE_OF_WORK).toLowerCase())}` : ""}${a.PT_PHASE ? ` <span class="muted">(${esc(a.PT_PHASE)})</span>` : ""}</li>`; }).join("")}</ul>`
       : `<div class="big">None within a mile</div><p>No active TxDOT projects mapped within about a mile.</p>`,
       src:"TxDOT Project Tracker. Road work along a frontage can change access or take right-of-way.",
@@ -157,6 +159,7 @@ const lim = t => String(t||"").trim().replace(/\b(IH|US|SH|FM|SL|SS|SP)\s*0*(\d+
 function roadName(r){ const t = String(r||"").trim(); const m = t.match(/^(IH|US|SH|FM|RM|SL|SS|BU|BI|SP|PR|RE|CR)\s*0*(\d+)\s*([A-Z]?)$/i);
   if(!m) return titleCase(t); const pre = {IH:"I-", US:"US ", SH:"SH ", FM:"FM ", RM:"RM ", SL:"Loop ", SS:"Spur ", SP:"Spur ", BU:"Bus. ", BI:"Bus. I-", PR:"Park Rd ", RE:"Rec. Rd ", CR:"CR "}[m[1].toUpperCase()]; return pre + m[2] + (m[3]||"").toUpperCase(); }
 
+const SHORT = {record:"Record", city:"City", flood:"Flood", wetlands:"Wetlands", relief:"Relief", soils:"Soils", power:"Power", water:"Water and sewer", wells:"Wells", pipelines:"Pipelines", demographics:"Neighborhood", schools:"Schools", hospitals:"Hospitals", traffic:"Traffic", projects:"TxDOT work", oz:"Opportunity Zone"};
 const PRESETS = {
   engineer: {label:"Engineer or architect", short:"Engineer", h1:"Design base check", lede:"The public records an engineer checks first: floodplain, wetlands, ground relief and lidar date, soils, power lines, water and sewer providers, wells and pipelines.",
     checks:["flood","wetlands","relief","soils","power","water","wells","pipelines"],
