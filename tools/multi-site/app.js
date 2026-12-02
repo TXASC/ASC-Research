@@ -44,6 +44,7 @@ function render(){
   $("#tbl").innerHTML = `<tr>${COLS.map(c=>`<th>${c}</th>`).join("")}</tr>` + rows.map(rowHtml).join("");
   const done = rows.filter(r=>!r.pending), flagged = done.filter(r=>!r.error && (r.sfha || r.wet > 0 || r.wells > 0 || r.pipes > 0)).length;
   setStatus($("#status"), done.length < rows.length ? `Screened ${done.length} of ${rows.length}…` : `${rows.length} ${rows.length === 1 ? "site" : "sites"} screened. ${flagged ? flagged + " flagged for a closer look." : "Nothing flagged."}`);
+  if(done.length === rows.length) $("#status").classList.add("done");
 }
 function tableData(){ return [COLS.slice(0,-1)].concat(rows.filter(r=>!r.pending && !r.error).map(r=>[r.label, r.county||"", r.acres ? acTxt(r.acres) : "", r.owner||"", (r.flood||"") + (r.sfha ? " (floodplain)" : ""), r.panel||"", r.wet ?? "", r.wells ?? "", r.pipes ?? "", r.water||""])); }
 
