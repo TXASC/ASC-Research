@@ -301,3 +301,14 @@ footer.ft a{color:var(--text);text-decoration:none}footer.ft a:hover{color:var(-
 @media (max-width:560px){.also a{grid-template-columns:1fr}.roles{gap:0 20px}.roles button{font-size:16px}.shot .call{max-width:86%}}
 .group-h .gh{font:500 clamp(24px,2.1vw,30px)/1.2 var(--hd);color:var(--text);margin:0 0 10px}
 .hub .group{padding:40px 0}
+.also .spec{padding:8px 10px;font-size:12px}
+.also .spec .r{grid-template-columns:38px 1fr;padding:3px 0}
+.also .spec td,.also .spec th{padding:3px 5px}
+.also .spec .big{font-size:16px}.also .spec .r{margin-top:4px!important}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px;align-items:end}
+.hero-ex{background:rgba(14,10,7,.86);border:1px solid var(--hair2);padding:18px 20px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hero-ex .hx-h{display:flex;justify-content:space-between;margin:0 0 6px;font:500 20px var(--hd);color:var(--text)}
+.hero-ex .hx-h span{font:500 12px var(--bd);color:var(--faint);align-self:center}
+.hero-ex .spec{padding:0;font-size:14px}
+.hero-ex .spec .r{grid-template-columns:52px 1fr;padding:9px 0}
+@media (max-width:1120px){.split{grid-template-columns:1fr}.hero-ex{display:none}}
