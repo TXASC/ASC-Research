@@ -22,7 +22,7 @@ const ACTS = {all:["lidar","pad","plat","sites"], lender:["title","plat","lidar"
 const qp = new URLSearchParams(location.search);
 let lens = qp.get("lens"); try { lens = lens || localStorage.getItem("ascLens"); } catch(_){}
 if(!LENSES[lens]) lens = "all";
-let site = null, results = {}, pending = {}, token = 0, open = new Set();
+let site = null, ready = false, results = {}, pending = {}, token = 0, open = new Set();
 const $lens = $("#lens");
 $lens.innerHTML = Object.entries(LENSES).map(([k,v])=>`<button type="button" role="tab" data-k="${k}">${v.label}</button>`).join("");
 function paintLens(){ $lens.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected", b.dataset.k === lens)); }
@@ -30,7 +30,7 @@ paintLens();
 $lens.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b || b.dataset.k === lens) return; lens = b.dataset.k; paintLens();
   try { localStorage.setItem("ascLens", lens); } catch(_){}
   const u = new URLSearchParams(location.search); u.set("lens", lens); try { history.replaceState(null, "", "?" + u); } catch(_){}
-  if(site){ readAll(); render(); } });
+  if(site){ render(); if(ready) readAll(); } });
 
 // what a check's card says, cut down to one line for the list
 function brief(html){
@@ -39,14 +39,14 @@ function brief(html){
   let sub = ""; for(const n of d.querySelectorAll(".tag, p, li")){ const t = n.textContent.trim(); if(t && t !== bigT){ sub = t; break; } }
   return {big:bigT || sub, sub: bigT ? sub : ""};
 }
-function order(ids){ const rank = id => !(id in results) ? 2 : results[id].flag === "look" ? 0 : results[id].flag === "ok" ? 1 : results[id].err ? 3 : 1;
+function order(ids){ const rank = id => !(id in results) ? 2 : results[id].flag === "look" ? 0 : results[id].flag === "ok" ? 1 : results[id].err ? 3 : 1.5;
   return ids.map((id,i)=>[id,i]).sort((a,b)=>rank(a[0])-rank(b[0]) || a[1]-b[1]).map(x=>x[0]); }
 function render(){
   const L = LENSES[lens], ids = L.checks.filter(id=>CHECKS[id]);
-  const look = ids.filter(id=>results[id] && results[id].flag === "look").length, ok = ids.filter(id=>results[id] && !results[id].err && results[id].flag !== "look").length, wait = ids.filter(id=>!(id in results)).length;
-  $("#cnt").innerHTML = `<span class="w"><b>${look}</b>to look at</span><span class="g"><b>${ok}</b>clear</span>${wait ? `<span><b>${wait}</b>still reading</span>` : ""}`;
+  const look = ids.filter(id=>results[id] && results[id].flag === "look").length, ok = ids.filter(id=>results[id] && results[id].flag === "ok").length, note = ids.filter(id=>results[id] && !results[id].err && !results[id].flag).length, wait = ids.filter(id=>!(id in results)).length;
+  $("#cnt").innerHTML = `<span class="w"><b>${look}</b>to look at</span><span class="g"><b>${ok}</b>clear</span>${note ? `<span><b>${note}</b>${note === 1 ? "reading" : "readings"}</span>` : ""}${wait ? `<span><b>${wait}</b>still reading</span>` : ""}`;
   $("#rows").innerHTML = `<div class="bd-rh"><span>Status</span><span>Check</span><span>Reading</span><span></span></div>` + order(ids).map(id=>{
-    const r = results[id], st = !r ? ["", "…"] : r.err ? ["", "None"] : r.flag === "look" ? ["look", "Look"] : ["ok", "Clear"];
+    const r = results[id], st = !r ? ["", "…"] : r.err ? ["", "None"] : r.flag === "look" ? ["look", "Look"] : r.flag === "ok" ? ["ok", "Clear"] : ["", "Info"];
     const b = r && !r.err ? brief(r.html) : {big: r ? "Not available right now" : "Reading…", sub: r ? "The public service didn't answer" : ""};
     return `<div class="bd-row${open.has(id) ? " open" : ""}" role="listitem" data-id="${id}"><button class="bd-r" type="button" aria-expanded="${open.has(id)}"><span class="bd-st ${st[0]}">${st[1]}</span><span class="bd-k">${NAME[id] || CHECKS[id].title}</span><span class="bd-v"><b>${esc(b.big)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ""}</span><span class="bd-ch" aria-hidden="true">›</span></button>
       ${r && !r.err ? `<div class="bd-det">${r.html}${r.src ? `<div class="src">${r.src}</div>` : ""}</div>` : ""}</div>`; }).join("");
@@ -72,7 +72,7 @@ async function readAll(){
 }
 
 wireLocator({form:$("#form"), input:$("#loc"), status:$("#status"), button:$("#go"), onSite: async (s, raw)=>{
-  token++; results = {}; pending = {}; open.clear(); site = s; site.raw = raw;
+  token++; ready = false; results = {}; pending = {}; open.clear(); site = s; site.raw = raw;
   $("#out").hidden = false; $("#title").textContent = s.label || raw; $("#where").textContent = "Finding the parcel…"; render();
   siteMap($("#map"), site, null);
   const [parcel, city] = await Promise.all([parcelAt(s).catch(()=>null), cityOrUnknown(s)]);
@@ -84,7 +84,7 @@ wireLocator({form:$("#form"), input:$("#loc"), status:$("#status"), button:$("#g
   document.title = ($("#title").textContent || "Site") + " | Adams Surveying Company";
   try { const rec = JSON.parse(localStorage.getItem("ascRecent") || "[]").filter(x=>x.loc !== raw); rec.unshift({loc:raw, label:$("#title").textContent, where:$("#where").textContent}); localStorage.setItem("ascRecent", JSON.stringify(rec.slice(0, 6))); } catch(_){}
   setStatus($("#status"), "Reading public records…");
-  render(); await readAll();
+  ready = true; render(); await readAll();
   const sh = new URLSearchParams(location.search).get("sheet"); if(sh && SHEETS[sh]) openSheet(sh);
 }});
 
