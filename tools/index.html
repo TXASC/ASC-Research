@@ -16,11 +16,10 @@
 <a class="skip" href="#hubLoc">Skip to the search</a>
 <main>
 <section class="st-hero">
-  <div class="st-earth" aria-hidden="true"></div>
-  <svg class="st-line" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M0 250H170V320H330V390H480V455H620V520H980V455H1120V390H1270V320H1430V250H1600" fill="none" stroke="rgba(221,184,119,.7)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>
-  <div class="st-el" aria-hidden="true"><span style="left:1%;top:38%">EL 452</span><span style="left:11%;top:50%">448</span><span style="left:21%;top:62%">444</span><span style="left:30.5%;top:73%">440</span><span style="left:39.5%;top:84%">436, pad</span></div>
+  <div class="st-terrain" aria-hidden="true"></div>
+  <div class="st-cols" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i></div>
   <div class="wrap st-c">
-    <h1>Look up any Texas site.</h1>
+    <h1 class="st-h1"><span>Look</span> <span>up</span> <span>any</span> <span>Texas</span> <span>site.</span></h1>
     <p class="st-sub">One address. Every public record that matters, sorted for your job.</p>
     <form class="st-search" id="hubForm" role="search" autocomplete="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -35,15 +34,15 @@
 <section class="wrap st-get" aria-labelledby="getH">
   <h2 id="getH">What you get back</h2>
   <div class="bento">
-    <a class="b-a" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer"><img src="img/previews/engineer.jpg" alt="Aerial of a 23-acre tract in Irving with the appraisal parcel outlined in red" width="640" height="400"><span class="cap"><b>The tract, outlined</b>County appraisal map on today's aerial, with lines and flags drawn on it</span></a>
-    <a class="b-b" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer&amp;sheet=lidar"><img src="img/previews/lidar.jpg" alt="3D view of the public lidar for the same tract" width="640" height="400" loading="lazy"><span class="cap"><b>Ground in 3D</b>Public lidar, flown 2019</span></a>
-    <a class="b-c" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=builder&amp;sheet=pad"><img src="img/previews/cutfill.jpg" alt="A building pad drawn on the aerial, shaded red for cut and blue for fill" width="720" height="450" loading="lazy"><span class="cap"><b>Pad cut and fill</b>About 1,000 CY cut and 650 CY fill at the balance grade</span></a>
+    <a class="b-a" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer"><span class="ph"><img src="img/results/tract.jpg" alt="Aerial of a 23-acre tract in Irving with the county appraisal parcel outlined in red" width="1040" height="1072"></span><span class="cap"><b>The tract, outlined</b>County appraisal map on today's aerial</span></a>
+    <a class="b-b" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer&amp;sheet=lidar"><span class="ph"><img src="img/results/ground.jpg" alt="Shaded relief of the same tract from public lidar, with one-foot contours" width="700" height="542" loading="lazy"></span><span class="cap"><b>The ground, from public lidar</b>One-foot contours across the tract</span></a>
+    <a class="b-c" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=builder&amp;sheet=pad"><span class="ph"><img src="img/results/pad.jpg" alt="A 56,000 square foot pad drawn on the aerial, shaded red where it cuts and blue where it fills" width="700" height="542" loading="lazy"></span><span class="cap"><b>Pad cut and fill</b>About 470 CY each way at the balance grade</span></a>
     <a class="b-d t" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer"><b>Flood, soils and lines</b>
       <span class="li"><em class="look">Look</em>Soils drain very slowly</span><span class="li"><em>Clear</em>Zone X, outside the floodplain</span><span class="li"><em>Clear</em>No wetlands mapped</span><span class="li"><em>Clear</em>138 kV line about 0.5 mi away</span></a>
     <a class="b-e t" href="title-commitment/"><b>Schedule B, sorted</b>
       <span class="li"><em class="n">10(a)</em>Electric easement, shown on the survey</span><span class="li"><em class="n">10(b)</em>Utility easement, shown on the survey</span><span class="li"><em class="n">10(e)</em>Minerals, not a survey matter</span></a>
   </div>
-  <p class="st-note">Every tile is a real result from a Texas site. Click one to open it.</p>
+  <p class="st-note">Each tile opens the full result for that site.</p>
 </section>
 <div class="wrap hub" id="tools">
   <h2 class="all-h">Every tool</h2>
