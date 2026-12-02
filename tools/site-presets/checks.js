@@ -20,7 +20,7 @@ const CHECKS = {
   flood: {title:"Flood zone", run: async s => {
     const [f, pan] = await Promise.all([arcQuery(CONFIG.fema, siteGeom(s), {outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE"}),
       arcQuery(CONFIG.fema.replace(/\/\d+$/, "/3"), ptGeom(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}).catch(()=>[])]);
-    const p0 = pan[0] && pan[0].attributes, panel = p0 && p0.FIRM_PAN ? `<p class="small muted" style="margin:6px 0 0">FIRM panel <b class="num">${esc(p0.FIRM_PAN)}</b>${p0.EFF_DATE ? `, effective ${new Date(p0.EFF_DATE).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}` : ""}</p>` : "";
+    const p0 = pan[0] && pan[0].attributes, panel = p0 && p0.FIRM_PAN ? `<p class="small muted" style="margin:6px 0 0">FIRM panel <b class="num">${esc(p0.FIRM_PAN)}</b>${p0.EFF_DATE ? `, effective ${new Date(p0.EFF_DATE).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}` : ""}</p>` : "";
     const zones = [...new Set(f.map(x=>x.attributes.FLD_ZONE + (/0\.2/.test(x.attributes.ZONE_SUBTY||"") ? " (0.2%)" : "")))];
     const sfha = f.some(x=>x.attributes.SFHA_TF === "T"), bfe = f.map(x=>x.attributes.STATIC_BFE).filter(v=>v > 0 && v < 9000);
     if(!f.length) return {html:`<div class="big">No FEMA map here</div><p>FEMA hasn't published a digital flood map for this spot.</p>`, src:"FEMA National Flood Hazard Layer"};

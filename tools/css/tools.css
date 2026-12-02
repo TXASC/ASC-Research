@@ -216,3 +216,11 @@ footer.ft a{color:var(--text);text-decoration:none}footer.ft a:hover{color:var(-
 .leaflet-bar a{background:var(--card)!important;color:var(--text)!important;border-color:var(--hair2)!important}
 .leaflet-control-attribution{background:rgba(14,10,7,.8)!important;color:var(--faint)!important}
 .leaflet-control-attribution a{color:var(--muted)!important}
+
+/* readings inside cards: rows, not bullets */
+.card p,.card .list{font-size:15px}
+.card .list{list-style:none;padding:0;margin:10px 0 0}
+.card .list li{margin:0;padding:8px 0;border-top:1px solid var(--hair);color:rgba(239,228,207,.88)}
+.card .list li:first-child{border-top:0;padding-top:2px}
+.card .list li b{font-weight:600;color:var(--text)}
+#site h3{font:500 22px/1.25 var(--hd);letter-spacing:-.01em;text-transform:none;color:var(--text)}
