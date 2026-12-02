@@ -1,13 +1,36 @@
 /* Start screen: one search box framed by a graded section, then real results */
-.st-hero{position:relative;height:600px;overflow:hidden;border-bottom:1px solid var(--hair)}
-.st-earth{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,13,9,.30),rgba(18,13,9,.58)),url(../img/contours.svg) center/1400px auto,var(--hero,none) center 70%/cover no-repeat,#17110c;
-  clip-path:polygon(0 41.67%,10.63% 41.67%,10.63% 53.33%,20.63% 53.33%,20.63% 65%,30% 65%,30% 75.83%,38.75% 75.83%,38.75% 86.67%,61.25% 86.67%,61.25% 75.83%,70% 75.83%,70% 65%,79.38% 65%,79.38% 53.33%,89.38% 53.33%,89.38% 41.67%,100% 41.67%,100% 100%,0 100%)}
-.st-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.st-el span{position:absolute;font:500 11px var(--mono);color:rgba(221,184,119,.75);transform:translateY(-130%)}
-.st-c{position:relative;z-index:2;text-align:center;padding-top:96px;max-width:780px}
-.st-c h1{font:500 clamp(40px,4.4vw,62px)/1.08 var(--hd);margin:0 0 12px;letter-spacing:-.01em}
+.st-hero{position:relative;height:760px;overflow:hidden;background:#090705;border-bottom:1px solid var(--hair)}
+/* public lidar of the Cedar Hill escarpment, shaded and contoured; one continuous layer behind the steps */
+.st-terrain{position:absolute;inset:-3% -3% 0;background:radial-gradient(ellipse 40% 50% at 50% 36%,rgba(9,7,5,.78),rgba(9,7,5,.25) 72%,rgba(9,7,5,.05)),linear-gradient(180deg,rgba(9,7,5,.55),rgba(9,7,5,0) 30%),url(../img/hero-terrain.jpg) 50% 40%/cover no-repeat;
+  animation:st-drift 48s ease-in-out infinite alternate}
+@keyframes st-drift{from{transform:translate3d(0,0,0) scale(1.02)}to{transform:translate3d(-1.6%,-1%,0) scale(1.06)}}
+/* the steps: a graded section, highest at the edges and lowest under the search */
+.st-cols{position:absolute;left:0;right:0;bottom:0;height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2.6fr) repeat(5,minmax(0,1fr));align-items:end;pointer-events:none}
+.st-cols i{--h:0px;position:relative;display:block;height:var(--h);background:linear-gradient(90deg,rgba(255,236,205,0) 5%,rgba(255,240,215,.9)) top/100% 2px no-repeat,linear-gradient(180deg,#100c09,#070504 40%);border-top:1px solid rgba(255,236,205,.13);box-shadow:inset 1px 0 0 rgba(255,236,205,.045);
+  transform:translateY(102%);animation:st-rise 1.15s cubic-bezier(.2,.75,.2,1) forwards;animation-delay:calc(var(--k)*80ms + 80ms);overflow:hidden}
+.st-cols i:nth-child(1),.st-cols i:nth-child(11){--h:470px;--k:0}.st-cols i:nth-child(2),.st-cols i:nth-child(10){--h:400px;--k:1}
+.st-cols i:nth-child(3),.st-cols i:nth-child(9){--h:328px;--k:2}.st-cols i:nth-child(4),.st-cols i:nth-child(8){--h:252px;--k:3}
+.st-cols i:nth-child(5),.st-cols i:nth-child(7){--h:184px;--k:4}.st-cols i:nth-child(6){--h:112px;--k:5;box-shadow:none}
+.st-cols i:nth-child(n+7){box-shadow:inset -1px 0 0 rgba(255,236,205,.045);background:linear-gradient(270deg,rgba(255,236,205,0) 5%,rgba(255,240,215,.9)) top/100% 2px no-repeat,linear-gradient(180deg,#100c09,#070504 40%)}
+.st-cols i:nth-child(6){background:linear-gradient(90deg,rgba(255,240,215,.85),rgba(255,236,205,.14) 25%,rgba(255,236,205,.14) 75%,rgba(255,240,215,.85)) top/100% 2px no-repeat,linear-gradient(180deg,#100c09,#070504 60%)}
+/* a light runs along each step edge, like a level beam crossing the section */
+.st-cols i::before{content:"";position:absolute;left:0;top:-1px;height:2px;width:60%;background:linear-gradient(90deg,rgba(255,238,210,0),rgba(255,238,210,.95) 50%,rgba(255,238,210,0));transform:translateX(-110%);
+  animation:st-beam 7s cubic-bezier(.45,0,.25,1) infinite;animation-delay:calc(1.4s + var(--k)*.55s)}
+.st-cols i:nth-child(n+7)::before{animation-direction:reverse}
+.st-cols i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,236,205,.05),rgba(255,236,205,0) 30%)}
+@keyframes st-rise{to{transform:none}}
+@keyframes st-beam{0%{transform:translateX(-110%)}55%,100%{transform:translateX(190%)}}
+/* headline and search come in after the steps settle */
+.st-h1 span{display:inline-block;opacity:0;transform:translateY(16px);filter:blur(6px);animation:st-in .8s cubic-bezier(.2,.7,.2,1) forwards}
+.st-h1 span:nth-child(1){animation-delay:.35s}.st-h1 span:nth-child(2){animation-delay:.42s}.st-h1 span:nth-child(3){animation-delay:.49s}.st-h1 span:nth-child(4){animation-delay:.56s}.st-h1 span:nth-child(5){animation-delay:.63s}
+.st-sub,.st-search,.st-for,.st-alt{opacity:0;transform:translateY(12px);animation:st-in .7s cubic-bezier(.2,.7,.2,1) forwards}
+.st-sub{animation-delay:.75s}.st-search{animation-delay:.85s}.st-for{animation-delay:.95s}.st-alt{animation-delay:1.05s}
+@keyframes st-in{to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.st-terrain,.st-cols i,.st-cols i::before,.st-h1 span,.st-sub,.st-search,.st-for,.st-alt{animation:none!important;transform:none!important;opacity:1!important;filter:none!important}.st-cols i::before{display:none}}
+.st-c{position:relative;z-index:2;text-align:center;padding-top:132px;max-width:780px}
+.st-c h1{font:500 clamp(44px,4.6vw,68px)/1.06 var(--hd);margin:0 0 14px;letter-spacing:-.015em}
 .st-sub{color:var(--muted);font-size:18px;margin:0 0 30px}
-.st-search{position:relative;display:flex;align-items:center;gap:12px;background:#1d1610;border:1px solid rgba(239,228,207,.22);border-radius:10px;padding:7px 7px 7px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:left}
+.st-search{position:relative;display:flex;align-items:center;gap:12px;background:rgba(24,18,13,.92);border:1px solid rgba(239,228,207,.24);border-radius:10px;padding:7px 7px 7px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:left}
 .st-search:focus-within{border-color:var(--brass)}
 .st-search svg{width:20px;height:20px;flex:none;stroke:var(--muted);fill:none;stroke-width:2}
 .st-search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 17px var(--bd);padding:11px 0}
@@ -26,14 +49,15 @@
 body.dragging::after{content:"Drop the title commitment PDF";position:fixed;inset:12px;z-index:300;display:flex;align-items:center;justify-content:center;border:2px dashed var(--brass);background:rgba(14,10,7,.86);font:500 28px var(--hd);color:var(--text)}
 .st-get{padding-top:48px;padding-bottom:8px}
 .st-get h2{font:500 clamp(26px,2.4vw,34px) var(--hd);margin:0 0 18px}
-.bento{display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:230px 230px;border:1px solid var(--hair2)}
+.bento{display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:322px 322px;border:1px solid var(--hair2)}
 .bento a{position:relative;display:block;overflow:hidden;color:var(--text);text-decoration:none;border-left:1px solid var(--hair2);border-top:1px solid var(--hair2);background:var(--bg2)}
 .bento .b-a{grid-row:span 2;border-left:0;border-top:0}.bento .b-b,.bento .b-c{border-top:0}
-.bento img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
-.bento a:hover img{transform:scale(1.025)}
+.bento .ph{position:absolute;inset:0 0 64px;overflow:hidden;background:#0d0a07}
+.bento img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.bento a:hover img{transform:scale(1.03)}
 .bento a:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
-.bento .cap{position:absolute;left:0;right:0;bottom:0;padding:34px 18px 14px;background:linear-gradient(0deg,rgba(14,10,7,.95),rgba(14,10,7,0));font-size:14px;color:rgba(239,228,207,.85)}
-.bento .cap b{display:block;font:500 20px var(--hd);color:var(--text);margin-bottom:2px}
+.bento .cap{position:absolute;left:0;right:0;bottom:0;height:64px;padding:11px 18px 0;border-top:1px solid var(--hair2);background:var(--bg2);font-size:13.5px;color:var(--muted)}
+.bento .cap b{display:block;font:500 18px var(--hd);color:var(--text);margin-bottom:1px}
 .bento .t{padding:20px 22px}
 .bento .t>b{display:block;font:500 20px var(--hd);margin-bottom:10px}
 .bento .t:hover{background:#1a130e}
@@ -41,5 +65,5 @@ body.dragging::after{content:"Drop the title commitment PDF";position:fixed;inse
 .bento em{font-style:normal;font-weight:600;color:var(--ok);display:inline-block;min-width:52px}
 .bento em.look{color:#f0c27a}.bento em.n{color:var(--brass-l)}
 .st-note{margin:10px 0 0;font-size:13px;color:var(--faint)}
-@media (max-width:980px){.bento{grid-template-columns:1fr 1fr;grid-template-rows:auto}.bento a{border-left:0;border-top:1px solid var(--hair2)}.bento .b-a{grid-column:span 2;grid-row:auto;aspect-ratio:16/10}.bento .b-b,.bento .b-c{aspect-ratio:16/10}}
-@media (max-width:640px){.st-hero{height:auto;padding-bottom:120px}.st-c{padding-top:56px}.st-for{flex-direction:column}.st-for .seg{overflow-x:auto;max-width:100%}.bento{grid-template-columns:1fr}.bento .b-a{grid-column:auto}.st-el{display:none}}
+@media (max-width:980px){.bento{grid-template-columns:1fr 1fr;grid-template-rows:auto}.bento a{border-left:0;border-top:1px solid var(--hair2)}.bento .b-a{grid-column:span 2;grid-row:auto;height:520px}.bento .b-b,.bento .b-c{height:320px}}
+@media (max-width:640px){.st-hero{height:auto;padding-bottom:150px}.st-cols i:nth-child(n){height:calc(var(--h)*.3)}.st-c{padding-top:64px}.st-for{flex-direction:column}.st-for .seg{overflow-x:auto;max-width:100%}.bento{grid-template-columns:1fr}.bento .b-a{grid-column:auto;height:420px}}
