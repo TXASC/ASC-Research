@@ -13,8 +13,10 @@ function heroFor(){
   return HERO.hill;
 }
 const setHero = url => document.body.style.setProperty("--hero", `url("${url}")`);
+const EMBED = new URLSearchParams(location.search).has("embed");
 function shell(current){
   setHero(heroFor());
+  if(EMBED){ document.body.classList.add("embed"); return; }
   const hdr = document.createElement("div");
   hdr.innerHTML = `
   <div class="ribbon"><b>TEST PAGE.</b> A working preview of how these tools would sit on txasc.com. Public records only, nothing is saved.</div>
