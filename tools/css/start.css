@@ -1,6 +1,6 @@
 /* Start screen: one search box framed by a graded section, then real results */
 .st-hero{position:relative;height:600px;overflow:hidden;border-bottom:1px solid var(--hair)}
-.st-earth{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,13,9,.55),rgba(18,13,9,.82)),url(../img/contours.svg) center/1400px auto,var(--hero,none) center 70%/cover no-repeat,#17110c;
+.st-earth{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,13,9,.30),rgba(18,13,9,.58)),url(../img/contours.svg) center/1400px auto,var(--hero,none) center 70%/cover no-repeat,#17110c;
   clip-path:polygon(0 41.67%,10.63% 41.67%,10.63% 53.33%,20.63% 53.33%,20.63% 65%,30% 65%,30% 75.83%,38.75% 75.83%,38.75% 86.67%,61.25% 86.67%,61.25% 75.83%,70% 75.83%,70% 65%,79.38% 65%,79.38% 53.33%,89.38% 53.33%,89.38% 41.67%,100% 41.67%,100% 100%,0 100%)}
 .st-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .st-el span{position:absolute;font:500 11px var(--mono);color:rgba(221,184,119,.75);transform:translateY(-130%)}
