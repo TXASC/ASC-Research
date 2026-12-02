@@ -8,18 +8,18 @@
 <meta name="description" content="Draw a building pad on a Texas site, set a finished elevation or let it balance, and get rough cut and fill volumes from public ground data.">
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="../css/tools.css">
 <style>
-#map{height:560px;border-radius:16px;overflow:hidden;border:1px solid var(--line2)}
+#map{height:560px;border-radius:2px;overflow:hidden;border:1px solid var(--line2)}
 .mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .vol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
-.vol div{background:var(--warm2);border-radius:10px;padding:10px}
-.vol b{display:block;font:700 22px var(--hd);font-stretch:110%}
-.vol .cut b{color:#b3261e}.vol .fill b{color:#1f5fa8}
+.vol div{background:var(--warm2);border-radius:2px;padding:10px}
+.vol b{display:block;font:500 26px var(--hd)}
+.vol .cut b{color:var(--bad)}.vol .fill b{color:var(--info)}
 .scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--char-muted)}
-.scale i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#b3261e,#f3e9e0,#1f5fa8)}
+.scale i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#e0766f,#3a2d22,#8fb3d1)}
 </style>
 </head>
 <body>
