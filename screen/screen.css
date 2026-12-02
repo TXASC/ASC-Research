@@ -3,7 +3,7 @@
   --ink:#0a0f14; --ink2:#0f1720; --panel:#121c26; --panel2:#17232f; --line-d:rgba(255,255,255,.09); --line-d2:rgba(255,255,255,.16);
   --text:#eef2f5; --muted:#9aabb9; --muted2:#a9b8c4;
   --red:#d0312d; --red-h:#e2423b; --red2:#951b1b; --brand:#921A1D; --cyan:#5ed1ff;
-  --warm:#f7f4ef; --warm2:#ece7df; --char:#1a1f25; --char-muted:#4b5560; --line:#d9d2c6; --line2:#e7e1d7;
+  --warm:#f3f5f7; --warm2:#e8ecf0; --char:#1a1f25; --char-muted:#4b5560; --line:#d5dbe1; --line2:#e4e8ec;
   --ok:#43c28a; --warn:#e0a33b;
   --hd:"Archivo","Arial Narrow",sans-serif; --bd:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --cad:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
 }
@@ -362,7 +362,7 @@ code{font-family:var(--mono);font-size:.9em}
 .b-card.navy a{color:#ff8a80}
 .ctable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px}
 .ctable th,.ctable td{text-align:left;vertical-align:top;padding:12px 14px;border-top:1px solid var(--line2)}
-.ctable thead th{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--char-muted);background:#f3efe8;border-top:0}
+.ctable thead th{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--char-muted);background:#eef1f4;border-top:0}
 .ctable td.k{font-weight:600;width:130px}
 .ctable td.src{font:12px/1.45 var(--mono);color:var(--char-muted);width:220px}
 .ctable .limit{color:var(--char-muted);font-size:13px;margin-top:4px}
@@ -372,7 +372,7 @@ code{font-family:var(--mono);font-size:.9em}
 .ticks li::before{content:"";position:absolute;left:2px;top:14px;width:10px;height:2px;background:var(--red)}
 .rec-name{font:800 20px var(--hd);font-stretch:112%;margin:0 0 6px}
 .rec-why{margin:0 0 10px}
-.refs{font:12.5px/1.6 var(--mono);color:var(--char-muted);background:#f3efe8;border-radius:12px;padding:10px 14px;margin-top:10px}
+.refs{font:12.5px/1.6 var(--mono);color:var(--char-muted);background:#eef1f4;border-radius:12px;padding:10px 14px;margin-top:10px}
 .power p{margin-bottom:.7em}
 .eyebrow-dark{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:0 0 10px}
 
@@ -399,7 +399,7 @@ code{font-family:var(--mono);font-size:.9em}
 .sl-table-wrap{overflow-x:auto}
 .sl-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px;min-width:860px}
 .sl-table th,.sl-table td{padding:11px 12px;border-top:1px solid var(--line2);text-align:left;vertical-align:top}
-.sl-table thead th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--char-muted);background:#f3efe8;border-top:0}
+.sl-table thead th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--char-muted);background:#eef1f4;border-top:0}
 .sl-table td.num{font-family:var(--mono)}
 .sl-table button{background:none;border:0;color:var(--red);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .sl-empty{color:var(--char-muted)}
@@ -556,3 +556,14 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 @media print{.res-status,.covers,.bulk-list{display:none!important}body.dry::after{display:none}}
 .bulk-list .linkbtn{font:inherit;color:#fff;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .adj-list{margin:0;padding-left:16px}.adj-list li{margin:0 0 2px}
+
+/* Plain styling (Dec 2): no pill label, no pulsing dots, no blinking caret, no drifting hero, one-color headline,
+   headings in the site's Source Serif 4, labels in Inter. Mono stays only for coordinates and record numbers. */
+:root{--hd:"Source Serif 4",Georgia,serif;--mono:"Inter",system-ui,sans-serif;--code:"IBM Plex Mono",ui-monospace,monospace}
+h1,h2,h3,h4,.res-title,.covers-h,.adj-h,.done-h{font-stretch:normal;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.eyebrow,.kicker,.dot,.guide .caret{display:none!important}
+.hero-img{animation:none!important;transform:none!important}
+.accent,.hero h1 .accent{color:inherit;display:inline}
+.tag.live::before,.panel-live::before{display:none!important}
+#hudCoord,.hud b,.sl-table td.num,.ctable td.src{font-family:var(--code)}
+.facts-line{margin:0 0 26px;font-size:15px;line-height:1.6;color:#c4d0da}

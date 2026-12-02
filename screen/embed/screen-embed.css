@@ -7,7 +7,7 @@
   --ink:#0a0f14; --ink2:#0f1720; --panel:#121c26; --panel2:#17232f; --line-d:rgba(255,255,255,.09); --line-d2:rgba(255,255,255,.16);
   --text:#eef2f5; --muted:#9aabb9; --muted2:#a9b8c4;
   --red:#d0312d; --red-h:#e2423b; --red2:#951b1b; --brand:#921A1D; --cyan:#5ed1ff;
-  --warm:#f7f4ef; --warm2:#ece7df; --char:#1a1f25; --char-muted:#4b5560; --line:#d9d2c6; --line2:#e7e1d7;
+  --warm:#f3f5f7; --warm2:#e8ecf0; --char:#1a1f25; --char-muted:#4b5560; --line:#d5dbe1; --line2:#e4e8ec;
   --ok:#43c28a; --warn:#e0a33b;
   --hd:"Archivo","Arial Narrow",sans-serif; --bd:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --cad:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
 }
@@ -366,7 +366,7 @@
 #asc-screen .b-card.navy a{color:#ff8a80}
 #asc-screen .ctable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px}
 #asc-screen .ctable th,#asc-screen .ctable td{text-align:left;vertical-align:top;padding:12px 14px;border-top:1px solid var(--line2)}
-#asc-screen .ctable thead th{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--char-muted);background:#f3efe8;border-top:0}
+#asc-screen .ctable thead th{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--char-muted);background:#eef1f4;border-top:0}
 #asc-screen .ctable td.k{font-weight:600;width:130px}
 #asc-screen .ctable td.src{font:12px/1.45 var(--mono);color:var(--char-muted);width:220px}
 #asc-screen .ctable .limit{color:var(--char-muted);font-size:13px;margin-top:4px}
@@ -376,7 +376,7 @@
 #asc-screen .ticks li::before{content:"";position:absolute;left:2px;top:14px;width:10px;height:2px;background:var(--red)}
 #asc-screen .rec-name{font:800 20px var(--hd);font-stretch:112%;margin:0 0 6px}
 #asc-screen .rec-why{margin:0 0 10px}
-#asc-screen .refs{font:12.5px/1.6 var(--mono);color:var(--char-muted);background:#f3efe8;border-radius:12px;padding:10px 14px;margin-top:10px}
+#asc-screen .refs{font:12.5px/1.6 var(--mono);color:var(--char-muted);background:#eef1f4;border-radius:12px;padding:10px 14px;margin-top:10px}
 #asc-screen .power p{margin-bottom:.7em}
 #asc-screen .eyebrow-dark{font:600 11px var(--mono)!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--red)!important;margin:0 0 10px!important}
 
@@ -403,7 +403,7 @@
 #asc-screen .sl-table-wrap{overflow-x:auto}
 #asc-screen .sl-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px;min-width:860px}
 #asc-screen .sl-table th,#asc-screen .sl-table td{padding:11px 12px;border-top:1px solid var(--line2);text-align:left;vertical-align:top}
-#asc-screen .sl-table thead th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--char-muted);background:#f3efe8;border-top:0}
+#asc-screen .sl-table thead th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--char-muted);background:#eef1f4;border-top:0}
 #asc-screen .sl-table td.num{font-family:var(--mono)}
 #asc-screen .sl-table button{background:none!important;border:0!important;color:var(--red)!important;text-decoration:underline;cursor:pointer;font:inherit!important;padding:0}
 #asc-screen .sl-empty{color:var(--char-muted)}
@@ -540,8 +540,19 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen .bulk-list .linkbtn{font:inherit;color:#fff;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #asc-screen .adj-list{margin:0;padding-left:16px}#asc-screen .adj-list li{margin:0 0 2px}
 
+/* Plain styling (Dec 2): no pill label, no pulsing dots, no blinking caret, no drifting hero, one-color headline,
+   headings in the site's Source Serif 4, labels in Inter. Mono stays only for coordinates and record numbers. */
+#asc-screen{--hd:"Source Serif 4",Georgia,serif;--mono:"Inter",system-ui,sans-serif;--code:"IBM Plex Mono",ui-monospace,monospace}
+#asc-screen h1,#asc-screen h2,#asc-screen h3,#asc-screen h4,#asc-screen .res-title,#asc-screen .covers-h,#asc-screen .adj-h,#asc-screen .done-h{font-stretch:normal!important;font-weight:600!important;letter-spacing:-.01em!important;line-height:1.15}
+#asc-screen .eyebrow,#asc-screen .kicker,#asc-screen .dot,#asc-screen .guide .caret{display:none!important}
+#asc-screen .hero-img{animation:none!important;transform:none!important}
+#asc-screen .accent,#asc-screen .hero h1 .accent{color:inherit!important;display:inline}
+#asc-screen .tag.live::before,#asc-screen .panel-live::before{display:none!important}
+#asc-screen #hudCoord,#asc-screen .hud b,#asc-screen .sl-table td.num,#asc-screen .ctable td.src{font-family:var(--code)}
+#asc-screen .facts-line{margin:0 0 26px;font-size:15px;line-height:1.6;color:#c4d0da}
+
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
-#asc-screen{--hd:"ASC Archivo","Archivo","Arial Narrow",sans-serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
+#asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
 #asc-screen label{margin-bottom:0;font-weight:inherit}
 #asc-screen ul,#asc-screen ol{margin-bottom:0}
 #asc-screen img{vertical-align:baseline}

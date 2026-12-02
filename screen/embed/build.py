@@ -134,7 +134,7 @@ PRINT_OLD = re.compile(r"/\* Printing: the public preview doesn't print\..*?\n@m
 
 SITE_EXTRA = f"""
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
-{SCOPE}{{--hd:"ASC Archivo","Archivo","Arial Narrow",sans-serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}}
+{SCOPE}{{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}}
 {SCOPE} label{{margin-bottom:0;font-weight:inherit}}
 {SCOPE} ul,{SCOPE} ol{{margin-bottom:0}}
 {SCOPE} img{{vertical-align:baseline}}
@@ -186,7 +186,7 @@ def main():
     frag = frag.replace('href="https://www.txasc.com/contact#quote"', 'href="/contact#quote"')
     frag = re.sub(r"\n\s*\n", "\n", frag)
     head = (
-        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">\n'
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">\n'
         f'<link rel="stylesheet" href="{base}embed/screen-embed.css">\n'
     )
     foot = f'<script src="{base}screen.js"></script>\n'

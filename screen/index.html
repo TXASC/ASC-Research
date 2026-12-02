@@ -25,7 +25,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 <meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="screen.css">
 </head>
 <body>
@@ -57,15 +57,14 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 
   <div class="hero-in">
     <div class="hero-copy">
-      <p class="eyebrow"><span class="dot"></span>Free site screen for Texas land</p>
-      <h1 id="h1">Screen a Texas site <span class="accent">before you commit.</span></h1>
+            <h1 id="h1">Screen a Texas site before you commit</h1>
       <p class="lede">Enter an address, pin, plus code or Google Maps link. The free Site Screen pulls the public record for the site: appraisal parcel, floodplain, wetlands, streams, soils, lidar terrain, road frontage, transmission lines and city limits. When you're ready, we take it from there and turn it into a signed and sealed survey.</p>
 
       <form class="console" id="console" autocomplete="off" novalidate>
         <div class="c-step"><label for="loc">Where is the site?</label></div>
         <div class="field-row">
           <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, pin or map link" aria-describedby="guide">
-          <button class="btn btn-red btn-lg" id="go" type="submit"><span>Screen this site</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <button class="btn btn-red btn-lg" id="go" type="submit"><span>Screen this site</span></button>
         </div>
         <p class="guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
         <div class="c-foot">
@@ -165,7 +164,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
       </div>
 
       <aside class="panel" aria-label="Screen summary">
-        <div class="panel-h"><span>Public record · live</span><span class="panel-live" id="panelLive">Live</span></div>
+        <div class="panel-h"><span>Public record</span><span class="panel-live" id="panelLive">Live</span></div>
         <ol class="readout" id="readout"></ol>
         <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
         <div class="adj" id="adjBox" hidden>
@@ -314,11 +313,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
       <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
     </div>
     <div class="kept-side">
-      <ul class="facts">
-        <li><b>Since 2009</b><span>Surveying land across Texas</span></li>
-        <li><b>Part 107</b><span>FAA-certified drone pilots on staff</span></li>
-        <li><b>Veteran</b><span>Owned and operated</span></li>
-      </ul>
+      <p class="facts-line">Surveying land across Texas since 2009. FAA Part 107 drone pilots on staff. Veteran owned and operated.</p>
       <a class="btn btn-red btn-lg" id="altLink" href="https://www.txasc.com/contact#quote">Request a survey quote for this site</a>
     </div>
   </div>
@@ -334,7 +329,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
     </div>
     <div class="foot-legal">
       <p>This page assembles public data from TxGIO, FEMA, USFWS, USDA NRCS, USGS, HIFLD and Esri.</p>
-      <p>Established 2009 · Veteran-owned · Multiple RPLSs on staff</p>
+      <p>Established 2009. Veteran owned. Multiple RPLSs on staff.</p>
     </div>
   </div>
 </footer>
@@ -342,7 +337,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 <div class="noprint" aria-hidden="true">
   <img src="img/sheet-logo.png" alt="" width="80" height="149">
   <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
-  <p>Adams Surveying Company · (469) 317-0250 · surveytx@txasc.com</p>
+  <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

@@ -24,7 +24,7 @@ history.replaceState = (a, b, u) => { if(typeof u === "string" && u.startsWith("
 async function run(site){
   const P = PRESETS[preset], token = {}; run.token = token;
   $("#out").hidden = false;
-  $("#site").innerHTML = `<h3>${esc(site.parcel && site.parcel.situs || site.label)}</h3><p class="small muted" style="margin:0">${[site.city ? "City of " + esc(site.city) : site.city === undefined ? null : "Outside city limits", site.county && esc(site.county) + " County", site.parcel && site.parcel.mapAcres && "about " + acTxt(site.parcel.mapAcres) + " acres"].filter(Boolean).join(" · ")}</p>
+  $("#site").innerHTML = `<h3>${esc(site.parcel && site.parcel.situs || site.label)}</h3><p class="small muted" style="margin:0">${[site.city ? "City of " + esc(site.city) : site.city === undefined ? null : "Outside city limits", site.county && esc(site.county) + " County", site.parcel && site.parcel.mapAcres && "about " + acTxt(site.parcel.mapAcres) + " acres"].filter(Boolean).join(", ")}</p>
     <p class="small" style="margin:10px 0 0"><a href="${screenHref(site.raw)}">Open the full Site Screen sheet</a></p>`;
   $("#close").innerHTML = `<h3>${P.close.h}</h3><p class="small muted">${P.close.p}</p><div class="grid" style="gap:8px"><a class="btn btn-red" href="${quoteHref(P.close.type, site.raw, P.h1 + " run on the free tools page")}">${P.close.btn}</a>${P.close.extra || ""}</div>`;
   $("#cards").innerHTML = P.checks.map(id=>`<div class="card loading" id="c-${id}"><h3>${CHECKS[id].title}</h3><div class="big"></div><p class="small muted">Reading…</p></div>`).join("");

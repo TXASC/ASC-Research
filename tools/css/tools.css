@@ -224,3 +224,14 @@ footer.ft a{color:var(--text);text-decoration:none}footer.ft a:hover{color:var(-
 .card .list li:first-child{border-top:0;padding-top:2px}
 .card .list li b{font-weight:600;color:var(--text)}
 #site h3{font:500 22px/1.25 var(--hd);letter-spacing:-.01em;text-transform:none;color:var(--text)}
+
+/* Plain hub (Dec 2): a list of tools instead of icon cards, no small labels above headings, no arrows on buttons */
+.eyebrow,.btn .arr{display:none}
+.tlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
+.tlist li{border-bottom:1px solid var(--hair)}
+.tlist a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr) 150px;gap:8px 32px;align-items:baseline;padding:20px 4px;text-decoration:none;color:inherit;transition:background-color .18s}
+.tlist a:hover{background:rgba(255,255,255,.03)}
+.tlist h3{font:500 22px/1.25 var(--hd);letter-spacing:-.01em;color:var(--text);margin:0}
+.tlist p{margin:0;color:var(--muted);font-size:15px}
+.tlist .go{font-weight:600;font-size:14px;color:var(--text);white-space:nowrap;justify-self:end;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(201,154,75,.6)}
+@media (max-width:780px){.tlist a{grid-template-columns:1fr}}
