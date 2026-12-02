@@ -1,7 +1,7 @@
 /* Pad cut and fill page */
 shell();
 const EW = window.Earthwork;
-let map, tract, pad, drawing = false, pts = [], temp, heat, site, raw, cells = null, cellArea = 0, gridInfo = null, lidarYear = null;
+let job = 0, map, tract, pad, drawing = false, pts = [], temp, heat, site, raw, cells = null, cellArea = 0, gridInfo = null, lidarYear = null;
 
 function ensureMap(center){
   if(!map){
@@ -14,17 +14,18 @@ function redrawTemp(){ if(temp) temp.remove(); temp = L.polygon(pts, {color:"#5e
 $("#draw").addEventListener("click", ()=>{ clearPad(); drawing = true; pts = []; $("#tip").textContent = "Click each corner of the pad. Click Finish when done."; $("#clear").hidden = false; map.getContainer().style.cursor = "crosshair"; });
 $("#finish").addEventListener("click", finish);
 $("#clear").addEventListener("click", ()=>{ clearPad(); $("#tip").textContent = 'Click "Draw the pad", then click each corner on the map.'; });
-function clearPad(){ drawing = false; pts = []; [temp, pad, heat].forEach(x=>x && x.remove()); temp = pad = heat = null; cells = null; $("#finish").hidden = true; $("#result").hidden = true; $("#balance").disabled = true; $("#padInfo").textContent = "No pad drawn yet."; if(map) map.getContainer().style.cursor = ""; }
+function clearPad(){ job++; drawing = false; pts = []; [temp, pad, heat].forEach(x=>x && x.remove()); temp = pad = heat = null; cells = null; $("#finish").hidden = true; $("#result").hidden = true; $("#balance").disabled = true; $("#padInfo").textContent = "No pad drawn yet."; if(map) map.getContainer().style.cursor = ""; }
 
 async function finish(){
   if(pts.length < 3) return; drawing = false; map.getContainer().style.cursor = ""; $("#finish").hidden = true; if(temp) temp.remove();
   pad = L.polygon(pts, {color:"#ffffff", weight:2.5, fillOpacity:0}).addTo(map);
   const ring = pts.map(p=>[p.lng, p.lat]), P = proj(site), xy = ring.map(P.f), b = bbox([xy]);
-  const areaSf = polyArea([xy]);
+  const areaSf = polyArea([xy]), mine = ++job;
   $("#padInfo").textContent = `About ${fmt(sig2(areaSf))} sq ft. Reading the ground…`;
   try {
     const longFt = Math.max(b[2]-b[0], b[3]-b[1]), pad5 = 10, a = P.i([b[0]-pad5, b[1]-pad5]), c = P.i([b[2]+pad5, b[3]+pad5]);
     const g = await demGrid(a, c, Math.max(40, Math.min(400, Math.round(longFt/3.28))));
+    if(mine !== job) return; // the pad was cleared or replaced while the ground was loading
     const dxf = (b[2]-b[0]+2*pad5)/g.W, dyf = (b[3]-b[1]+2*pad5)/g.H; cellArea = dxf*dyf; cells = []; gridInfo = {g, a, c};
     for(let j=0;j<g.H;j++) for(let i=0;i<g.W;i++){ const v = g.z[j*g.W+i]; if(isNaN(v)) continue;
       const x = b[0]-pad5 + (i+.5)*dxf, y = b[3]+pad5 - (j+.5)*dyf; if(inRings(x, y, [xy])) cells.push({z:v, i, j}); }
@@ -33,7 +34,7 @@ async function finish(){
     $("#padInfo").textContent = `About ${fmt(sig2(areaSf))} sq ft. Existing ground ${fmt(st.lo,1)} to ${fmt(st.hi,1)} ft, average ${fmt(st.avg,1)} ft.`;
     if(!$("#elev").value) $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(2);
     $("#balance").disabled = false; compute();
-  } catch(e){ $("#padInfo").textContent = e.message || "The ground model didn't load. Try again in a minute."; }
+  } catch(e){ if(mine === job) $("#padInfo").textContent = e.message || "The ground model didn't load. Try again in a minute."; }
 }
 $("#balance").addEventListener("click", ()=>{ if(!cells) return; $("#elev").value = EW.balance(cells, cellArea, +$("#shrink").value||0).toFixed(2); compute(); });
 ["input","change"].forEach(t=>{ $("#elev").addEventListener(t, compute); $("#shrink").addEventListener(t, compute); });
