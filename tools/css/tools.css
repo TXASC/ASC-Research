@@ -123,13 +123,13 @@ p{margin:0 0 1em}
 .glance a{color:inherit;text-decoration:none}.glance a:hover{color:var(--text);text-decoration:underline}
 
 /* tool hub */
-.hub{padding:24px 0 24px}
+.hub{padding-top:24px;padding-bottom:24px}
 .group{display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px;padding:56px 0;border-top:1px solid var(--hair)}
 .group:first-child{border-top:0}
 .group-h h2{font-size:clamp(28px,2.6vw,38px);margin-bottom:12px}
 .group-h p{color:var(--muted);font-size:15px;margin:0 0 14px}
 .group-h a{font-size:14px;font-weight:500}
-@media (max-width:900px){.group{grid-template-columns:1fr;gap:20px;padding:40px 0}}
+@media (max-width:1120px){.group{grid-template-columns:1fr;gap:20px;padding:44px 0}.group-h{max-width:640px}}
 .tool{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;transition:border-color .25s var(--ease),background-color .25s var(--ease)}
 .tool:hover{border-color:rgba(201,154,75,.55);background:#211913;color:inherit}
 .tool .for{font:600 11.5px var(--bd);letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
