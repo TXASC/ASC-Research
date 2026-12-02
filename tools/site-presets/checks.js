@@ -74,7 +74,7 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
     const f = await arcQuery(CONFIG.lines, {...ptGeom(s), distance:1600, units:"esriSRUnit_Meter"}, {outFields:"VOLTAGE,OWNER", ...OUT4326});
     if(!f.length) return {flag:"ok", html:`<div class="big">None within a mile</div><p>No mapped transmission lines within about a mile.</p>`, src:"HIFLD electric transmission lines"};
     const rows = f.map(x=>({v:x.attributes.VOLTAGE, o:x.attributes.OWNER, d:nearestToLine(s, x.geometry.paths), paths:x.geometry.paths})).sort((m,n)=>m.d-n.d)
-      .filter((r,i,all)=>!all.slice(0,i).some(q=>q.v===r.v && q.o===r.o && Math.abs(q.d-r.d) < 60));
+      .filter((r,i,all)=>!all.slice(0,i).some(q=>q.v===r.v && q.o===r.o && (Math.abs(q.d-r.d) < 60 || ftTxt(q.d) === ftTxt(r.d))));
     return {flag: rows[0].d < 500 ? "look" : "ok", html:`<div class="big">${rows[0].v > 0 ? fmt(rows[0].v,0) + " kV" : "A line"} about ${ftTxt(rows[0].d)} away</div>
       <ul class="list">${rows.slice(0,3).map(r=>`<li>${r.v > 0 ? fmt(r.v,0) + " kV" : "Voltage not listed"}${r.o && !/NOT AVAILABLE/i.test(r.o) ? ", " + esc(titleCase(r.o)) : ""}: ${ftTxt(r.d)}</li>`).join("")}</ul>`,
       src:"HIFLD electric transmission lines", layers:[{lines:rows.flatMap(r=>r.paths), color:COL.power, width:3}], legend:[{color:COL.power, label:"Transmission line"}]}; }},
@@ -161,16 +161,16 @@ function roadName(r){ const t = String(r||"").trim(); const m = t.match(/^(IH|US
 
 const SHORT = {record:"Record", city:"City", flood:"Flood", wetlands:"Wetlands", relief:"Relief", soils:"Soils", power:"Power", water:"Water and sewer", wells:"Wells", pipelines:"Pipelines", demographics:"Neighborhood", schools:"Schools", hospitals:"Hospitals", traffic:"Traffic", projects:"TxDOT work", oz:"Opportunity Zone"};
 const PRESETS = {
-  engineer: {label:"Engineer or architect", short:"Engineer", h1:"Design base check", lede:"The public records an engineer checks first: floodplain, wetlands, ground relief and lidar date, soils, power lines, water and sewer providers, wells and pipelines.",
+  engineer: {label:"Engineer or architect", short:"Engineer", h1:"Design base check", lede:"Floodplain, wetlands, ground relief, soils, utilities, wells and pipelines for your site.",
     checks:["flood","wetlands","relief","soils","power","water","wells","pipelines"],
     close:{h:"A topo your engineer can design on.", p:"Public data gives you the picture. A topographic survey adds current ground, curb and gutter, inverts, finished floors, located utilities and trees, tied to the coordinate system your engineer uses.", type:"topo", btn:"Request a topo quote"}},
-  investor: {label:"Investor or broker", short:"Investor", h1:"Investor check", lede:"What a buyer or broker asks early: the record, city and zoning, flood zone, the neighborhood, schools and hospitals, traffic, planned road work and Opportunity Zone status.",
+  investor: {label:"Investor or broker", short:"Investor", h1:"Investor check", lede:"The record, flood zone, neighborhood, traffic, planned road work and Opportunity Zone status.",
     checks:["record","city","flood","demographics","schools","hospitals","traffic","projects","oz"],
     close:{h:"Know exactly what you're buying.", p:"An ALTA or boundary survey shows the lines, easements, access and improvements on the ground, so you hear about any issue before closing week.", type:"alta", btn:"Request a survey quote"}},
-  lender: {label:"Lender or title", short:"Lender / title", h1:"Lender and title check", lede:"The record, flood zone, wells and pipelines that cross the tract, power lines, planned TxDOT work along the frontage and mapped wetlands.",
+  lender: {label:"Lender or title", short:"Lender / title", h1:"Lender and title check", lede:"The record, flood zone, pipelines, wells, power lines and road work your lender will ask about.",
     checks:["record","flood","pipelines","wells","power","projects","city","wetlands"],
     close:{h:"An ALTA survey your lender will accept.", p:"Send the title commitment and the lender's requirements, and we address every Schedule B item on the survey. Your quote includes the scope and a delivery date.", type:"alta", btn:"Request an ALTA quote", extra:`<a class="btn btn-line" href="../title-commitment/">Organize the title commitment</a>`}},
-  contractor: {label:"Contractor or builder", short:"Contractor", h1:"Contractor check", lede:"Ground relief and lidar date, soils, flood zone, power lines and pipelines on the site, traffic on nearby roads and planned TxDOT work.",
+  contractor: {label:"Contractor or builder", short:"Contractor", h1:"Contractor check", lede:"Ground relief, soils, flood zone, lines on the site, traffic and planned road work.",
     checks:["relief","soils","flood","power","pipelines","wells","traffic","projects"],
     close:{h:"Start with current ground.", p:"Bids and grading run on the ground as it is today. We provide topo, control, staking and volume surveys from one project contact.", type:"construction", btn:"Request a construction quote", extra:`<a class="btn btn-line" href="../cut-fill/">Estimate pad cut and fill</a>`}}
 };

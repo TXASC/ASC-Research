@@ -13,11 +13,11 @@
 <style>
 .facts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
 .facts .card{padding:12px 16px;flex:1 1 180px}
-.facts .k{font:600 11px var(--bd);letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+.facts .k{font:600 13px var(--bd);color:var(--muted)}
 .facts .v{font:500 21px var(--hd)}
 .grp{margin:0 0 18px}
-.grp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.grp-h h3{margin:0}
+.grp-h{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}
+.grp-h h3{margin:0;font:500 22px/1.25 var(--hd);color:var(--text)}
 .item{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line2)}
 .item:first-of-type{border-top:0}
 .item .n{font:600 14px var(--bd);color:var(--brass-l);font-variant-numeric:tabular-nums}
@@ -26,8 +26,9 @@
 .refs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ref{font:500 12px var(--mono);background:var(--bg2);border:1px solid var(--hair2);border-radius:2px;padding:3px 7px;color:var(--text)}
 .more{background:none;border:0;color:var(--brass-l);font:600 13px var(--bd);cursor:pointer;padding:4px 0}
-.paste{margin-top:14px;max-width:860px}
-.paste summary{cursor:pointer;color:#cfd8e0;font-size:14px}
+.paste{margin-top:14px;max-width:780px}
+.paste summary{cursor:pointer;color:var(--muted);font-size:14px}
+.paste summary:hover{color:var(--text)}
 .paste textarea{width:100%;min-height:160px;margin-top:10px;border-radius:2px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;padding:12px;font:13px var(--mono)}
 .ta{display:flex;flex-wrap:wrap;gap:8px}
 .ta span{background:var(--bg2);border:1px solid var(--line);border-radius:2px;padding:6px 12px;font-size:14px}
@@ -41,10 +42,10 @@
     <div class="crumbs"><a href="../">Free tools</a> / ALTA</div>
     <p class="eyebrow">Title commitment organizer</p>
     <h1>See what your title commitment asks of the survey.</h1>
-    <p class="lede">Drop in the commitment PDF, and the lender's survey requirements if you have them. You get every Schedule B item listed with its recording number and sorted by what an ALTA survey shows. The file is read in your browser and never uploaded.</p>
+    <p class="lede">Every Schedule B item, its recording number, and whether the survey shows it. The file stays on your computer.</p>
     <label class="drop" id="drop" tabindex="0">
       <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
-      <b>Drop the commitment PDF here</b>, or click to choose it.<br><span class="small">You can add the lender letter too. Both are read together.</span>
+      <b>Drop the commitment PDF here</b>, or click to choose it.<span class="small">Add the lender's letter too if you have it.</span>
     </label>
     <details class="paste"><summary>No PDF? Paste the Schedule B text instead</summary>
       <textarea id="pasted" placeholder="SCHEDULE B&#10;1. The following restrictive covenants of record…&#10;10. The following matters…&#10;a. Easement granted to…"></textarea>

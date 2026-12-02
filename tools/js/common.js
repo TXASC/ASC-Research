@@ -175,7 +175,7 @@ function wireLocator({form, input, status, button, onSite, param="loc"}){
     button.disabled = true; setStatus(status, "Finding the site…");
     try {
       const site = await locate(raw);
-      try { history.replaceState(null, "", "?" + param + "=" + encodeURIComponent(raw.trim()) + location.hash); } catch(_){}
+      try { const u = new URLSearchParams(location.search); u.set(param, raw.trim()); history.replaceState(null, "", "?" + u.toString() + location.hash); } catch(_){}
       setStatus(status, "Reading public records…");
       await onSite(site, raw.trim());
       setStatus(status, "");

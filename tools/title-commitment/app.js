@@ -50,7 +50,7 @@ function show(r, names){
     <ul class="list"><li><b>${shown}</b> are the kind a survey locates and draws</li><li><b>${r.refCount}</b> recording references to pull</li>${r.tableA.length ? `<li><b>${r.tableA.length}</b> Table A items named</li>` : ""}</ul>
     <p class="small muted" style="margin:8px 0 0">Read from ${esc(names.join(", "))}. This list sorts the commitment; your title company and attorney advise on what each item means.</p>`;
   $("#groups").innerHTML = r.groups.map(g=>`<div class="card grp">
-      <div class="grp-h"><h3>${g.label}</h3><span class="tag ${g.shown ? "red" : ""}">${g.items.length}</span>${g.shown ? '<span class="tag info">Shown on the survey</span>' : ""}</div>
+      <div class="grp-h"><h3>${g.label}</h3><span class="muted" style="font-size:14px">${g.items.length} ${g.items.length === 1 ? "item" : "items"}${g.shown ? " · shown on the survey" : ""}</span></div>
       <p class="small muted" style="margin:0 0 6px">${g.note}</p>
       ${g.items.map(i=>`<div class="item"><div class="n">${esc(i.num)}</div><div><div class="t clip">${esc(i.text)}</div>${i.text.length > 260 ? '<button class="more" type="button">Show all</button>' : ""}
         ${i.refs.length ? `<div class="refs">${i.refs.map(x=>`<span class="ref">${esc(x)}</span>`).join("")}</div>` : ""}</div></div>`).join("")}
