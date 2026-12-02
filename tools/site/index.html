@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Site Lookup | Adams Surveying Company</title>
+<meta name="description" content="Enter a Texas site and see its public records on one screen: parcel, flood zone, wetlands, soils, lidar, power lines, wells, pipelines and more, sorted for your job.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<main class="bd">
+  <div class="bd-bar">
+    <form class="bd-addr" id="form" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location">
+      <button class="btn btn-red" id="go" type="submit">Look it up</button>
+    </form>
+    <div class="seg" id="lens" role="tablist" aria-label="Sort for"></div>
+  </div>
+  <div class="status bd-status" id="status" role="status" aria-live="polite"></div>
+  <div class="bd-grid" id="out" hidden>
+    <div class="bd-map"><div id="map"></div></div>
+    <section class="bd-side" aria-label="What the public records show">
+      <header class="bd-sum"><h1 id="title">Reading the site</h1><p id="where" class="muted"></p><p class="bd-cnt" id="cnt"></p></header>
+      <div class="bd-rows" id="rows" role="list"></div>
+      <div class="bd-dock">
+        <div class="bd-acts" id="acts"></div>
+        <div class="bd-cta"><p id="ctaText"></p><a class="btn btn-red" id="cta" href="#">Request a quote</a></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" aria-hidden="true" aria-labelledby="sheetTitle" role="dialog">
+  <div class="sheet-h"><h2 id="sheetTitle"></h2><button type="button" class="sheet-x" id="sheetX">Done</button></div>
+  <iframe id="sheetFrame" title="Tool" loading="lazy"></iframe>
+</aside>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="../site-presets/checks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

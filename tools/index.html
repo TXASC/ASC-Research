@@ -10,27 +10,50 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tools.css">
+<link rel="stylesheet" href="css/start.css">
 </head>
 <body>
-<a class="skip" href="#roles">Skip to the tools</a>
+<a class="skip" href="#hubLoc">Skip to the search</a>
 <main>
-<section class="hub-hero">
-  <div class="wrap">
-    <h1>What are you working on?</h1>
-    <p class="lede">Pick one. Each tool reads public records for a Texas site in seconds.</p>
-    <div class="roles" role="tablist" aria-label="Your work" id="roles"></div>
-    <div id="pick" aria-live="polite"></div>
+<section class="st-hero">
+  <div class="st-earth" aria-hidden="true"></div>
+  <svg class="st-line" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M0 250H170V320H330V390H480V455H620V520H980V455H1120V390H1270V320H1430V250H1600" fill="none" stroke="rgba(221,184,119,.7)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>
+  <div class="st-el" aria-hidden="true"><span style="left:1%;top:38%">EL 452</span><span style="left:11%;top:50%">448</span><span style="left:21%;top:62%">444</span><span style="left:30.5%;top:73%">440</span><span style="left:39.5%;top:84%">436, pad</span></div>
+  <div class="wrap st-c">
+    <h1>Look up any Texas site.</h1>
+    <p class="st-sub">One address. Every public record that matters, sorted for your job.</p>
+    <form class="st-search" id="hubForm" role="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="hubLoc" name="loc" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location" aria-controls="hubSug" aria-autocomplete="list">
+      <button class="btn btn-red" type="submit">Look it up</button>
+      <div class="st-sug" id="hubSug" hidden></div>
+    </form>
+    <div class="st-for"><span>Sort for</span><div class="seg" id="hubLens" role="tablist" aria-label="Sort for"></div></div>
+    <p class="st-alt">Have a title commitment? <label for="hubPdf" class="lnk">Drop the PDF on this page</label><input type="file" id="hubPdf" accept="application/pdf,.pdf" hidden>. Several sites? Paste them, one per line.</p>
   </div>
+</section>
+<section class="wrap st-get" aria-labelledby="getH">
+  <h2 id="getH">What you get back</h2>
+  <div class="bento">
+    <a class="b-a" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer"><img src="img/previews/engineer.jpg" alt="Aerial of a 23-acre tract in Irving with the appraisal parcel outlined in red" width="640" height="400"><span class="cap"><b>The tract, outlined</b>County appraisal map on today's aerial, with lines and flags drawn on it</span></a>
+    <a class="b-b" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer&amp;sheet=lidar"><img src="img/previews/lidar.jpg" alt="3D view of the public lidar for the same tract" width="640" height="400" loading="lazy"><span class="cap"><b>Ground in 3D</b>Public lidar, flown 2019</span></a>
+    <a class="b-c" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=builder&amp;sheet=pad"><img src="img/previews/cutfill.jpg" alt="A building pad drawn on the aerial, shaded red for cut and blue for fill" width="720" height="450" loading="lazy"><span class="cap"><b>Pad cut and fill</b>About 1,000 CY cut and 650 CY fill at the balance grade</span></a>
+    <a class="b-d t" href="site/?loc=32.9481%2C%20-96.9541&amp;lens=engineer"><b>Flood, soils and lines</b>
+      <span class="li"><em class="look">Look</em>Soils drain very slowly</span><span class="li"><em>Clear</em>Zone X, outside the floodplain</span><span class="li"><em>Clear</em>No wetlands mapped</span><span class="li"><em>Clear</em>138 kV line about 0.5 mi away</span></a>
+    <a class="b-e t" href="title-commitment/"><b>Schedule B, sorted</b>
+      <span class="li"><em class="n">10(a)</em>Electric easement, shown on the survey</span><span class="li"><em class="n">10(b)</em>Utility easement, shown on the survey</span><span class="li"><em class="n">10(e)</em>Minerals, not a survey matter</span></a>
+  </div>
+  <p class="st-note">Every tile is a real result from a Texas site. Click one to open it.</p>
 </section>
 <div class="wrap hub" id="tools">
   <h2 class="all-h">Every tool</h2>
-  <section class="group"><div class="group-h"><h3 class="gh">Buying or financing</h3><p>Lenders and title companies ask the same early questions on every deal. These answer them in minutes.</p><a href="https://www.txasc.com/alta-nsps-land-title-survey">About ALTA surveys →</a></div>
+  <section class="group"><div class="group-h"><h3 class="gh">Buying or financing</h3><p>Lenders and title companies ask the same early questions on every deal. These answer them in minutes.</p><a href="https://www.txasc.com/alta-nsps-land-title-survey">About ALTA surveys</a></div>
     <ul class="tlist"><li><a href="title-commitment/"><h3>Organize your title commitment</h3><p>Drop in the commitment PDF. Every Schedule B item, its recording number, and whether a survey shows it. The file stays on your computer.</p><span class="go">Open the organizer</span></a></li><li><a href="site-presets/?preset=lender"><h3>Lender and title check</h3><p>Owner and legal description, flood zone and FIRM panel, pipelines and wells crossing the tract, and road work along the frontage.</p><span class="go">Run the check</span></a></li><li><a href="multi-site/"><h3>Screen a list of sites</h3><p>Paste up to 25 addresses and get one table: acreage, flood zone, wetlands, wells, pipelines and water provider.</p><span class="go">Screen a list</span></a></li></ul></section>
-  <section class="group"><div class="group-h"><h3 class="gh">Platting land</h3><p>The first platting question decides most of the rest. Start with how the property is recorded today.</p><a href="https://www.txasc.com/platting">About platting →</a></div>
+  <section class="group"><div class="group-h"><h3 class="gh">Platting land</h3><p>The first platting question decides most of the rest. Start with how the property is recorded today.</p><a href="https://www.txasc.com/platting">About platting</a></div>
     <ul class="tlist"><li><a href="plat-check/"><h3>Platted lot or acreage tract?</h3><p>See how the property is recorded, who reviews plats there, and what to gather before you file.</p><span class="go">Check a property</span></a></li><li><a href="https://www.txasc.com/platting#city-guides"><h3>Who reviews your plat</h3><p>The Texas map of who reviews plats in each region and county, on the Platting page.</p><span class="go">Open the map</span></a></li></ul></section>
-  <section class="group"><div class="group-h"><h3 class="gh">Designing a site</h3><p>What an engineer, architect or buyer checks before the first sketch.</p><a href="https://www.txasc.com/topographic-survey">About topographic surveys →</a></div>
+  <section class="group"><div class="group-h"><h3 class="gh">Designing a site</h3><p>What an engineer, architect or buyer checks before the first sketch.</p><a href="https://www.txasc.com/topographic-survey">About topographic surveys</a></div>
     <ul class="tlist"><li><a href="site-presets/?preset=engineer"><h3>Design base check</h3><p>Flood zone, wetlands, ground relief, soils, power lines, water and sewer providers, wells and pipelines.</p><span class="go">Run the check</span></a></li><li><a href="lidar-check/"><h3>Is the public lidar good enough?</h3><p>The public lidar for your site in 3D, when it was flown and how detailed it is, next to today's aerial.</p><span class="go">Check the lidar</span></a></li><li><a href="site-presets/?preset=investor"><h3>Investor check</h3><p>Census neighborhood figures, schools and hospitals, traffic counts, planned TxDOT work and Opportunity Zone status.</p><span class="go">Run the check</span></a></li></ul></section>
-  <section class="group"><div class="group-h"><h3 class="gh">Building it</h3><p>Rough numbers for a bid and the coordinates your plans use.</p><a href="https://www.txasc.com/construction-staking">About construction staking →</a></div>
+  <section class="group"><div class="group-h"><h3 class="gh">Building it</h3><p>Rough numbers for a bid and the coordinates your plans use.</p><a href="https://www.txasc.com/construction-staking">About construction staking</a></div>
     <ul class="tlist"><li><a href="cut-fill/"><h3>Pad cut and fill estimate</h3><p>Draw a building pad, set a finished grade or let it balance, and get rough cut and fill volumes.</p><span class="go">Estimate a pad</span></a></li><li><a href="grid-surface/"><h3>Texas grid to surface</h3><p>The State Plane zone and TxDOT surface factor for any county, with a coordinate converter.</p><span class="go">Convert coordinates</span></a></li><li><a href="site-presets/?preset=contractor"><h3>Contractor check</h3><p>Ground relief, soils, flood zone, power lines and pipelines, traffic on nearby roads and planned TxDOT work.</p><span class="go">Run the check</span></a></li></ul></section>
   <div class="close">
     <div><h2>Every tool ends at a survey you can build on.</h2><p>Public records are a head start. Our crews and multiple Texas RPLSs turn them into signed and sealed work, and your quote includes the scope and a delivery date.</p></div>
@@ -41,6 +64,6 @@
 <script src="js/engine.js"></script>
 <script src="js/common.js"></script>
 <script>shell("hub");</script>
-<script src="js/hub.js"></script>
+<script src="js/start.js"></script>
 </body>
 </html>

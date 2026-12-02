@@ -83,7 +83,7 @@ p{margin:0 0 1em}
 @media (max-width:560px){.locate .btn{flex:1 1 100%}}
 .hint{font-size:13px;color:var(--faint);margin-top:12px}
 .status{margin-top:16px;font:500 14px var(--bd);color:var(--muted);min-height:22px;display:flex;align-items:center;gap:10px}
-.status:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brass);animation:pulse 1.2s ease-in-out infinite}
+.status:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brass)}
 .status.err{color:#f0b3ad}.status.err::before{background:var(--bad);animation:none}
 .status.done::before{background:var(--ok);animation:none}
 @keyframes pulse{50%{opacity:.25}}
@@ -104,8 +104,7 @@ p{margin:0 0 1em}
 .card .src{font-size:12px;line-height:1.5;color:var(--faint);margin-top:14px;border-top:1px solid var(--hair);padding-top:10px}
 .card.loading .big{height:26px;width:60%;border-radius:2px;background:linear-gradient(90deg,var(--card2),#2d221a,var(--card2));background-size:200% 100%;animation:shim 1.4s linear infinite}
 @keyframes shim{to{background-position:-200% 0}}
-.card.flag-look{border-left:2px solid var(--warn)}
-.card.flag-ok{border-left:2px solid rgba(127,179,138,.6)}
+.card.flag-look h3{color:#f0c27a}
 .tag{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--bd);letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:2px;border:1px solid var(--hair2);color:var(--muted)}
 .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .tag.ok{color:var(--ok);border-color:rgba(127,179,138,.4)}.tag.warn{color:var(--warn);border-color:rgba(217,162,75,.4)}.tag.info{color:var(--info);border-color:rgba(143,179,209,.4)}.tag.red{color:var(--bad);border-color:rgba(224,118,111,.4)}
@@ -119,7 +118,7 @@ p{margin:0 0 1em}
 .glance b{font:600 11.5px var(--bd);letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin-right:6px}
 .glance span{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:rgba(239,228,207,.88);white-space:nowrap}
 .glance span i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
-.glance span.ok i{background:var(--ok)}.glance span.look i{background:var(--warn)}.glance span.wait i{animation:pulse 1.2s infinite}
+.glance span.ok i{background:var(--ok)}.glance span.look i{background:var(--warn)}.glance span.wait i{opacity:.5}
 .glance a{color:inherit;text-decoration:none}.glance a:hover{color:var(--text);text-decoration:underline}
 
 /* tool hub */
@@ -312,3 +311,20 @@ footer.ft a{color:var(--text);text-decoration:none}footer.ft a:hover{color:var(-
 .hero-ex .spec{padding:0;font-size:14px}
 .hero-ex .spec .r{grid-template-columns:52px 1fr;padding:9px 0}
 @media (max-width:1120px){.split{grid-template-columns:1fr}.hero-ex{display:none}}
+
+/* Embedded in a side panel on the site board: no chrome, no hero text, the tool only */
+body.embed{background:var(--card)}
+body.embed .phero{padding:12px 0 0;background:none;overflow:visible}
+body.embed .phero h1,body.embed .phero .lede,body.embed .crumbs,body.embed .locate,body.embed .neat,body.embed .eyebrow,body.embed .hero-ex,body.embed .close,body.embed #close,body.embed .skip{display:none!important}
+body.embed .wrap{padding-left:22px;padding-right:22px;max-width:none}
+body.embed .split{display:block}
+body.embed .cols{grid-template-columns:1fr}
+body.embed .cols>aside{position:static}
+body.embed .sec{padding-top:12px}
+
+
+/* segmented control (iOS style), used on the start screen and the site board */
+.seg{display:flex;background:var(--card);border:1px solid var(--hair2);border-radius:9px;padding:3px}
+.seg button{appearance:none;border:0;background:none;color:var(--muted);font:500 14px var(--bd);padding:8px 15px;border-radius:6px;cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button[aria-selected=true]{background:#3a2c20;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.5)}
