@@ -74,3 +74,7 @@ test("TxDOT factor table covers all 254 counties", () => {
   assert.equal(window.ASC_SAF.length, 254);
   for (const [, z, , f] of window.ASC_SAF) { assert.ok(S.ZONES[z]); assert.ok(f > 0.9997 && f < 1.0004, String(f)); }
 });
+
+test("a plat reference is listed once, as Volume and Page", () => {
+  assert.deepEqual(O.refsIn("25 foot building line as shown on plat recorded in Volume 2019, Page 455, Plat Records."), ["Volume 2019, Page 455"]);
+});

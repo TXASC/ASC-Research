@@ -45,7 +45,9 @@
         if (!seen.has(k)) { seen.add(k); out.push(t); }
       }
     }
-    return out;
+    // a looser pattern can catch part of a reference another pattern already found ("plat recorded in Volume 2019")
+    const vp = t => { const m = t.match(/Vol(?:ume)?\.?\s*(\d+)/i); return m ? m[1] : null; };
+    return out.filter(t => !/page|pg/i.test(t) && vp(t) ? !out.some(o => o !== t && /page|pg/i.test(o) && vp(o) === vp(t)) : true);
   }
 
   // Texas commitments open Schedule B with printed boilerplate (taxes, parties in possession, area shortages,

@@ -97,9 +97,10 @@ async function demGrid(a, b, long=160){
   const url = CONFIG.dem + "/exportImage?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:nx+","+ny, format:"tiff", pixelType:"F32", noData:-9999,
     interpolation:"RSP_BilinearInterpolation", compression:"None", f:"image"});
   let buf; const hit = await cacheGet(url); if(hit) buf = await hit.arrayBuffer();
-  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 30000 : 18000);
+  // the USGS service drops a request now and then (it answers without CORS headers), so try three times
+  for(let k=0; !buf && k<3; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 30000 : 20000);
     try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); }
-    catch(e){ if(k) throw e; await sleep(700); } finally { clearTimeout(t); } }
+    catch(e){ if(k === 2) throw new Error("The USGS elevation service didn't answer. Try again in a minute."); await sleep(1200*(k+1)); } finally { clearTimeout(t); } }
   const t = parseTiff(buf), z = new Float32Array(t.W*t.H); let valid = 0;
   for(let i=0;i<z.length;i++){ const v = t.data[i]; z[i] = (v < -1000 || v > 9000 || v === 0) ? NaN : v*FT; if(!isNaN(z[i])) valid++; }
   if(valid < z.length*0.5) throw new Error("No public elevation coverage here.");

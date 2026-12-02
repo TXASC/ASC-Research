@@ -32,9 +32,9 @@ function hillshade(g, canvas){
   for(let j=0;j<g.H;j++) for(let i=0;i<g.W;i++){
     const z = (x,y)=>{ const v = g.z[Math.min(g.H-1,Math.max(0,y))*g.W + Math.min(g.W-1,Math.max(0,x))]; return isNaN(v) ? g.z[j*g.W+i] : v; };
     const p = (z(i+1,j)-z(i-1,j))/(2*dx), q = (z(i,j-1)-z(i,j+1))/(2*dy);
-    const slope = Math.atan(1.6*Math.hypot(p,q)), aspect = Math.atan2(q, -p);
+    const slope = Math.atan(5*Math.hypot(p,q)), aspect = Math.atan2(q, -p);
     let v = Math.cos(alt)*Math.cos(slope) + Math.sin(alt)*Math.sin(slope)*Math.cos(az - aspect); v = Math.max(0, Math.min(1, v));
-    const k = (j*g.W+i)*4, c = 40 + v*200; im.data[k] = c; im.data[k+1] = c*1.01; im.data[k+2] = c*1.04; im.data[k+3] = 255;
+    const k = (j*g.W+i)*4, c = 25 + Math.pow(v, 1.6)*230; im.data[k] = c; im.data[k+1] = c*1.01; im.data[k+2] = c*1.04; im.data[k+3] = 255;
   }
   ctx.putImageData(im, 0, 0);
 }
@@ -64,7 +64,7 @@ wireLocator({form:$("#form"), input:$("#loc"), status:$("#status"), button:$("#g
     outline.rotation.x = -Math.PI/2; outline.scale.z = exag; scene.add(outline);
   }
   camera.position.set(0, half*1.3, half*2.1); controls.target.set(0, 0, 0); spin = true; $("#spin").setAttribute("aria-pressed","true");
-  const top = L[0];
+  L.forEach(x=>x.ql = x.ql ? String(x.ql).replace(/\s+/g,"") : x.ql); const top = L[0];
   $("#hud").textContent = top ? `Public lidar, flown ${top.year}` : "Public elevation model";
   // then and now
   hillshade(g, $("#then")); $("#now").src = imageryUrl(a, c, 1280, Math.round(1280*Hf/Wf)); $("#thenLbl").textContent = top ? `Lidar, ${top.year}` : "Lidar";
