@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Site Checks by Role | Adams Surveying Company</title>
+<meta name="description" content="Pick who you are (engineer, investor, lender or title, contractor) and get the public-record checks that matter to you for a Texas site.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / Site Screen presets</div>
+    <p class="eyebrow">Site Screen presets</p>
+    <h1 id="h1">Check a Texas site the way your role needs it.</h1>
+    <p class="lede" id="lede">Pick who you are, enter the site, and get the public-record checks that matter for your next decision.</p>
+    <div class="chips" id="chips" role="group" aria-label="I am a"></div>
+    <form class="locate" id="form">
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location">
+      <button class="btn btn-red" id="go" type="submit">Run the check</button>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="cols">
+      <div class="grid">
+        <div id="map"></div>
+        <div class="grid g2" id="cards"></div>
+      </div>
+      <aside class="grid">
+        <div class="card" id="site"></div>
+        <div class="card" id="close"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="checks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Platted Lot or Acreage Tract? | Adams Surveying Company</title>
+<meta name="description" content="Enter a Texas address. See how the property is recorded (platted lot or acreage tract), whether it sits inside city limits, and which plat questions usually come next.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+.goal{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:900px}
+.legal{font:500 15px/1.5 var(--mono);background:var(--warm2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.gather{display:grid;gap:8px}
+.gather .g{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line2)}
+.gather .g:first-child{border-top:0}
+.gather .g small{display:block;color:var(--char-muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:7px 11px;font:600 12px var(--bd);cursor:pointer;color:var(--char-muted)}
+.seg button[aria-pressed=true]{background:var(--char);color:#fff}
+.who{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin:14px 0 2px}
+</style>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / Platting</div>
+    <p class="eyebrow">Platted lot check</p>
+    <h1>Is your property a platted lot or an acreage tract?</h1>
+    <p class="lede">It's the first platting question, and it decides most of the rest. Enter an address and see how the property is recorded, who reviews plats there, and what usually comes next.</p>
+    <form class="locate" id="form">
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Property location">
+      <button class="btn btn-red" id="go" type="submit">Check this property</button>
+    </form>
+    <div class="goal" id="goal" role="group" aria-label="What do you want to do?"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="cols">
+      <div class="grid">
+        <div id="map"></div>
+        <div class="grid g2" id="cards"></div>
+        <div class="card" id="gather"></div>
+      </div>
+      <aside class="grid">
+        <div class="card" id="next"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="../../plat/planner.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

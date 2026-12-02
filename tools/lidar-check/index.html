@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Public Lidar Check | Adams Surveying Company</title>
+<meta name="description" content="See the public lidar for a Texas site in 3D: when it was flown, its quality level and ground detail, next to today's aerial.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+.view3d{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1d2a36,#0b1118);aspect-ratio:16/10;cursor:grab}
+.view3d:active{cursor:grabbing}
+.view3d canvas{display:block;width:100%!important;height:100%!important}
+.view3d .hud{position:absolute;left:14px;top:12px;color:#dfe8ef;font:500 12px var(--mono);background:rgba(10,15,20,.7);padding:6px 9px;border-radius:8px}
+.view3d .ctl{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;background:rgba(10,15,20,.75);color:#fff;padding:8px 10px;border-radius:10px;font-size:13px}
+.view3d .ctl button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 10px;font:600 12px var(--bd);cursor:pointer}
+.view3d .ctl button[aria-pressed=true]{background:#fff;color:#111}
+.compare{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:#222}
+.compare img,.compare canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.compare .then{clip-path:inset(0 50% 0 0)}
+.compare input{position:absolute;left:0;right:0;bottom:12px;width:60%;margin:0 auto}
+.compare .lbl{position:absolute;top:10px;font:600 12px var(--mono);color:#fff;background:rgba(0,0,0,.6);padding:5px 8px;border-radius:6px}
+.compare .lbl.l{left:10px}.compare .lbl.r{right:10px}
+.coll td:first-child{font-weight:600}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / Drone and lidar</div>
+    <p class="eyebrow">Public lidar check</p>
+    <h1>Is the public lidar good enough for your site?</h1>
+    <p class="lede">Free public lidar covers most of Texas, but it's a snapshot from the year it was flown. See it in 3D, see how old and how detailed it is, and compare it with today's aerial.</p>
+    <form class="locate" id="form">
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location">
+      <button class="btn btn-red" id="go" type="submit">Check the lidar</button>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="cols">
+      <div class="grid">
+        <div class="view3d" id="view"><div class="hud" id="hud"></div>
+          <div class="ctl"><span>Height</span><button type="button" data-x="1">1×</button><button type="button" data-x="2" aria-pressed="true">2×</button><button type="button" data-x="4">4×</button><button type="button" id="spin" aria-pressed="true">Turn</button></div>
+        </div>
+        <div class="card"><h3>Then and now</h3><p class="small muted">Left: the ground model from the public lidar, shaded so buildings, pads and channels stand out. Right: today's aerial. Drag the slider to compare.</p>
+          <div class="compare" id="compare"><img id="now" alt="Today's aerial"><canvas id="then" class="then"></canvas>
+            <span class="lbl l" id="thenLbl">Lidar</span><span class="lbl r">Aerial today</span><input type="range" id="slide" min="0" max="100" value="50" aria-label="Compare"></div>
+        </div>
+      </div>
+      <aside class="grid">
+        <div class="card" id="facts"></div>
+        <div class="card" id="close"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

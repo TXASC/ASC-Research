@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pad Cut and Fill Estimate | Adams Surveying Company</title>
+<meta name="description" content="Draw a building pad on a Texas site, set a finished elevation or let it balance, and get rough cut and fill volumes from public ground data.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="../css/tools.css">
+<style>
+#map{height:560px;border-radius:16px;overflow:hidden;border:1px solid var(--line2)}
+.mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.vol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.vol div{background:var(--warm2);border-radius:10px;padding:10px}
+.vol b{display:block;font:700 22px var(--hd);font-stretch:110%}
+.vol .cut b{color:#b3261e}.vol .fill b{color:#1f5fa8}
+.scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--char-muted)}
+.scale i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#b3261e,#f3e9e0,#1f5fa8)}
+</style>
+</head>
+<body>
+<main>
+<section class="phero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../">Free tools</a> / Construction</div>
+    <p class="eyebrow">Pad cut and fill estimate</p>
+    <h1>Rough earthwork for a building pad, in a minute.</h1>
+    <p class="lede">Find the site, draw the pad, and set a finished elevation or let it balance. Volumes come from the public ground model, so they're a starting number for a bid or a budget.</p>
+    <form class="locate" id="form">
+      <input id="loc" name="loc" autocomplete="off" placeholder="Address, coordinates, plus code or a map link" aria-label="Site location">
+      <button class="btn btn-red" id="go" type="submit">Find the site</button>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<div class="wrap">
+  <section class="sec" id="out" hidden>
+    <div class="cols">
+      <div>
+        <div class="mapbar"><button class="btn btn-red" id="draw" type="button">Draw the pad</button><button class="btn btn-line" id="finish" type="button" hidden>Finish pad</button><button class="btn btn-line" id="clear" type="button" hidden>Clear</button>
+          <span class="small muted" id="tip">Click "Draw the pad", then click each corner on the map.</span></div>
+        <div id="map"></div>
+      </div>
+      <aside class="grid">
+        <div class="card" id="calc">
+          <h3>Pad</h3>
+          <p class="small muted" id="padInfo">No pad drawn yet.</p>
+          <div class="row"><div class="field"><label for="elev">Finished pad elevation (ft)</label><input id="elev" type="number" step="0.1" inputmode="decimal"></div></div>
+          <div class="row"><div class="field"><label for="shrink">Shrink (optional, %)</label><input id="shrink" type="number" step="1" min="0" max="50" value="0"></div></div>
+          <button class="btn btn-line" id="balance" type="button" disabled>Balance cut and fill</button>
+          <div id="result" hidden>
+            <div class="vol"><div class="cut"><span class="small">Cut</span><b id="vCut">–</b>CY</div><div class="fill"><span class="small">Fill</span><b id="vFill">–</b>CY</div><div><span class="small">Net</span><b id="vNet">–</b>CY</div></div>
+            <div class="scale"><span>Cut</span><i></i><span>Fill</span></div>
+            <p class="small muted" id="ground" style="margin:8px 0 0"></p>
+          </div>
+          <div class="src" id="src">USGS 3DEP public ground model. Rough numbers for planning, not a survey or a quantity takeoff.</div>
+        </div>
+        <div class="card" id="close"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/common.js"></script>
+<script src="earthwork.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
