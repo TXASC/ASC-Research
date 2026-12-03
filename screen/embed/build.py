@@ -9,6 +9,11 @@ Outputs, next to this file:
 Usage: python3 screen/embed/build.py <commit-sha>
 The ref is the commit SHA jsDelivr serves the files from (tags cannot be pushed from the build session).
 The committed fragment.html is built with the placeholder ref "REF".
+
+The fragment does NOT carry the request form. The /site-screen page itself must hold a native Webflow Form
+(Designer element, not an embed) whose form name is "Site Screen request", with Webflow's success and error
+blocks left in place. Packet requests post through it. Without it, on txasc.com every request fails visibly
+(the visitor is told to email or call) and the console logs an error on page load; nothing is lost silently.
 """
 import re, sys, pathlib
 
