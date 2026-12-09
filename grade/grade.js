@@ -1,6 +1,7 @@
 /* ASC Site Grade Check (demo). Static page: every lookup goes from the visitor's browser to a public service.
    Rules kept: no prices from ASC, no turnaround times, no equipment brands, no client names, every number labeled
-   approximate, and every result names its elevation source (lidar only where it really is lidar). */
+   approximate, and every answer names its elevation source (lidar only where it really is lidar).
+   Layout: the map leads; the rail shows one step at a time (Find, Outline, Plan, Answer). */
 "use strict";
 (function(){
 const E = window.GradeEngine, X = window.GradeExport;
@@ -15,6 +16,8 @@ const CONFIG = {
   dem: "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
   lidarIndex: "https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/8",
   sda: "https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest",
+  structures: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0",
+  nhd: "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12",
   imagery: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
   maxAcres: 25, minSqft: 400, minWidthFt: 8
@@ -39,7 +42,7 @@ function sig(v, n){ if(!isFinite(v) || v === 0) return 0; const p = Math.pow(10,
 const fmt = (v, d) => Number(v).toLocaleString("en-US", {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 // yards: 3 significant figures on lidar, 2 on the coarse 10 m model (it can't support more)
 const yards = v => { v = Math.abs(v); if(v < 10) return fmt(v, 0); return fmt(sig(v, S.src === "lidar" && v >= 1000 ? 3 : 2), 0); };
-const isPhone = () => window.matchMedia("(max-width: 980px)").matches;
+const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
 
 /* fetch with a timeout per try, retries with backoff, and an outside signal that cancels everything */
 class Timeout extends Error { constructor(){ super("timeout"); this.name = "Timeout"; } }
@@ -63,15 +66,44 @@ async function fetchRetry(url, opt, times, outer, onTry){
 const getJSON = async (url, opt, ms, outer) => (await fetchRetry(url, opt, [ms || 15000, (ms || 15000) * 1.5], outer)).json();
 
 /* ===== State ===== */
-const S = {pt: null, parcel: null, outline: [], closed: false, drawing: false, res: null, grid: null, gridUS: null, frame: null, lidar: null,
-  src: "lidar", soil: null, soilFailed: false, edited: {}, overlay: null, findId: 0, runId: 0, ctl: null, running: false, parcelDownUntil: 0};
+const S = {step: "find", pt: null, parcel: null, outline: [], closed: false, drawing: false, res: null, grid: null, gridUS: null, frame: null, lidar: null,
+  src: "lidar", soil: null, soilFailed: false, feat: null, edited: {}, overlay: null, findId: 0, finding: false, runId: 0, ctl: null, running: false, parcelDownUntil: 0};
+
+/* ===== Steps: one at a time in the rail ===== */
+const ORDER = ["find", "outline", "plan", "answer"];
+function reachable(st){
+  if(st === "find") return true;
+  if(st === "outline") return !!S.pt || S.outline.length > 0;
+  if(st === "plan") return S.closed && !outlineProblem();
+  return !!S.res;
+}
+function go(st, focus){
+  if(!reachable(st)) return;
+  S.step = st;
+  document.querySelectorAll(".rail .step").forEach(el => el.hidden = el.dataset.step !== st);
+  document.querySelectorAll("#progress button").forEach(b => {
+    const k = ORDER.indexOf(b.dataset.go), cur = ORDER.indexOf(st);
+    b.disabled = !reachable(b.dataset.go); b.classList.toggle("cur", b.dataset.go === st); b.classList.toggle("done", k < cur);
+    if(b.dataset.go === st) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  $("#rail").classList.toggle("wide", st === "answer");
+  $("#rail").scrollTop = 0;
+  if(focus !== false){ const h = document.querySelector(`.rail .step[data-step="${st}"] h2, .rail .step[data-step="${st}"] .answer-line`); if(h){ h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); } }
+  if(isPhone() && st !== "find") $("#rail").scrollIntoView({behavior: "smooth", block: "start"});
+  setTimeout(() => map.invalidateSize(), 60);
+}
+function refreshProgress(){ document.querySelectorAll("#progress button").forEach(b => b.disabled = !reachable(b.dataset.go)); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if(b && !b.disabled){ e.preventDefault(); go(b.dataset.go); } });
 
 /* ===== Map ===== */
-const map = L.map("map", {zoomControl: true, attributionControl: true, keyboard: true}).setView([31.2, -99.3], 6);
+const map = L.map("map", {zoomControl: false, attributionControl: true, keyboard: true}).setView([31.2, -99.3], 6);
+L.control.zoom({position: "bottomright"}).addTo(map);
 L.tileLayer(CONFIG.imagery, {maxZoom: 21, maxNativeZoom: 19, attribution: "Imagery: Esri, Maxar, Earthstar Geographics"}).addTo(map);
 L.tileLayer(CONFIG.labels, {maxZoom: 21, maxNativeZoom: 19, opacity: 0.8}).addTo(map);
 const layers = {parcel: L.layerGroup().addTo(map), draw: L.layerGroup().addTo(map), section: L.layerGroup().addTo(map), pin: L.layerGroup().addTo(map)};
 map.getContainer().setAttribute("aria-label", "Map. While drawing: arrow keys move, plus and minus zoom, Enter adds a corner at the crosshair, Backspace undoes, Escape finishes.");
+// clicks on the map overlays must not reach the map (no stray corners)
+["#findForm", "#maptools", "#legend", "#busy"].forEach(s => { L.DomEvent.disableClickPropagation($(s)); L.DomEvent.disableScrollPropagation($(s)); });
 
 let busyTimer = null;
 function busy(on, msg){
@@ -84,16 +116,24 @@ function busy(on, msg){
 }
 function busyText(msg){ if(!$("#busy").hidden) busy(true, msg); }
 
-/* ===== Texas ===== */
+/* ===== Texas, and its State Plane zones (zones follow county lines) ===== */
+const inRings = (lat, lng, rings) => rings.some(r => E.inPoly(lng, lat, r));
 const inTexas = (lat, lng) => window.TEXAS_RING ? E.inPoly(lng, lat, window.TEXAS_RING) : (lat >= 25.8 && lat <= 36.6 && lng >= -106.7 && lng <= -93.5);
-// another state named at the end ("Austin, MN", "Dallas, Georgia"); two-letter codes only after a comma, so "Elm Ct" still passes
-const OTHER_STATES = /((^|[,\s])(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|mexico)|,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|UT|VT|VA|WA|WV|WI|WY))\.?(\s+\d{5}(-\d{4})?)?\s*$/i;
+function zoneFor(lat, lng){
+  for(const z of window.TX_ZONES || []) if(inRings(lat, lng, z.rings)) return z.epsg;
+  return lat >= 34.4 ? 2275 : lat >= 32.0 ? 2276 : lat >= 30.1 ? 2277 : lat >= 28.2 ? 2278 : 2279; // off the generalized edge: nearest band
+}
+// another state named at the end ("Austin, MN", "Dallas, Georgia"). Two-letter codes only after a comma, so "Elm Ct" passes; "Gulf of Mexico" goes to the geocoder.
+const OTHER_STATES = /((^|[,\s])(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)|,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|UT|VT|VA|WA|WV|WI|WY))\.?(\s+\d{5}(-\d{4})?)?\s*$/i;
 const OUTSIDE = "Site Grade Check covers Texas. That point is outside the state.";
 
 /* ===== Step 1: find ===== */
 function parseCoords(s){
-  const m = s.match(/^\s*(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/); if(!m) return null;
-  let a = +m[1], b = +m[2]; if(Math.abs(a) > 90) [a, b] = [b, a]; if(b > 0 && a < 40) b = -b;
+  const t = s.replace(/[°º]/g, " ").trim();
+  const m = t.match(/^(-?\d{1,3}(?:\.\d+)?)\s*([NS])?\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*([EW])?$/i); if(!m) return null;
+  let a = +m[1], b = +m[3];
+  if(m[2] && /s/i.test(m[2])) a = -Math.abs(a); if(m[4] && /w/i.test(m[4])) b = -Math.abs(b);
+  if(Math.abs(a) > 90) [a, b] = [b, a]; if(b > 0 && a < 40 && !m[4]) b = -b;
   if(Math.abs(a) > 90 || Math.abs(b) > 180) return null;
   return {lat: a, lng: b, label: `${a.toFixed(5)}, ${b.toFixed(5)}`};
 }
@@ -102,7 +142,9 @@ async function geocode(text){
   const oneWord = !/[\s,\d]/.test(text.trim());
   const c = (j.candidates || []).filter(x => x.score >= (oneWord ? 95 : 80) && (!x.attributes || !x.attributes.Region || x.attributes.Region === "Texas"))[0];
   if(!c) return null;
-  return {lat: c.location.y, lng: c.location.x, label: (c.attributes || {}).Match_addr || c.address};
+  let label = (c.attributes || {}).Match_addr || c.address;
+  if(!label || /^Y:/.test(label)) label = `${c.location.y.toFixed(5)}, ${c.location.x.toFixed(5)}`; // the geocoder's raw "Y:.. X:.." label
+  return {lat: c.location.y, lng: c.location.x, label};
 }
 async function parcelAt(p){
   const d = 0.003, ext = [p.lng - d, p.lat - d, p.lng + d, p.lat + d].join(",");
@@ -113,45 +155,48 @@ async function parcelAt(p){
   const a = {}; for(const [k, v] of Object.entries(r.attributes || {})) a[k.toUpperCase()] = (v === "Null" || v === "") ? null : v;
   return {county: a.COUNTY, situs: a.SITUS_ADDR, acres: +a.LEGAL_AREA || null, propId: a.PROP_ID, rings: (r.geometry && r.geometry.rings) || []};
 }
+function findSay(t){ $("#findMsg").textContent = t; $("#findMsg").classList.add("bad"); go("find", false); }
 $("#findForm").addEventListener("submit", async e => {
-  e.preventDefault(); const q = $("#q").value.trim(); if(!q) return;
-  const id = ++S.findId; $("#findMsg").textContent = "Looking it up";
+  e.preventDefault(); const q = $("#q").value.trim(); if(!q || S.finding) return; // one lookup at a time
+  const id = ++S.findId; S.finding = true; $("#findBtn").disabled = true; $("#findMsg").classList.remove("bad"); $("#findMsg").textContent = "Looking it up";
   try {
     let p = parseCoords(q);
     if(!p){
-      if(OTHER_STATES.test(q)){ $("#findMsg").textContent = "Site Grade Check covers Texas. That address names another state."; return; }
+      if(OTHER_STATES.test(q)) return findSay("Site Grade Check covers Texas. That address names another state.");
+      if(q.length < 4) return findSay("Type a fuller address, with the street and city.");
       p = await geocode(q);
     }
     if(id !== S.findId) return;
-    if(!p){ $("#findMsg").textContent = "That place didn't come up. Try a fuller address with the city, or paste coordinates."; return; }
-    if(!inTexas(p.lat, p.lng)){ $("#findMsg").textContent = OUTSIDE; return; }
+    if(!p) return findSay("That place didn't come up. Try a fuller address with the city, or paste coordinates.");
+    if(!inTexas(p.lat, p.lng)) return findSay(OUTSIDE);
+    $("#findMsg").classList.remove("bad"); $("#findMsg").textContent = p.label;
     await goTo(p);
-  } catch(err){ if(id === S.findId) $("#findMsg").textContent = "The address service didn't answer. Try again, or paste coordinates."; }
+  } catch(err){ if(id === S.findId) findSay("The address service didn't answer. Try again, or paste coordinates."); }
+  finally { S.finding = false; $("#findBtn").disabled = false; }
 });
-function zoneFor(lat){ return lat >= 34.4 ? 2275 : lat >= 32.0 ? 2276 : lat >= 30.1 ? 2277 : lat >= 28.2 ? 2278 : 2279; }
 async function goTo(p){
   const id = ++S.findId; cancelRun();
   S.pt = p; setDrawing(false); clearOutline(); layers.pin.clearLayers(); layers.parcel.clearLayers(); S.parcel = null;
-  $("#parcelBox").hidden = true; $("#parcelBtn").disabled = true; $("#parcelWhy").textContent = "";
-  L.circleMarker([p.lat, p.lng], {radius: 5, color: "#fff", weight: 2, fillColor: "#d0312d", fillOpacity: 1}).addTo(layers.pin);
-  map.setView([p.lat, p.lng], 18); $("#findMsg").textContent = p.label; $("#zone").value = zoneFor(p.lat);
-  $("#drawMsg").textContent = "Draw an outline on the map, place a box, or use the parcel. Up to 25 acres.";
-  if(isPhone()) $("#map").scrollIntoView({behavior: "smooth", block: "start"});
+  $("#parcelBox").hidden = true; $("#parcelBtn").hidden = true; $("#parcelWhy").textContent = "";
+  L.circleMarker([p.lat, p.lng], {radius: 6, color: "#fff", weight: 2, fillColor: "#d0312d", fillOpacity: 1}).addTo(layers.pin);
+  map.setView([p.lat, p.lng], 18); $("#zone").value = zoneFor(p.lat, p.lng);
+  $("#placeLine").textContent = p.label;
+  go("outline");
   if(Date.now() < S.parcelDownUntil){ parcelDown(); return; }
   $("#parcelWhy").textContent = "Looking up the parcel";
   try {
     const pc = await parcelAt(p); if(id !== S.findId) return; // a newer Find won
     $("#parcelWhy").textContent = "";
-    if(!pc || !pc.rings.length){ $("#parcelWhy").textContent = "No mapped parcel at that point. Draw the outline by hand."; return; }
+    if(!pc || !pc.rings.length){ $("#parcelWhy").textContent = "No mapped parcel at that point."; return; }
     S.parcel = pc; const ring = largestRing(pc.rings);
     L.polygon(ring.map(([x, y]) => [y, x]), {color: "#ffd166", weight: 2, fill: false, dashArray: "6 4"}).addTo(layers.parcel);
     const acres = ringAcres(ring);
     $("#parcelBox").innerHTML = `<b>Appraisal parcel</b> ${pc.county ? esc(titleCase(pc.county)) + " County" : ""}${pc.propId ? " &middot; ID " + esc(pc.propId) : ""}<br>About ${fmt(acres, acres < 10 ? 2 : 1)} acres mapped. <span class="src">Source: TxGIO StratMap land parcels</span>`;
-    $("#parcelBox").hidden = false; $("#parcelBtn").disabled = acres > CONFIG.maxAcres;
+    $("#parcelBox").hidden = false; $("#parcelBtn").hidden = acres > CONFIG.maxAcres;
     if(acres > CONFIG.maxAcres) $("#parcelWhy").textContent = `The parcel is over ${CONFIG.maxAcres} acres. Draw the part you want to grade.`;
   } catch(_){ if(id === S.findId){ S.parcelDownUntil = Date.now() + 5 * 60000; parcelDown(); } }
 }
-function parcelDown(){ $("#parcelWhy").textContent = "The state parcel map isn't answering right now, so there's no parcel outline or property-line check. Draw the outline by hand."; }
+function parcelDown(){ $("#parcelWhy").textContent = "The state parcel map isn't answering right now, so there's no parcel outline or property-line check."; }
 const titleCase = s => String(s).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 function largestRing(rings){ return rings.slice().sort((a, b) => ringAcres(b) - ringAcres(a))[0]; }
 
@@ -168,12 +213,12 @@ const ringCenter = ringLL => ringLL.reduce((s, p) => [s[0] + p[0] / ringLL.lengt
 function ringFt(ringLL){ const c = ringCenter(ringLL), P = plane(c[1], c[0]); return ringLL.map(P.f); }
 function ringAcres(ringLL){ return E.polyArea(ringFt(ringLL)) / SQFT_AC; }
 
-/* ===== Step 2: draw ===== */
+/* ===== Step 2: outline ===== */
 function setDrawing(on){
-  S.drawing = on; $("#drawBtn").textContent = on ? "Finish the outline" : (S.outline.length ? "Redraw" : "Draw an outline");
-  $("#drawBtn").classList.toggle("on", on); map.getContainer().style.cursor = on ? "crosshair" : "";
-  $("#cross").hidden = !on;
+  S.drawing = on; map.getContainer().style.cursor = on ? "crosshair" : "";
+  $("#cross").hidden = !on; $("#drawBtn").textContent = on ? "Drawing: click the corners" : (S.outline.length ? "Redraw" : "Draw on the map");
   if(on) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  updDraw();
 }
 function clearOutline(){ cancelRun(); S.outline = []; S.closed = false; layers.draw.clearLayers(); clearResult(); $("#runMsg").textContent = ""; updDraw(); }
 // what's wrong with the outline, or null when it can be graded ("open" while it isn't closed yet)
@@ -190,20 +235,25 @@ function outlineProblem(){
 function updDraw(){
   layers.draw.clearLayers(); const ll = S.outline.map(([lng, lat]) => [lat, lng]);
   if(ll.length) (S.closed ? L.polygon(ll, {color: "#5ed1ff", weight: 2, fillOpacity: 0.06}) : L.polyline(ll, {color: "#5ed1ff", weight: 2, dashArray: "4 4"})).addTo(layers.draw);
-  if(!S.closed) S.outline.forEach(([lng, lat], i) => L.circleMarker([lat, lng], {radius: i ? 4 : 7, color: "#5ed1ff", weight: 2, fillColor: i ? "#0a0f14" : "#5ed1ff", fillOpacity: 1})
+  if(!S.closed) S.outline.forEach(([lng, lat], i) => L.circleMarker([lat, lng], {radius: i ? 5 : 8, color: "#5ed1ff", weight: 2, fillColor: i ? "#0a0f14" : "#5ed1ff", fillOpacity: 1})
     .on("click", ev => { if(i === 0 && S.drawing && S.outline.length >= 3){ L.DomEvent.stop(ev); closeOutline(); } }).addTo(layers.draw));
-  $("#undoBtn").disabled = !S.outline.length || S.closed; $("#clearBtn").disabled = !S.outline.length;
-  const bad = outlineProblem();
+  const bad = outlineProblem(), n = S.outline.length, ac = n >= 3 ? ringAcres(S.outline) : 0;
+  // on-map count: corners and acres
+  $("#maptools").hidden = !(S.drawing || n);
+  $("#mapBadge").textContent = S.closed ? `${fmt(ac * SQFT_AC, 0)} sq ft · ${fmt(ac, 2)} ac` : `${n} corner${n === 1 ? "" : "s"}${ac ? ` · ${fmt(ac, 2)} ac` : ""}`;
+  $("#undoBtn").hidden = S.closed || !n; $("#doneBtn").hidden = !S.drawing; $("#clearBtn").hidden = !n;
   $("#drawMsg").classList.toggle("bad", S.closed && !!bad);
-  if(S.closed){ const ac = ringAcres(S.outline); $("#drawMsg").textContent = bad || `Outline closed: about ${fmt(ac * SQFT_AC, 0)} sq ft (${fmt(ac, 2)} acres).`; }
-  else if(S.outline.length){ const ac = S.outline.length >= 3 ? ringAcres(S.outline) : 0;
-    $("#drawMsg").textContent = `${S.outline.length} corner${S.outline.length > 1 ? "s" : ""}${ac ? `, about ${fmt(ac, 2)} acres so far` : ""}. Click the first corner, double-click, or press Escape to close.`; }
-  $("#runBtn").disabled = !!bad || S.running;
+  if(S.closed) $("#drawMsg").textContent = bad || `Outline closed: about ${fmt(ac * SQFT_AC, 0)} sq ft (${fmt(ac, 2)} acres).`;
+  else if(n) $("#drawMsg").textContent = `${n} corner${n > 1 ? "s" : ""}. Click the first corner, double-click, or press Finish to close it.`;
+  const ok = !bad;
+  $("#toPlan").disabled = !ok; $("#toPlan").classList.toggle("red", ok); $("#drawBtn").classList.toggle("red", !ok && !S.drawing); $("#drawBtn").classList.toggle("ghost", ok || S.drawing);
+  $("#runBtn").disabled = !ok || S.running;
+  refreshProgress();
 }
 function closeOutline(){
-  if(S.outline.length < 3){ setDrawing(false); updDraw(); return; }
-  S.closed = true; setDrawing(false); updDraw();
-  if(isPhone() && !outlineProblem()) $("#s3").scrollIntoView({behavior: "smooth", block: "start"});
+  if(S.outline.length < 3){ setDrawing(false); return; }
+  S.closed = true; setDrawing(false);
+  if(!outlineProblem()) go("plan");
 }
 function addCorner(lng, lat){
   const n = S.outline.length;
@@ -226,9 +276,11 @@ $("#drawBtn").addEventListener("click", () => {
   if(S.drawing){ closeOutline(); return; }
   clearOutline(); setDrawing(true);
   $("#drawMsg").textContent = "Click the corners on the map. With a keyboard: Tab to the map, move with the arrow keys, and press Enter to add a corner at the crosshair.";
+  if(isPhone()) $("#mapwrap").scrollIntoView({behavior: "smooth", block: "start"});
 });
 $("#undoBtn").addEventListener("click", () => { S.outline.pop(); updDraw(); });
-$("#clearBtn").addEventListener("click", () => { setDrawing(false); clearOutline(); $("#drawMsg").textContent = "Cleared. Draw an outline, place a box, or use the parcel."; });
+$("#doneBtn").addEventListener("click", closeOutline);
+$("#clearBtn").addEventListener("click", () => { setDrawing(false); clearOutline(); if(S.pt) go("outline", false); $("#drawMsg").textContent = "Cleared. Draw on the map, place a box, or use the parcel."; });
 $("#parcelBtn").addEventListener("click", () => {
   if(!S.parcel) return; setDrawing(false); clearOutline(); const r = largestRing(S.parcel.rings).slice();
   if(r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
@@ -243,9 +295,12 @@ $("#boxBtn").addEventListener("click", () => {
   setDrawing(false); clearOutline();
   setOutline([[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(P.i));
 });
-function setOutline(ring){ S.outline = ring; S.closed = true; updDraw(); map.fitBounds(L.polygon(ring.map(([x, y]) => [y, x])).getBounds(), {padding: [40, 40]}); }
+function setOutline(ring){
+  S.outline = ring; S.closed = true; updDraw(); map.fitBounds(L.polygon(ring.map(([x, y]) => [y, x])).getBounds(), {padding: [40, 40]});
+  if(!outlineProblem()) go("plan"); else go("outline");
+}
 
-/* ===== Step 3: inputs ===== */
+/* ===== Step 3: plan ===== */
 $("#kind").addEventListener("change", () => {
   const k = $("#kind").value, pond = k === "pond";
   if(pond){ if(!S.edited.cutH) $("#cutH").value = 4; if(!S.edited.fillH) $("#fillH").value = 4; }
@@ -255,10 +310,19 @@ $("#kind").addEventListener("change", () => {
   $("#cutLabT").textContent = pond ? "Side slope (H:1)" : "Cut slope (H:1)";
   clearResult();
 });
-function setMode(m){ document.querySelectorAll('input[name="mode"]').forEach(r => r.checked = r.value === m); $("#elevRow").hidden = m !== "elev"; }
+function setMode(m){
+  document.querySelectorAll('input[name="mode"]').forEach(r => r.checked = r.value === m); $("#elevRow").hidden = m !== "elev";
+  $("#modeHint").textContent = m === "elev" ? "Cut and fill are worked out to the elevation you set; the difference comes in or goes out by truck."
+    : "The grade is set where the cut, after shrink, makes the fill, so no dirt comes in or goes out.";
+}
 document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", () => setMode(r.value)));
 $("#slopeKind").addEventListener("change", () => { const on = $("#slopeKind").value === "slope"; $("#slopeRow1").hidden = !on; $("#slopeRow2").hidden = !on; });
+$("#moreBtn").addEventListener("click", () => setMore($("#moreBox").hidden));
+function setMore(open){ $("#moreBox").hidden = !open; $("#moreBtn").setAttribute("aria-expanded", String(open)); $("#moreBtn").classList.toggle("on", open); }
 ["shrink", "swell", "cutH", "fillH", "section"].forEach(id => $("#" + id).addEventListener("input", () => S.edited[id] = true));
+// any change to the plan makes the old answer stale
+$("#stPlan").addEventListener("input", () => { if(S.res){ clearResult(); refreshProgress(); } });
+$("#stPlan").addEventListener("change", () => { if(S.res){ clearResult(); refreshProgress(); } });
 const raw = id => { const s = $("#" + id).value.trim(); return s === "" ? null : parseFloat(s); };
 // read and check every input: {p} when good, {err} with a plain line when not
 function params(){
@@ -272,9 +336,9 @@ function params(){
     || (sloped ? need(v.slopePct, 0, 20, "Slope (%)") : null)
     || (pond && v.target == null ? need(v.depth, 1, 40, "Pond depth (ft)") : null)
     || (pond && !(v.cutH > 0) ? "A pond needs a side slope from 0.5:1 to 20:1." : null)
-    || (!pond && mode === "elev" && v.target == null ? "Enter a finished grade elevation, or choose Balance the dirt." : null)
+    || (!pond && mode === "elev" && v.target == null ? "Enter the finished elevation, or choose Use the dirt on site." : null)
     || (v.target != null && !isFinite(v.target) ? "That elevation isn't a number." : null);
-  if(err) return {err};
+  if(err) return {err, more: !/elevation|depth|Pond/.test(err)};
   return {p: {mode, pond, depth: v.depth, target: v.target, slopePct: v.slopePct || 0, slopeAz: parseFloat($("#slopeAz").value) || 180,
     section: v.section / 12, topsoil: v.topsoil / 12, cutH: v.cutH, fillH: v.fillH, shrink: v.shrink / 100, swell: v.swell / 100}};
 }
@@ -315,8 +379,8 @@ async function fetchGround(outline, cellM, signal){
   const r = await fetchRetry(url, null, [30000, 45000, 45000], signal, k => { if(k) busyText(`Asking USGS again (try ${k + 1} of 3)`); });
   const tif = parseTiff(await r.arrayBuffer()), N = tif.W * tif.H, z = new Float32Array(N), zUS = new Float32Array(N);
   let valid = 0;
-  // -9999 is the no-data value asked for. An exact 0.0 only comes back as fill outside coverage (or flattened sea), so it's dropped too.
-  for(let i = 0; i < N; i++){ const v = tif.data[i]; const bad = v < -1000 || v > 9000 || v === 0; z[i] = bad ? NaN : v * M_FT; zUS[i] = bad ? NaN : v * M_USFT; if(!bad) valid++; }
+  // -9999 is the no-data value asked for. Ground at exactly 0.0 (sea level) is kept.
+  for(let i = 0; i < N; i++){ const v = tif.data[i]; const bad = !(v > -1000 && v < 9000); z[i] = bad ? NaN : v * M_FT; zUS[i] = bad ? NaN : v * M_USFT; if(!bad) valid++; }
   if(valid < N * 0.5) throw new Error("no elevation coverage here");
   const geo = {nx: tif.W, ny: tif.H, x0: (west - c[0]) * P.fLng, ytop: (north - c[1]) * P.fLat, dx: (east - west) * P.fLng / tif.W, dy: (north - south) * P.fLat / tif.H};
   return {P, bounds: [[south, west], [north, east]], resM: (east - west) * P.mLng / tif.W, grid: Object.assign({z}, geo), gridUS: Object.assign({z: zUS}, geo)};
@@ -345,6 +409,16 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
   const tot = rows.reduce((s, r) => s + r.area, 0) || 1, top = rows[0], withData = rows.find(r => r.lep != null || r.pi != null);
   return {name: top.name, share: top.area / tot, cls: E.soilClass(top.name), lep: withData ? withData.lep : null, pi: withData ? withData.pi : null, dataFrom: withData ? withData.name : null};
 }
+// buildings (FEMA/ORNL USA Structures) and mapped water (USGS NHD waterbodies) inside the outline: bare-earth lidar hides both
+async function fetchFeatures(outline, signal){
+  const geom = JSON.stringify({rings: [outline.concat([outline[0]])], spatialReference: {wkid: 4326}});
+  const count = async url => { const r = await fetchTry(url + "/query", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: qs({geometry: geom, geometryType: "esriGeometryPolygon", inSR: 4326, spatialRel: "esriSpatialRelIntersects", where: "1=1", returnCountOnly: true, f: "json"})}, 12000, signal);
+    const j = await r.json(); if(j.error || j.count == null) throw new Error("feature service error"); return j.count; };
+  const [b, w] = await Promise.allSettled([count(CONFIG.structures), count(CONFIG.nhd)]);
+  if(b.status === "rejected" && b.reason.name === "Cancelled") throw b.reason;
+  return {buildings: b.status === "fulfilled" ? b.value : null, water: w.status === "fulfilled" ? w.value : null};
+}
 
 /* the elevation source, in words: lidar only where the USGS index says lidar */
 const SRC = {
@@ -353,13 +427,14 @@ const SRC = {
   unknown: {legend: "Existing ground (USGS 3DEP)", surface: "Existing ground (USGS 3DEP, source grid not confirmed)", code: "DEM", what: "USGS 3DEP elevation data, source grid not confirmed"}
 };
 
-/* ===== Step 4: run ===== */
+/* ===== Run ===== */
 $("#runBtn").addEventListener("click", run);
-$("#cancelBtn").addEventListener("click", () => { cancelRun(); $("#runMsg").textContent = "Stopped. Press Check the grade to try again."; updDraw(); });
+$("#cancelBtn").addEventListener("click", () => { cancelRun(); $("#runMsg").textContent = "Stopped. Press Get the dirt numbers to try again."; updDraw(); });
 function cancelRun(){ S.runId++; if(S.ctl){ S.ctl.abort(); S.ctl = null; } if(S.running){ S.running = false; busy(false); } }
+function planError(msg, more){ clearResult(); $("#runMsg").innerHTML = `<span class="bad">${esc(msg)}</span>`; if(more) setMore(true); go("plan", false); refreshProgress(); }
 async function run(){
   if(S.running || outlineProblem()) return;
-  const chk = params(); if(chk.err){ $("#runMsg").innerHTML = `<span class="bad">${esc(chk.err)}</span>`; if(!/elevation|depth|Pond/.test(chk.err)) $("#more").open = true; return; }
+  const chk = params(); if(chk.err) return planError(chk.err, chk.more);
   const id = ++S.runId, ctl = new AbortController(); S.ctl = ctl; S.running = true; $("#runBtn").disabled = true;
   $("#runMsg").textContent = "";
   try {
@@ -371,35 +446,37 @@ async function run(){
       const src = lidar && lidar.failed ? "unknown" : (!lidar || (lidar.gsd && lidar.gsd > 1.5)) ? "coarse" : "lidar";
       busy(true, src === "lidar" ? "Reading the public lidar" : "Reading the USGS elevation model");
       let soilFailed = false;
-      const [ground, soil] = await Promise.all([fetchGround(S.outline, src === "coarse" ? 3 : 1, ctl.signal),
-        fetchSoil(S.outline, ctl.signal).catch(e => { if(e.name === "Cancelled") throw e; soilFailed = true; return null; })]);
+      const featP = fetchFeatures(S.outline, ctl.signal).catch(e => { if(e.name === "Cancelled") throw e; return {buildings: null, water: null}; });
+      const [ground, soil, feat] = await Promise.all([fetchGround(S.outline, src === "coarse" ? 3 : 1, ctl.signal),
+        fetchSoil(S.outline, ctl.signal).catch(e => { if(e.name === "Cancelled") throw e; soilFailed = true; return null; }), featP]);
       if(id !== S.runId) return;
-      Object.assign(S, {frame: ground, grid: ground.grid, gridUS: ground.gridUS, lidar, src, soil, soilFailed, frameKey: key, center: c});
+      Object.assign(S, {frame: ground, grid: ground.grid, gridUS: ground.gridUS, lidar, src, soil, soilFailed, feat, frameKey: key, center: c});
       setSoilFactors();
     }
-    const again = params(); if(again.err) throw new Error("input:" + again.err);
+    const again = params(); if(again.err) throw Object.assign(new Error("input:" + again.err), {more: again.more});
     const P = S.frame.P, pad = S.outline.map(P.f), p = again.p;
     // the finished grade has to sit somewhere near the ground
     if(!p.pond && p.mode === "elev"){ const g = E.groundStats(E.prepare(S.grid, pad));
-      if(g && (p.target < g.min - 100 || p.target > g.max + 100)) throw new Error(`input:The ground here runs ${fmt(g.min, 1)} to ${fmt(g.max, 1)} ft. Enter a finished grade within 100 ft of that.`); }
+      if(g && (p.target < g.min - 100 || p.target > g.max + 100)) throw new Error(`input:The ground here runs ${fmt(g.min, 1)} to ${fmt(g.max, 1)} ft. Enter a finished elevation within 100 ft of that.`); }
     if(p.pond && p.target != null){ const rim = E.rimLow(S.grid, pad);
       if(rim != null && (p.target > rim - 1 || p.target < rim - 60)) throw new Error(`input:The low point on the rim is about ${fmt(rim, 1)} ft. Set a bottom 1 to 60 ft below it, or leave it blank and use the depth.`); }
     busy(true, "Working out the yards"); await sleep(30); if(id !== S.runId) return;
     const res = E.run(S.grid, pad, p);
-    if(!res.ok){ $("#runMsg").innerHTML = `<span class="bad">${/ground/.test(res.reason) ? "There's no public elevation data inside that outline." : "Enter a finished grade elevation."}</span>`; return; }
+    if(!res.ok) throw new Error("input:" + (/ground/.test(res.reason) ? "There's no public elevation data inside that outline." : "Enter the finished elevation."));
     S.res = res; S.pad = pad;
     $("#groundHere").textContent = fmt(E.sample(S.grid, res.center[0], res.center[1]), 1) + " ft";
-    drawHeat(res); drawResult(res); drawSection(res); drawHaul(); $("#s4").hidden = false; $("#detail").hidden = false;
-    $("#s4").scrollIntoView({behavior: "smooth", block: "nearest"});
+    drawHeat(res); drawResult(res); drawSection(res); drawHaul(); $("#detail").hidden = false;
+    go("answer");
   } catch(e){
     if(id !== S.runId || e.name === "Cancelled") return;
     const input = /^input:/.test(e.message), cover = /coverage/.test(e.message);
-    const msg = input ? esc(e.message.slice(6))
-      : cover ? "Public elevation data doesn't cover enough of this area to work out yards."
+    if(input) return planError(e.message.slice(6), e.more);
+    clearResult();
+    const msg = cover ? "Public elevation data doesn't cover enough of this area to work out yards."
       : e.name === "Timeout" ? "The USGS elevation service didn't answer in time. It's often slow the first time an area is read, and a second try usually works."
       : e.status ? `The USGS elevation service returned an error (${e.status}). Try again in a minute.`
       : "The USGS elevation service couldn't be reached. Check your connection and try again.";
-    $("#runMsg").innerHTML = `<span class="bad">${msg}</span>${input || cover ? "" : ' <button class="btn small" type="button" id="retryBtn">Try again</button>'}`;
+    $("#runMsg").innerHTML = `<span class="bad">${msg}</span>${cover ? "" : ' <button class="btn small" type="button" id="retryBtn">Try again</button>'}`;
     const rb = $("#retryBtn"); if(rb) rb.addEventListener("click", run);
   } finally {
     if(id === S.runId){ S.running = false; S.ctl = null; busy(false); updDraw(); }
@@ -413,7 +490,8 @@ function setSoilFactors(){
 }
 function clearResult(){
   if(S.overlay){ map.removeLayer(S.overlay); S.overlay = null; } layers.section.clearLayers();
-  $("#s4").hidden = true; $("#detail").hidden = true; $("#legend").hidden = true; S.res = null;
+  $("#detail").hidden = true; $("#legend").hidden = true; $("#result").innerHTML = ""; S.res = null;
+  if(S.step === "answer") go(S.closed && !outlineProblem() ? "plan" : "outline", false);
 }
 
 /* heat map: blue cut, red fill */
@@ -431,7 +509,7 @@ function drawHeat(res){
   ctx.putImageData(img, 0, 0);
   if(S.overlay) map.removeLayer(S.overlay);
   S.overlay = L.imageOverlay(cv.toDataURL(), S.frame.bounds, {opacity: 0.85, interactive: false}).addTo(map);
-  $("#legend").innerHTML = `<div class="lg-h">Depth (ft)</div><div class="lg-bar"></div><div class="lg-s"><span>${fmt(top, 0)} cut</span><span>0</span><span>${fmt(top, 0)} fill</span></div>`;
+  $("#legend").innerHTML = `<div class="lg-h">Depth (ft)</div><div class="lg-bar"></div><div class="lg-s"><span>${fmt(top, 0)} dig</span><span>0</span><span>${fmt(top, 0)} fill</span></div>`;
   $("#legend").hidden = false;
   map.fitBounds(L.polygon(S.outline.map(([x, y]) => [y, x])).getBounds(), {padding: [60, 60]});
 }
@@ -450,23 +528,44 @@ function propertyCheck(res){
   const cell = g.dx * g.dy; if(!out && !padOut) return {ok: true};
   return {ok: false, sqft: out * cell, padSqft: padOut * cell, side: out ? compass(sx / out, sy / out) : null};
 }
-
+// steep ground and dead-flat ground (lidar reads water flat) inside the outline, as shares of the cells
+function terrainFlags(res){
+  // slope over about 20 ft either side, so lot terraces and lidar noise don't count as steep ground
+  const g = S.grid, ins = res.prep.inside, h = Math.max(1, Math.round(10 / g.dx)); let n = 0, steep = 0, flat = 0;
+  for(let j = h; j < g.ny - h; j++) for(let i = h; i < g.nx - h; i++){
+    const k = j * g.nx + i; if(!ins[k]) continue;
+    const zl = g.z[k - h], zr = g.z[k + h], zu = g.z[k - h * g.nx], zd = g.z[k + h * g.nx]; if(!(zl === zl && zr === zr && zu === zu && zd === zd)) continue;
+    const s = Math.hypot((zr - zl) / (2 * h * g.dx), (zu - zd) / (2 * h * g.dy)); n++;
+    if(s > 0.15) steep++; if(Math.max(zl, zr, zu, zd) - Math.min(zl, zr, zu, zd) < 0.02) flat++;
+  }
+  return n ? {steep: steep / n, flat: flat / n} : {steep: 0, flat: 0};
+}
 function source(){
   const L0 = S.lidar;
   if(S.src === "unknown") return "Rough estimate from public USGS 3DEP elevation data. The USGS lidar index didn't answer, so the source grid isn't confirmed. A topographic survey gives a true surface.";
   if(S.src === "coarse") return "Rough estimate from the USGS 10 m elevation model, not lidar. The USGS index shows no public lidar at this site, so small grade changes don't show. A topographic survey gives a true surface.";
   return `Estimate from public lidar (USGS 3DEP, ${L0.project}${L0.year ? `, flown ${L0.year}` : ""}, ${L0.gsd ? fmt(L0.gsd, 0) + " m" : "1 m"} grid). A topographic survey sets final quantities.`;
 }
-const rough = () => S.src !== "lidar" ? `<span class="rough">Rough</span> ` : "";
 function drawResult(res){
   const p = res.params, net = res.netCY, balanced = !p.pond && isBalanced(res);
   const hv = haulVals(), truck = hv.err ? 14 : hv.truckCY, loads = balanced ? 0 : Math.ceil(res.looseCY / truck);
-  let head;
-  if(p.pond) head = `<div class="big exp">${rough()}Dig about ${yards(res.cutCY)} CY<small>in-place yards excavated and hauled off</small></div>`;
-  else if(balanced) head = `<div class="big bal">${rough()}Import and export cancel<small>the cut, after ${fmt(p.shrink * 100, 0)}% shrink, about makes the compacted fill</small></div>`;
-  else if(net > 0) head = `<div class="big imp">${rough()}Import about ${yards(net)} CY<small>in-place yards brought to the site</small></div>`;
-  else head = `<div class="big exp">${rough()}Export about ${yards(-net)} CY<small>in-place yards hauled off</small></div>`;
-  const pc = propertyCheck(res), soil = S.soil, notes = [];
+  const acft = res.storageCF / SQFT_AC, loadsTxt = `${fmt(loads, 0)} truckload${loads === 1 ? "" : "s"}`;
+  // one plain sentence
+  let line;
+  if(p.pond) line = `Dig about ${yards(res.cutCY)} CY for a pond about ${fmt(p.rim - res.finishAtCenter, 1)} ft deep that holds about ${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} acre-feet. That's about ${loadsTxt} hauled off.`;
+  else if(balanced) line = `The dirt about balances. Dig ${yards(res.cutCY)} CY and you have the ${yards(res.fillCY)} CY of fill you need. No trucks in or out.`;
+  else if(net > 0) line = `This site needs dirt brought in. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and bring in about ${yards(net)} CY: ${loadsTxt}.`;
+  else line = `This site has dirt to spare. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and haul off about ${yards(-net)} CY: ${loadsTxt}.`;
+  const rough = S.src !== "lidar" ? `<p class="roughnote"><span class="rough">Rough</span> ${S.src === "coarse" ? "No public lidar here, so this runs on the USGS 10 m model. Treat the yards as a rough range." : "The USGS lidar index didn't answer, so the data source isn't confirmed. Treat the yards as rough."}</p>` : "";
+  const tiles = p.pond
+    ? [["Dirt to dig out", `${yards(res.cutCY)} CY`, "in place"], ["Storage", `${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} ac-ft`, "to the low rim"], ["Truckloads", fmt(loads, 0), `out, at ${fmt(truck, 0)} CY`]]
+    : [["Dirt to dig out (cut)", `${yards(res.cutCY)} CY`, "in place"], ["Dirt to build up (fill)", `${yards(res.fillCY)} CY`, "compacted"],
+       ["Truckloads", balanced ? "0" : fmt(loads, 0), balanced ? "none in or out" : `${net > 0 ? "in" : "out"}, at ${fmt(truck, 0)} CY`]];
+  // notes
+  const pc = propertyCheck(res), soil = S.soil, notes = [], tf = terrainFlags(res), feat = S.feat;
+  if(feat && feat.buildings) notes.push(`<li class="warn">The FEMA structures map shows ${feat.buildings === 1 ? "a building" : feat.buildings + " buildings"} in the outline. Public lidar removes buildings and fills in the ground under them, so these yards don't count slabs, basements or demolition.</li>`);
+  if((feat && feat.water) || (S.src === "lidar" && tf.flat > 0.15)) notes.push(`<li class="warn">${feat && feat.water ? "The USGS water map shows a pond or lake in the outline." : "Part of the outline reads dead flat, which is how lidar shows water."} Lidar reads a water surface as ground, so the yards under the water are missing.</li>`);
+  if(tf.steep > 0.1) notes.push(`<li class="warn">About ${fmt(tf.steep * 100, 0)}% of the outline is steeper than 15%. Grading there usually takes benching or retaining walls, and the public model smooths sharp breaks.</li>`);
   if(pc && !pc.ok){
     if(pc.padSqft > 50) notes.push(`<li class="warn">Part of the outline sits outside the mapped appraisal parcel.</li>`);
     if(pc.sqft > 50) notes.push(`<li class="warn">At ${p.cutH}:1 and ${p.fillH}:1, the side slopes reach about ${fmt(sig(pc.sqft, 2), 0)} sq ft past the parcel line${pc.side ? `, mostly on the ${pc.side} side` : ""}. That usually means a retaining wall, steeper slopes or grading rights from the neighbor.</li>`);
@@ -481,35 +580,36 @@ function drawResult(res){
   if(!p.pond && (p.cutH === 0 || p.fillH === 0)) notes.push(`<li>A 0 slope means a vertical edge, as with a retaining wall. The wall itself isn't in these yards.</li>`);
   if(res.slopesClipped) notes.push(`<li class="warn">The side slopes run past the edge of the area read, so the slope yards are low. Steepen the slopes or draw a smaller area.</li>`);
   if(res.padNoDataShare > 0.05) notes.push(`<li class="warn">About ${fmt(res.padNoDataShare * 100, 0)}% of the outline has no public ground data and isn't counted.</li>`);
-  const fall = groundFall(res);
-  const groundRow = `<tr><th>Ground inside the outline</th><td>${fmt(res.ground.min, 1)} to ${fmt(res.ground.max, 1)} ft (${fmt(res.ground.relief, 1)} ft of relief)${fall && fall.pct > 0.3 ? `; falls about ${fmt(fall.pct, 1)}% to the ${compass(fall.ux, fall.uy)}` : fall ? "; nearly level" : ""}</td></tr>`;
-  const areaRow = `<tr><th>Area</th><td>${fmt(res.padSqft, 0)} sq ft outline; ${fmt(res.disturbedSqft / SQFT_AC, 2)} acres worked${p.pond ? "" : " with slopes"}</td></tr>`;
-  const haulRow = balanced ? `<tr><th>Trucks at the gate</th><td>None. Dirt moves on site from cut to fill.</td></tr>`
-    : `<tr><th>Loose yards to haul</th><td>${yards(res.looseCY)} CY &middot; ${fmt(loads, 0)} load${loads === 1 ? "" : "s"} at ${fmt(truck, 0)} CY</td></tr>`;
-  const strip = res.stripCY > 0.5 ? `<tr><th>Topsoil strip</th><td>${yards(res.stripCY)} CY</td></tr>` : "";
-  const acft = res.storageCF / SQFT_AC;
-  const rows = p.pond ? `
-    <tr><th>Excavation (in place)</th><td>${yards(res.cutCY)} CY</td></tr>${strip}${haulRow}
-    <tr><th>Bottom elevation</th><td>${fmt(res.finishAtCenter, 1)} ft, ${fmt(p.rim - res.finishAtCenter, 1)} ft below the low point on the rim (${fmt(p.rim, 1)} ft)</td></tr>
-    <tr><th>Storage to the low rim</th><td>about ${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} acre-feet (${fmt(sig(res.storageCF, 2), 0)} cu ft)</td></tr>
-    ${groundRow}${areaRow}` : `
-    <tr><th>Cut (in place)</th><td>${yards(res.cutCY)} CY</td></tr>
-    <tr><th>Fill (compacted)</th><td>${yards(res.fillCY)} CY</td></tr>${strip}${haulRow}
-    <tr><th>Finished grade at center</th><td>${fmt(res.finishAtCenter, 1)} ft${p.slopePct ? `, falling ${fmt(p.slopePct, 1)}% to the ${COMPASS[Math.round(p.slopeAz / 45) % 8]}` : ", flat"}${p.mode === "balance" ? " (balance)" : ""}</td></tr>
-    ${groundRow}${areaRow}`;
-  $("#result").innerHTML = `${head}
-  <table class="nums">${rows}</table>
+  if(feat && (feat.buildings == null || feat.water == null)) notes.push(`<li>The ${feat.buildings == null && feat.water == null ? "building and water maps" : feat.buildings == null ? "FEMA building map" : "USGS water map"} didn't answer on this run, so ${feat.buildings == null && feat.water == null ? "they aren't" : "it isn't"} checked.</li>`);
+  // details table
+  const fall = groundFall(res), worked = res.disturbedSqft / SQFT_AC, outAc = res.padSqft / SQFT_AC;
+  const rows = [
+    ...(p.pond ? [] : [["Finished elevation at center", `${fmt(res.finishAtCenter, 1)} ft${p.slopePct ? `, falling ${fmt(p.slopePct, 1)}% to the ${COMPASS[Math.round(p.slopeAz / 45) % 8]}` : ", flat"}${p.mode === "balance" ? " (set to use the dirt on site)" : ""}`]]),
+    ...(p.pond ? [["Pond bottom", `${fmt(res.finishAtCenter, 1)} ft, ${fmt(p.rim - res.finishAtCenter, 1)} ft below the low point on the rim (${fmt(p.rim, 1)} ft)`],
+                  ["Storage to the low rim", `about ${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} acre-feet (${fmt(sig(res.storageCF, 2), 0)} cu ft)`]] : []),
+    ["Loose yards on trucks", balanced ? "None" : `${yards(res.looseCY)} CY (in-place yards plus ${fmt(p.swell * 100, 0)}% swell)`],
+    ...(res.stripCY > 0.5 ? [["Topsoil strip", `${yards(res.stripCY)} CY, set aside and not used as fill`]] : []),
+    ["Existing ground in the outline", `${fmt(res.ground.min, 1)} to ${fmt(res.ground.max, 1)} ft (${fmt(res.ground.relief, 1)} ft of relief)${fall && fall.pct > 0.3 ? `; falls about ${fmt(fall.pct, 1)}% to the ${compass(fall.ux, fall.uy)}` : fall ? "; nearly level" : ""}`],
+    ["Area", p.pond ? `Outline (top of bank): ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres.`
+      : `Outline: ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres. With the side slopes out to where they meet the ground, the work covers about ${fmt(worked, 2)} acres.`]
+  ];
+  $("#result").innerHTML = `
+  <h2 class="sr-only">Answer</h2>
+  ${rough}
+  <p class="answer-line">${line}</p>
+  <div class="tiles">${tiles.map(([h, v, s]) => `<div class="tile"><span class="t-h">${h}</span><b class="t-v">${v}</b><span class="t-s">${s}</span></div>`).join("")}</div>
+  <a class="btn red wide" href="#" data-cta="topo">Get a survey of this site</a>
+  <p class="more-ctas"><a href="#" data-cta="stake">${p.pond ? "Stake the pond" : "Stake the pad"}</a> &middot; <a href="#" data-cta="verify">Verify the grading or get an as-built</a> &middot; <a href="#" data-cta="email">Email me this answer</a></p>
   <p class="src-line">${esc(source())}</p>
-  <ul class="notes">${notes.join("")}</ul>
-  <div class="ctas">
-    <a class="btn red" href="#" data-cta="topo">Request a topographic survey</a>
-    <a class="btn" href="#" data-cta="stake">${p.pond ? "Stake this pond" : "Stake this pad"}</a>
-    <a class="btn" href="#" data-cta="verify">Verify the grading or get an as-built</a>
-    <a class="btn ghost" href="#" data-cta="email">Email me this result</a>
-  </div>
-  <p class="hint tiny">${p.pond ? `Excavation is in-place yards. The bottom is flat, with ${p.cutH}:1 side slopes down from the outline. Loose yards add ${fmt(p.swell * 100, 0)}% swell.`
-    : `Cut is in-place yards; fill is compacted yards. Import or export = fill &divide; (1 &minus; ${fmt(p.shrink * 100, 0)}% shrink) &minus; cut. Loose yards add ${fmt(p.swell * 100, 0)}% swell.`}</p>`;
-  $("#printHead").textContent = `Site Grade Check · ${S.pt ? S.pt.label : "Texas site"} · ${new Date().toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"})}`;
+  ${notes.length ? `<ul class="notes">${notes.join("")}</ul>` : ""}
+  <details class="det"><summary>Details</summary>
+    <table class="nums">${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table>
+    <p class="hint">${p.pond ? `Excavation is in-place yards. The bottom is flat, with ${p.cutH}:1 side slopes down from the outline.`
+      : `Cut is in-place yards; fill is compacted yards. Import or export = fill &divide; (1 &minus; ${fmt(p.shrink * 100, 0)}% shrink) &minus; cut.`} Loose yards add ${fmt(p.swell * 100, 0)}% swell.</p>
+  </details>
+  <p class="jump"><a href="#detail">Section, trucks and CAD files</a></p>
+  <p class="backs"><button class="linkbtn" type="button" data-go="plan">Change the plan</button> <button class="linkbtn" type="button" data-go="outline">Change the outline</button></p>`;
+  $("#printText").textContent = `Site Grade Check · ${S.pt ? S.pt.label : "Texas site"} · ${new Date().toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"})}`;
 }
 
 const isBalanced = r => Math.abs(r.netCY) < Math.max(25, 0.03 * Math.max(r.cutCY, r.fillCY));
@@ -535,7 +635,7 @@ function drawSection(res){
   const vals = pts.flatMap(q => [q.ground, q.grade]).filter(v => v != null && isFinite(v));
   let zmin = Math.min(...vals), zmax = Math.max(...vals); const padZ = Math.max(1, (zmax - zmin) * 0.15); zmin -= padZ; zmax += padZ;
   // a narrower drawing on a phone keeps the labels readable once it's scaled to the screen
-  const W = isPhone() ? 330 : 900, H = isPhone() ? 260 : 260, ml = isPhone() ? 46 : 54, mr = 14, mt = 14, mb = 34, Lx = pts[pts.length - 1].s;
+  const W = isPhone() ? 330 : 900, H = 260, ml = isPhone() ? 46 : 54, mr = 14, mt = 14, mb = 34, Lx = pts[pts.length - 1].s;
   const sx = s => ml + s / Lx * (W - ml - mr), sy = z => mt + (zmax - z) / (zmax - zmin) * (H - mt - mb);
   const path = key => { let d = "", pen = false; for(const q of pts){ const v = q[key]; if(v == null || !isFinite(v)){ pen = false; continue; } d += (pen ? "L" : "M") + sx(q.s).toFixed(1) + " " + sy(v).toFixed(1); pen = true; } return d; };
   let shade = "";
@@ -549,7 +649,7 @@ function drawSection(res){
     ${ticks.join("")}${xt.join("")}${shade}
     <path d="${path("ground")}" class="ground"/><path d="${path("grade")}" class="grade"/>
     <text x="${ml + 4}" y="${mt + 12}" class="lbl">A</text><text x="${W - mr - 4}" y="${mt + 12}" text-anchor="end" class="lbl">A′</text>
-  </svg><p class="hint tiny"><span class="k ground"></span> ${SRC[S.src].legend} &nbsp; <span class="k grade"></span> ${p.pond ? "Pond bottom and side slopes" : "Finished grade and side slopes"} &nbsp; Vertical scale exaggerated about ${fmt(Math.max(1, exag), 0)}&times;.</p>`;
+  </svg><p class="hint"><span class="k ground"></span> ${SRC[S.src].legend} &nbsp; <span class="k grade"></span> ${p.pond ? "Pond bottom and side slopes" : "Finished grade and side slopes"} &nbsp; Vertical scale exaggerated about ${fmt(Math.max(1, exag), 0)}&times;.</p>`;
 }
 // least-squares plane through the ground inside the outline: which way and how steeply it falls (null when it can't be read)
 function groundFall(res){
@@ -579,8 +679,8 @@ function drawHaul(){
   if(!r.params.pond && isBalanced(r)){ $("#haulOut").innerHTML = `<p>The site balances, so no trucks cross the gate. Dirt still moves on site from cut to fill.</p>`; return; }
   const h = E.haul(r.looseCY, {truckCY: v.truckCY, trucks: v.trucks, miles: v.miles, hours: v.hours, pricePerCY: v.price || 0, bankCY: bank});
   $("#haulOut").innerHTML = `<table class="nums">
-    <tr><th>${r.netCY > 0 ? "Import" : "Export"}</th><td>${yards(bank)} in-place CY &middot; ${yards(r.looseCY)} loose CY</td></tr>
-    <tr><th>Loads</th><td>${fmt(h.loads, 0)}</td></tr>
+    <tr><th>${r.netCY > 0 ? "Bring in" : "Haul off"}</th><td>${yards(bank)} in-place CY &middot; ${yards(r.looseCY)} loose CY</td></tr>
+    <tr><th>Truckloads</th><td>${fmt(h.loads, 0)}</td></tr>
     <tr><th>Round trip</th><td>about ${fmt(h.cycleMin, 0)} min (${fmt(v.miles, 1)} mi each way, 25 mph average, 15 min to load and dump)</td></tr>
     <tr><th>Trips per truck a day</th><td>${fmt(h.tripsPerTruckDay, 0)}</td></tr>
     <tr><th>Working days</th><td>about ${fmt(h.days, 1)} with ${fmt(v.trucks, 0)} truck${v.trucks > 1 ? "s" : ""}</td></tr>
@@ -632,26 +732,19 @@ $("#dlTxt").addEventListener("click", () => {
 $("#printBtn").addEventListener("click", () => window.print());
 
 /* ===== Requests (demo: shown, never sent) ===== */
-const CTA = {topo: "Request a topographic survey", stake: "Stake this pad", verify: "Verify the grading or get an as-built", email: "Email me this result"};
+const CTA = {topo: "Get a survey of this site", stake: "Stake the pad", verify: "Verify the grading or get an as-built", email: "Email me this answer"};
 let lastFocus = null;
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-cta]"); if(!a) return; e.preventDefault(); const kind = a.dataset.cta, r = S.res;
-  const packet = r ? {tool: "site_grade_check", request: kind, kind_of_area: $("#kind").value, place: S.pt ? S.pt.label : null,
-    outline_geojson: {type: "Polygon", coordinates: [S.outline.concat([S.outline[0]]).map(([x, y]) => [+x.toFixed(7), +y.toFixed(7)])]},
-    inputs: Object.assign({}, r.params, {section_in: r.params.section * 12, topsoil_in: r.params.topsoil * 12}),
-    results: {finish_ft: +r.finishAtCenter.toFixed(2), cut_cy: Math.round(r.cutCY), fill_cy: Math.round(r.fillCY), net_cy: Math.round(r.netCY), loose_cy: Math.round(r.looseCY), strip_cy: Math.round(r.stripCY),
-      storage_acft: r.params.pond ? +(r.storageCF / SQFT_AC).toFixed(2) : undefined},
-    elevation_source: S.src, source: source(), parcel: S.parcel ? {county: S.parcel.county, prop_id: S.parcel.propId} : null, soil: S.soil ? S.soil.name : null} : null;
-  $("#modalH").textContent = (kind === "stake" && r && r.params.pond) ? "Stake this pond" : (CTA[kind] || "Request");
+  const sent = r ? `<ul class="sent"><li>The outline on the map${S.pt ? ` at ${esc(S.pt.label)}` : ""}</li><li>What you're grading and your settings</li><li>The numbers above, and the data source they came from</li>${S.parcel ? "<li>The appraisal parcel ID</li>" : ""}</ul>` : "";
+  $("#modalH").textContent = (kind === "stake" && r && r.params.pond) ? "Stake the pond" : (CTA[kind] || "Request");
   $("#modalBody").innerHTML = `<form class="req" onsubmit="return false">
     <div class="grid2"><label class="lab">Name<input autocomplete="name"></label><label class="lab">Company<input autocomplete="organization"></label>
     <label class="lab">Email<input type="email" autocomplete="email"></label><label class="lab">Phone<input type="tel" autocomplete="tel"></label></div>
     <label class="lab">Anything we should know<textarea rows="3"></textarea></label>
     <button class="btn red" type="button" disabled>Send (turned off in the demo)</button>
   </form>
-  ${packet ? `<details class="more"><summary>What the live tool sends with the request</summary>
-  <p class="hint">The outline, inputs, results and source line, already filled in:</p>
-  <pre>${esc(JSON.stringify(packet, null, 2))}</pre></details>` : ""}`;
+  ${sent ? `<p class="hint">Sent with your request, so you don't have to type it again:</p>${sent}` : ""}`;
   lastFocus = a; $("#modal").hidden = false; $("#modalX").focus();
 });
 function closeModal(){ $("#modal").hidden = true; if(lastFocus && document.body.contains(lastFocus)) lastFocus.focus(); lastFocus = null; }
@@ -666,9 +759,12 @@ $("#modal").addEventListener("keydown", e => {
   else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 });
 
+/* ===== Start ===== */
+go("find", false); updDraw();
+if(!isPhone()) $("#q").focus({preventScroll: true});
 /* ?ll=lat,lng opens straight to a place (handy for demos) */
 const q0 = new URLSearchParams(location.search), ll = q0.get("ll");
-if(ll){ const p = parseCoords(ll); if(p){ $("#q").value = ll; if(inTexas(p.lat, p.lng)) goTo(p); else $("#findMsg").textContent = OUTSIDE; } }
+if(ll){ const p = parseCoords(ll); if(p){ $("#q").value = ll; if(inTexas(p.lat, p.lng)){ $("#findMsg").textContent = p.label; goTo(p); } else findSay(OUTSIDE); } }
 if(q0.get("test") === "1"){ // hooks for automated tests only
   window.__grade = S;
   window.__gradeOutline = ring => { setDrawing(false); clearOutline(); setOutline(ring.slice()); };
