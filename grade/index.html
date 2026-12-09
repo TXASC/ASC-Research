@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Site Grade Check: cut and fill from Texas lidar | Adams Surveying Company</title>
+<meta name="description" content="Draw a pad, lot, drive or pond on any Texas site and see the cut, fill and import or export from public lidar. Free.">
+<link rel="icon" type="image/png" sizes="64x64" href="../screen/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="grade.css">
+</head>
+<body>
+<div class="demo-bar">Demo preview. Nothing you enter here is sent to ASC.</div>
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="../screen/img/logo.png" alt="Adams Surveying Company" width="118" height="45"></a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://www.txasc.com/topographic-survey">Topographic surveys</a>
+      <a href="https://www.txasc.com/construction-staking">Construction staking</a>
+      <a href="https://www.txasc.com/site-screen">Site Screen</a>
+      <a href="#app" aria-current="page">Site Grade Check</a>
+    </nav>
+    <a class="tel" href="tel:+14693170250">(469) 317-0250</a>
+  </div>
+</header>
+
+<main>
+<section class="intro">
+  <h1>Site Grade Check: cut and fill from Texas lidar</h1>
+  <p>Draw a building pad, lot, drive or pond on any Texas site. See how much dirt it takes to get there: cut, fill, import or export, truckloads, and where the side slopes land. The ground comes from public lidar, and every result names the flight it came from.</p>
+</section>
+
+<section class="app" id="app">
+  <aside class="panel" aria-label="Grade check steps">
+    <div class="step" id="s1">
+      <h2><span class="n">1</span> Find the site</h2>
+      <form id="findForm" class="row">
+        <input id="q" type="text" autocomplete="off" placeholder="Address, or lat, long" aria-label="Address or coordinates">
+        <button class="btn" type="submit">Find</button>
+      </form>
+      <p class="hint" id="findMsg">Try an address anywhere in Texas, or paste coordinates like 32.7505, -97.3340.</p>
+      <div class="parcel" id="parcelBox" hidden></div>
+    </div>
+
+    <div class="step" id="s2">
+      <h2><span class="n">2</span> Draw the area</h2>
+      <div class="row wrap">
+        <button class="btn ghost" id="drawBtn" type="button">Draw an outline</button>
+        <button class="btn ghost" id="parcelBtn" type="button" disabled>Use the parcel</button>
+        <button class="btn ghost small" id="undoBtn" type="button" disabled>Undo point</button>
+        <button class="btn ghost small" id="clearBtn" type="button" disabled>Clear</button>
+      </div>
+      <p class="hint" id="drawMsg">Click the corners on the map. Click the first corner again, or double-click, to close it. Up to 25 acres.</p>
+      <div class="row wrap">
+        <label class="lab">What is it?
+          <select id="kind"><option value="pad">Building pad</option><option value="lot">Lot or yard</option><option value="drive">Drive or parking</option><option value="pond">Pond or detention</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="step" id="s3">
+      <h2><span class="n">3</span> Set the grade</h2>
+      <div class="seg" role="radiogroup" aria-label="Target">
+        <label><input type="radio" name="mode" value="balance" checked> Balance the dirt</label>
+        <label><input type="radio" name="mode" value="elev"> Set an elevation</label>
+      </div>
+      <div class="grid2" id="elevRow" hidden>
+        <label class="lab">Finished grade (ft, NAVD88)<input id="target" type="number" step="0.1"></label>
+        <p class="hint tiny">At the center of the outline. Ground there: <b id="groundHere">pending</b></p>
+      </div>
+      <div class="grid2">
+        <label class="lab">Surface
+          <select id="slopeKind"><option value="flat">Flat</option><option value="slope">Sloped one way</option></select>
+        </label>
+        <label class="lab" id="slopeRow1" hidden>Slope (%)<input id="slopePct" type="number" step="0.1" value="1.0"></label>
+        <label class="lab" id="slopeRow2" hidden>Falls toward
+          <select id="slopeAz"><option value="0">North</option><option value="45">Northeast</option><option value="90">East</option><option value="135">Southeast</option><option value="180" selected>South</option><option value="225">Southwest</option><option value="270">West</option><option value="315">Northwest</option></select>
+        </label>
+      </div>
+      <details class="more">
+        <summary>Section, topsoil, slopes and soil factors</summary>
+        <div class="grid2">
+          <label class="lab">Slab or paving section (in)<input id="section" type="number" step="1" value="0" min="0"></label>
+          <label class="lab">Topsoil strip (in)<input id="topsoil" type="number" step="1" value="6" min="0"></label>
+          <label class="lab">Cut slope (H:1)<input id="cutH" type="number" step="0.5" value="3" min="0"></label>
+          <label class="lab">Fill slope (H:1)<input id="fillH" type="number" step="0.5" value="3" min="0"></label>
+          <label class="lab">Shrink (%)<input id="shrink" type="number" step="1" value="15"></label>
+          <label class="lab">Swell (%)<input id="swell" type="number" step="1" value="25"></label>
+        </div>
+        <p class="hint tiny" id="soilNote">Shrink and swell are set from the mapped soil once the site loads. Change them if you know better.</p>
+      </details>
+      <button class="btn red wide" id="runBtn" type="button" disabled>Check the grade</button>
+      <p class="hint" id="runMsg"></p>
+    </div>
+
+    <div class="step" id="s4" hidden>
+      <h2><span class="n">4</span> Result</h2>
+      <div id="result"></div>
+    </div>
+  </aside>
+
+  <div class="mapwrap">
+    <div id="map" aria-label="Map"></div>
+    <div class="legend" id="legend" hidden></div>
+    <div class="busy" id="busy" hidden><span></span><b id="busyMsg">Loading</b></div>
+  </div>
+</section>
+
+<section class="detail" id="detail" hidden>
+  <div class="card">
+    <h2>Section A&ndash;A&prime;</h2>
+    <div id="sectionPlot"></div>
+  </div>
+  <div class="card">
+    <h2>Trucks and haul</h2>
+    <div class="grid4">
+      <label class="lab">Truck (CY)<input id="truckCY" type="number" value="14" min="1"></label>
+      <label class="lab">Trucks<input id="trucks" type="number" value="2" min="1"></label>
+      <label class="lab">One-way miles<input id="miles" type="number" value="5" min="0" step="0.5"></label>
+      <label class="lab">Hours a day<input id="hours" type="number" value="9" min="1"></label>
+      <label class="lab">Your price per yard (optional)<input id="price" type="number" min="0" step="0.5" placeholder="$ / bank CY"></label>
+    </div>
+    <div id="haulOut"></div>
+  </div>
+  <div class="card">
+    <h2>Download the ground</h2>
+    <p>Free files of the existing ground for your CAD or takeoff software, from the same public lidar. Each file names the dataset, the agency, the flight year and the grid.</p>
+    <div class="grid4">
+      <label class="lab">Coordinates
+        <select id="zone"><option value="2275">Texas North (4201)</option><option value="2276">Texas North Central (4202)</option><option value="2277">Texas Central (4203)</option><option value="2278">Texas South Central (4204)</option><option value="2279">Texas South (4205)</option></select>
+      </label>
+      <label class="lab">Contour interval
+        <select id="cint"><option value="1">1 ft</option><option value="2">2 ft</option><option value="0.5">0.5 ft</option></select>
+      </label>
+    </div>
+    <div class="row wrap">
+      <button class="btn ghost" id="dlDxf" type="button">Contours (DXF)</button>
+      <button class="btn ghost" id="dlXml" type="button">Surface (LandXML)</button>
+      <button class="btn ghost" id="dlCsv" type="button">Points (CSV)</button>
+      <button class="btn ghost" id="printBtn" type="button">Print the result</button>
+    </div>
+    <p class="pitch">ASC flies current data and checks it on the ground against field shots and benchmarks, so your topo matches today's site. <a href="#" data-cta="topo">Request a field-verified topo</a></p>
+  </div>
+</section>
+
+<section class="how">
+  <h2>How the numbers are worked out</h2>
+  <ul>
+    <li><b>Ground.</b> USGS 3DEP lidar, read at about a 1 m grid where Texas has it. Where only coarser public data exists, the result says so.</li>
+    <li><b>Grade.</b> Your finished surface, less any slab or paving section, compared with the ground after the topsoil strip. Side slopes run out from the edge at the ratio you set until they meet the ground.</li>
+    <li><b>Yards.</b> Cut is in-place yards. Fill is compacted yards. Import or export = fill &divide; (1 &minus; shrink) &minus; cut, in in-place yards. Truckloads use loose yards, which add swell.</li>
+    <li><b>Final quantities</b> come from a topographic survey of the site as it is today, with the design surface from your engineer.</li>
+  </ul>
+</section>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalH">
+  <div class="modal-in">
+    <button class="x" id="modalX" type="button" aria-label="Close">&times;</button>
+    <h2 id="modalH">Request</h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<footer class="ftr">Adams Surveying Company &middot; Texas &middot; (469) 317-0250 &middot; <a href="https://www.txasc.com/">txasc.com</a></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
+<script src="engine.js"></script>
+<script src="export.js"></script>
+<script src="grade.js"></script>
+</body>
+</html>
