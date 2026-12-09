@@ -20,8 +20,14 @@ Demo URL once merged: https://txasc.github.io/ASC-Research/grade/ (add `?ll=lat,
 | USGS 3DEP elevation index, lidar project layer | Project, flight year, grid, quality level for the source line; no project means the 10 m model; no answer means the source is reported as not confirmed |
 | TxGIO StratMap land parcels | Parcel outline and the property-line slope check |
 | NRCS Soil Data Access (SSURGO) | Dominant soil, plasticity index and linear extensibility for shrink/swell defaults and the high shrink-swell note |
+| FEMA/ORNL USA Structures (ArcGIS feature service) | Count of buildings in the outline, for the bare-earth note |
+| USGS National Hydrography Dataset, waterbodies (large scale) | Count of mapped ponds and lakes in the outline, for the water note |
 | Esri World Imagery | Basemap (same provider as Site Screen) |
 | Esri World Geocoder | Address search |
+
+## Coordinates
+
+`texas.js` also holds `TX_ZONES`, the five Texas State Plane zones (NAD83, EPSG 2275 to 2279) as polygons generalized to about 400 m from Esri's USA State Plane Zones NAD83 layer. Zones follow county lines, so the download zone is picked by point-in-polygon, with latitude bands only as a fallback off the generalized edge.
 
 ## Conventions
 
