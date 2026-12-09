@@ -103,6 +103,12 @@ test("pond bottom hangs from the lowest point of the rim", () => {
   near(r.finishAtCenter, 94, 0.05, "bottom 5 ft below the low rim");
 });
 
+test("pond: 200 ft square at 20:1 side slopes only gets 5 ft deep, not the 6 ft asked for", () => {
+  const r = E.run(grid(() => 100), square(200), {pond: true, depth: 6, cutH: 20, topsoil: 0});
+  near(r.finishAtCenter, 94, 1e-6, "bottom asked for");
+  near(r.pondLowest, 95, 0.1, "deepest point reached: 100 ft in from the edge at 20:1");
+});
+
 test("self-crossing and thin outlines are caught", () => {
   assert.ok(E.selfIntersects([[0, 0], [100, 100], [100, 0], [0, 100]]), "bow-tie");
   assert.ok(!E.selfIntersects(square(100)), "square");
