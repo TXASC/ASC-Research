@@ -76,7 +76,7 @@ function solveAt(prep, p, T, wantDepth){
   const surf = surfaceFn(prep.pad, p), sec = p.section || 0, top = p.topsoil || 0;
   const cutK = p.cutH > 0 ? 1 / p.cutH : Infinity, fillK = p.fillH > 0 ? 1 / p.fillH : Infinity;
   const depth = wantDepth ? new Float32Array(N).fill(NaN) : null;
-  let storage = 0, cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0;
+  let lowest = Infinity, storage = 0, cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0;
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
     const k = j * nx + i, zk = z[k];
     if(inside[k] && p.pond){
@@ -88,6 +88,7 @@ function solveAt(prep, p, T, wantDepth){
       const des = bowl < e ? bowl : e, d = des - e;
       strip += top * cell; disturbed += cell;
       if(d < 0){ cut -= d * cell; padCut -= d * cell; }
+      if(des < lowest) lowest = des;
       if(p.rim != null && p.rim > des) storage += (p.rim - des) * cell;
       if(depth) depth[k] = d < 0 ? d : NaN;
       continue;
@@ -118,7 +119,8 @@ function solveAt(prep, p, T, wantDepth){
   const cutCY = cut / CY, fillCY = fill / CY, netCY = fillCY / (1 - shrink) - cutCY;
   return {T, cutCY, fillCY, netCY, looseCY: Math.abs(netCY) * (1 + swell), stripCY: strip / CY,
     padCutCY: padCut / CY, padFillCY: padFill / CY, slopeCutCY: slopeCut / CY, slopeFillCY: slopeFill / CY,
-    disturbedSqft: disturbed, storageCF: storage, slopesClipped: edge, padNoDataShare: padCells ? padNoData / padCells : 1, depth};
+    disturbedSqft: disturbed, storageCF: storage, slopesClipped: edge, padNoDataShare: padCells ? padNoData / padCells : 1,
+    pondLowest: isFinite(lowest) ? lowest : null, depth}; // pondLowest: the deepest point the pond actually reaches (side slopes may meet first)
 }
 
 function groundStats(prep){

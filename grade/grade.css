@@ -8,6 +8,8 @@
 [hidden]{display:none !important}
 html,body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 var(--bd)}
 a{color:var(--cyan)}
+.skip{position:absolute;left:8px;top:-60px;z-index:3000;background:var(--red);color:#fff;padding:12px 16px;border-radius:6px;font-weight:600}
+.skip:focus{top:8px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* header: one line, so the map starts high */
@@ -83,6 +85,9 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
 .mapsearch input{font-size:16px}
 .maptools{position:absolute;z-index:700;left:12px;bottom:28px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(10,15,20,.9);padding:8px;border-radius:10px;border:1px solid var(--line-d2)}
 .badge{font:600 14px var(--mono);padding:0 6px}
+.corner{background:#0a0f14;border:3px solid var(--cyan);border-radius:50%;cursor:grab;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.corner.first{background:var(--cyan)}
+.leaflet-dragging .corner{cursor:grabbing}
 .cross{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:650;pointer-events:none;
   background:linear-gradient(#5ed1ff,#5ed1ff) center/2px 100% no-repeat,linear-gradient(#5ed1ff,#5ed1ff) center/100% 2px no-repeat;filter:drop-shadow(0 0 2px #000)}
 #map:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}
@@ -93,6 +98,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
 .lg-s{display:flex;justify-content:space-between;color:var(--muted);margin-top:2px}
 .leaflet-control-zoom a{width:40px !important;height:40px !important;line-height:40px !important;font-size:20px !important}
 .leaflet-control-attribution{font-size:12px}
+.pitch a,.jump a,.card p a{display:inline-block;padding:10px 0}
 .busy{position:absolute;inset:0;z-index:800;display:grid;place-items:center;background:rgba(10,15,20,.55)}
 .busy-in{background:var(--panel);padding:14px 18px;border-radius:10px;border:1px solid var(--line-d2);max-width:360px;text-align:center;display:grid;gap:8px;justify-items:center}
 .busy-in b{font-weight:600}
@@ -110,13 +116,18 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
 .t-h{font-size:13px;color:var(--muted);line-height:1.25}
 .t-v{font:800 22px/1.15 var(--hd)}
 .t-s{font-size:12px;color:var(--muted)}
-.more-ctas{font-size:14px;color:var(--muted);margin:12px 0 0;line-height:2}
+.more-ctas{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:0}
+.more-ctas a{display:flex;align-items:center;min-height:44px;font-size:15px}
+.notes .pending{color:var(--muted);font-style:italic}
 .src-line{font-size:14px;background:var(--ink2);border-left:3px solid var(--cyan);padding:9px 11px;border-radius:4px;margin:14px 0 8px}
 .notes{padding-left:18px;margin:8px 0;font-size:14px}
 .notes li{margin:5px 0}
 .notes .warn::marker{color:var(--warn)}
 .det{margin-top:12px;border:1px solid var(--line-d);border-radius:8px}
-.det summary{cursor:pointer;padding:12px;min-height:44px;font-weight:600}
+.det summary{cursor:pointer;padding:0 12px;min-height:48px;display:flex;align-items:center;font-weight:600}
+.det summary::before{content:"\25B8";margin-right:8px}
+.det[open] summary::before{content:"\25BE"}
+.det summary::-webkit-details-marker{display:none}
 .det[open] summary{border-bottom:1px solid var(--line-d)}
 .det .nums,.det .hint{margin:8px 12px 12px;width:calc(100% - 24px)}
 .nums{width:100%;border-collapse:collapse;font-size:14px}
@@ -146,7 +157,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
 .how h2{color:var(--text);font:700 19px var(--hd)}
 .how li{margin:7px 0}
 .ftr{border-top:1px solid var(--line-d);color:var(--muted);font-size:14px;text-align:center;padding:14px}
-.ftr a{display:inline-block;padding:10px 4px}
+.ftr a{display:inline-block;padding:12px 4px}
 .print-head{display:none}
 
 .modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}
@@ -167,12 +178,13 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
   .tel{font-size:13px}
   .app{display:block;height:auto;min-height:0}
   .app:has(.rail.wide){grid-template-columns:none}
-  .mapwrap{position:sticky;top:0;z-index:5;height:45vh;height:45svh;min-height:280px}
-  .rail,.rail.wide{width:auto;border-right:0;border-radius:16px 16px 0 0;margin-top:-14px;position:relative;z-index:6;box-shadow:0 -8px 24px rgba(0,0,0,.45);overflow:visible;padding-bottom:28px}
+  .mapwrap{position:relative;height:45vh;height:45svh;min-height:min(280px,70svh)}
+  .rail,.rail.wide{width:auto;border-right:0;border-radius:16px 16px 0 0;margin-top:0;position:relative;box-shadow:0 -8px 24px rgba(0,0,0,.45);overflow:visible;padding-bottom:28px}
   .rail::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line-d2);margin:8px auto 0}
-  .progress{top:45svh;position:static}
+  .progress{position:static}
+  .leaflet-control-attribution a{display:inline-block;padding:8px 2px}
   .mapsearch{top:8px;left:8px;right:8px;padding:6px}
-  .maptools{left:8px;right:8px;bottom:12px}
+  .maptools{left:8px;right:60px;bottom:30px}
   .legend{top:auto;bottom:12px;right:8px;width:170px}
   .leaflet-control-zoom a{width:44px !important;height:44px !important;line-height:44px !important}
   .leaflet-bottom.leaflet-right{margin-bottom:64px}
@@ -184,13 +196,18 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
   .detail{padding:0 12px}
 }
 
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto !important;transition:none !important;animation:none !important}
+}
+
 @media print{
   @page{margin:12mm}
   .demo-bar,.hdr,.progress,.mapsearch,.maptools,.cross,.busy,.modal,.how,.ftr,.leaflet-control-zoom,.leaflet-control-attribution,
   .rail .step:not(.answer),.more-ctas,.backs,.jump,.answer .btn,.card .btn,.card .grid4,.card.dl,#haulOut .bad{display:none !important}
   html,body{background:#fff;color:#000;font-size:12px}
   .print-head{display:flex;align-items:center;gap:12px;font:700 15px var(--hd);margin:0 0 10px;color:#000}
-  .print-head img{height:32px;width:auto}
+  .print-head img{height:40px;width:auto;filter:invert(1) hue-rotate(180deg) contrast(1.4)}
+  .skip,.corner,.notes .pending{display:none !important}
   .app{display:block;height:auto}
   .rail,.rail.wide{width:auto;background:#fff;color:#000;border:0;overflow:visible;padding:0}
   .answer{padding:0}

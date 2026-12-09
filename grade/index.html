@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="grade.css">
 </head>
 <body>
+<a class="skip" href="#q">Skip to the address search</a>
 <div class="demo-bar">Demo preview. Nothing you enter here is sent to ASC.</div>
 <header class="hdr">
   <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="../screen/img/logo.png" alt="Adams Surveying Company" width="94" height="36"></a>
@@ -134,6 +135,7 @@
 
     <section class="step answer" id="stAnswer" data-step="answer" hidden>
       <div id="result"></div>
+      <p class="sr-only" id="answerLive" aria-live="polite"></p>
     </section>
   </aside>
 </main>
@@ -184,7 +186,7 @@
     <li><b>Grade.</b> Your finished surface, less any slab or paving section, compared with the ground after the topsoil strip. Side slopes run out from the edge at the ratio you set until they meet the ground.</li>
     <li><b>Ponds.</b> The outline is the top of bank. The bottom sits at the depth you set below the lowest point on the rim, with side slopes down from the outline. Storage counts up to that low point.</li>
     <li><b>Yards.</b> Cut is in-place yards. Fill is compacted yards. Import or export = fill &divide; (1 &minus; shrink) &minus; cut, in in-place yards. Truckloads use loose yards, which add swell.</li>
-    <li><b>Buildings and water.</b> Public lidar is bare earth: buildings are removed and water reads flat. The answer flags buildings on the FEMA/ORNL USA Structures map, water on the USGS National Hydrography Dataset, and ground steeper than 15%.</li>
+    <li><b>Buildings and water.</b> Public lidar is bare earth: buildings are removed and water reads flat. The answer flags buildings on the FEMA/ORNL USA Structures map, water on the USGS National Hydrography Dataset (through Esri's USA Detailed Water Bodies layer), and ground steeper than 15%.</li>
     <li><b>Final quantities</b> come from a topographic survey of the site as it is today, with the design surface from your engineer.</li>
   </ul>
 </section>
