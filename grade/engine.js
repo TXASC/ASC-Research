@@ -61,8 +61,8 @@ function prepare(grid, pad){
   const inside = new Uint8Array(N), dist = new Float32Array(N), bx = new Float32Array(N), by = new Float32Array(N);
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
     const k = j * nx + i, x = x0 + (i + 0.5) * dx, y = ytop - (j + 0.5) * dy;
-    if(inPoly(x, y, pad)){ inside[k] = 1; dist[k] = 0; bx[k] = x; by[k] = y; continue; }
     const [d, px, py] = nearestOnPoly(x, y, pad); dist[k] = d; bx[k] = px; by[k] = py;
+    if(inPoly(x, y, pad)) inside[k] = 1; // inside: dist is the distance in from the edge, and bx/by the nearest edge point (ponds use both)
   }
   return {grid, pad, inside, dist, bx, by, area: polyArea(pad), center: centroid(pad)};
 }
@@ -76,9 +76,22 @@ function solveAt(prep, p, T, wantDepth){
   const surf = surfaceFn(prep.pad, p), sec = p.section || 0, top = p.topsoil || 0;
   const cutK = p.cutH > 0 ? 1 / p.cutH : Infinity, fillK = p.fillH > 0 ? 1 / p.fillH : Infinity;
   const depth = wantDepth ? new Float32Array(N).fill(NaN) : null;
-  let cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0;
+  let storage = 0, cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0;
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
     const k = j * nx + i, zk = z[k];
+    if(inside[k] && p.pond){
+      padCells++;
+      if(!(zk === zk)){ padNoData++; continue; }
+      // pond: side slopes run down inward from the outline (top of bank) to the bottom at T; never fills
+      const e = zk - top, ze = sample(grid, bx[k], by[k]), rimZ = (ze === ze ? ze : zk) - top;
+      let bowl = rimZ - dist[k] * cutK; if(bowl < T) bowl = T;
+      const des = bowl < e ? bowl : e, d = des - e;
+      strip += top * cell; disturbed += cell;
+      if(d < 0){ cut -= d * cell; padCut -= d * cell; }
+      if(p.rim != null && p.rim > des) storage += (p.rim - des) * cell;
+      if(depth) depth[k] = d < 0 ? d : NaN;
+      continue;
+    }
     if(inside[k]){
       padCells++;
       if(!(zk === zk)){ padNoData++; continue; } // NaN check
@@ -89,7 +102,7 @@ function solveAt(prep, p, T, wantDepth){
       if(depth) depth[k] = d;
       continue;
     }
-    if(!(zk === zk)) continue;
+    if(!(zk === zk) || p.pond) continue;
     const dp = surf(bx[k], by[k], T) - sec, e = zk - top, d0 = dist[k];
     let d = 0;
     if(e > dp){ const s = dp + d0 * cutK; if(e > s) d = s - e; }       // cut slope rises away from the pad
@@ -105,7 +118,7 @@ function solveAt(prep, p, T, wantDepth){
   const cutCY = cut / CY, fillCY = fill / CY, netCY = fillCY / (1 - shrink) - cutCY;
   return {T, cutCY, fillCY, netCY, looseCY: Math.abs(netCY) * (1 + swell), stripCY: strip / CY,
     padCutCY: padCut / CY, padFillCY: padFill / CY, slopeCutCY: slopeCut / CY, slopeFillCY: slopeFill / CY,
-    disturbedSqft: disturbed, slopesClipped: edge, padNoDataShare: padCells ? padNoData / padCells : 1, depth};
+    disturbedSqft: disturbed, storageCF: storage, slopesClipped: edge, padNoDataShare: padCells ? padNoData / padCells : 1, depth};
 }
 
 function groundStats(prep){
@@ -126,12 +139,37 @@ function balance(prep, p){
   return (lo + hi) / 2;
 }
 
+// lowest existing ground along the outline edge (a pond's top of bank spills there first)
+function rimLow(grid, pad){
+  let lo = Infinity; const step = Math.min(grid.dx, grid.dy);
+  for(let i = 0, n = pad.length; i < n; i++){
+    const [x1, y1] = pad[i], [x2, y2] = pad[(i + 1) % n], L = Math.hypot(x2 - x1, y2 - y1), m = Math.max(1, Math.ceil(L / step));
+    for(let t = 0; t <= m; t++){ const z = sample(grid, x1 + (x2 - x1) * t / m, y1 + (y2 - y1) * t / m); if(z === z && z < lo) lo = z; }
+  }
+  return isFinite(lo) ? lo : null;
+}
+// true when two edges that don't share a corner cross
+function selfIntersects(poly){
+  const n = poly.length, cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){
+    if(j === i + 1 || (i === 0 && j === n - 1)) continue;
+    const a = poly[i], b = poly[(i + 1) % n], c = poly[j], d = poly[(j + 1) % n];
+    const d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d);
+    if(((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && d1 && d2 && d3 && d4) return true;
+  }
+  return false;
+}
+// average width: twice the area over the perimeter (a long strip W wide reads close to W)
+function meanWidth(poly){ let P = 0; for(let i = 0; i < poly.length; i++){ const a = poly[i], b = poly[(i + 1) % poly.length]; P += Math.hypot(b[0] - a[0], b[1] - a[1]); } return P ? 2 * polyArea(poly) / P : 0; }
+
 function run(grid, pad, params){
   const p = Object.assign({}, DEFAULTS, params || {});
   const prep = prepare(grid, pad), ground = groundStats(prep);
   if(!ground) return {ok: false, reason: "no ground data inside the outline"};
-  let T = p.mode === "balance" ? balance(prep, p) : p.target;
-  if(T == null || !isFinite(T)) T = ground.mean;
+  let T;
+  if(p.pond){ p.rim = rimLow(grid, pad); if(p.rim == null) return {ok: false, reason: "no ground data on the outline"}; T = p.target != null && isFinite(p.target) ? p.target : p.rim - (p.depth || 0); }
+  else T = p.mode === "balance" ? balance(prep, p) : p.target;
+  if(T == null || !isFinite(T)) return {ok: false, reason: "no finished grade"};
   const r = solveAt(prep, p, T, true);
   return Object.assign({ok: true, params: p, ground, padSqft: prep.area, center: prep.center, finishAtCenter: T, prep}, r);
 }
@@ -144,7 +182,8 @@ function section(res, a, b, n){
   for(let s = 0; s <= n; s++){
     const t = s / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, e = sample(g, x, y);
     let d = null;
-    if(inPoly(x, y, prep.pad)) d = surf(x, y, T);
+    if(inPoly(x, y, prep.pad)) d = p.pond ? (e === e ? (([di, px, py]) => { const ze = sample(g, px, py), rz = (ze === ze ? ze : e) - (p.topsoil || 0); return Math.min(Math.max(T, rz - di * cutK), e - (p.topsoil || 0)); })(nearestOnPoly(x, y, prep.pad)) : null) : surf(x, y, T);
+    else if(p.pond) d = null;
     else if(e === e){
       const [dist, px, py] = nearestOnPoly(x, y, prep.pad), dp = surf(px, py, T) - (p.section || 0), et = e - (p.topsoil || 0);
       if(et > dp){ const sv = dp + dist * cutK; if(et > sv) d = sv; }
@@ -214,6 +253,7 @@ function joinSegments(segs){
 
 /* Haul: loads, round-trip time, truck-days. Cost only when the user enters their own price per yard. */
 function haul(looseCY, h){
+  if(!isFinite(looseCY) || looseCY < 0) looseCY = 0;
   const truck = h.truckCY || 14, loads = Math.ceil(looseCY / truck);
   const cycleMin = (h.loadMin || 15) + 2 * (h.miles || 5) / (h.mph || 25) * 60;
   const tripsPerTruckDay = Math.max(1, Math.floor((h.hours || 9) * 60 / cycleMin));
@@ -236,6 +276,6 @@ function soilClass(name){
   return "loam";
 }
 
-const api = {centroid, polyArea, inPoly, nearestOnPoly, prepare, solveAt, groundStats, balance, run, section, sample, contours, haul, SOIL_FACTORS, soilClass, DEFAULTS};
+const api = {rimLow, selfIntersects, meanWidth, centroid, polyArea, inPoly, nearestOnPoly, prepare, solveAt, groundStats, balance, run, section, sample, contours, haul, SOIL_FACTORS, soilClass, DEFAULTS};
 if(typeof module !== "undefined" && module.exports) module.exports = api; else root.GradeEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);

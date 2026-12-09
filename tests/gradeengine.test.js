@@ -86,3 +86,31 @@ test("soil names map to texture classes", () => {
   assert.strictEqual(E.soilClass("Crockett fine sandy loam"), "loam");
   assert.strictEqual(E.soilClass("Patilo fine sand"), "sand");
 });
+
+test("pond: 100 ft square, 6 ft deep below a flat rim, 4:1 inside slopes = square frustum of 35,808 cu ft (1,326 CY)", () => {
+  const r = E.run(grid(() => 100), square(100), {pond: true, depth: 6, cutH: 4, topsoil: 0});
+  near(r.finishAtCenter, 94, 1e-6, "bottom elevation");
+  // 6/3 x (100^2 + 52^2 + 100 x 52) = 35,808 cu ft
+  near(r.cutCY, 35808 / 27, 13, "excavation (within 1%)");
+  near(r.fillCY, 0, 1e-9, "a pond never fills");
+  near(r.storageCF, 35808, 360, "storage up to the rim");
+  assert.ok(r.netCY < 0, "excavation is export");
+});
+
+test("pond bottom hangs from the lowest point of the rim", () => {
+  const r = E.run(grid((x) => 100 + 0.02 * x), square(100), {pond: true, depth: 5, cutH: 3, topsoil: 0});
+  near(r.params.rim, 99, 0.05, "rim low on the west edge");
+  near(r.finishAtCenter, 94, 0.05, "bottom 5 ft below the low rim");
+});
+
+test("self-crossing and thin outlines are caught", () => {
+  assert.ok(E.selfIntersects([[0, 0], [100, 100], [100, 0], [0, 100]]), "bow-tie");
+  assert.ok(!E.selfIntersects(square(100)), "square");
+  near(E.meanWidth([[0, 0], [400, 0], [400, 3], [0, 3]]), 2.98, 0.01, "400 x 3 strip");
+  near(E.meanWidth(square(100)), 50, 1e-9, "square");
+});
+
+test("a missing finished grade is refused, not guessed", () => {
+  const r = E.run(grid(() => 100), square(100), {mode: "elev", target: null});
+  assert.strictEqual(r.ok, false);
+});

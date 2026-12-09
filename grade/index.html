@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Site Grade Check: cut and fill from Texas lidar | Adams Surveying Company</title>
-<meta name="description" content="Draw a pad, lot, drive or pond on any Texas site and see the cut, fill and import or export from public lidar. Free.">
+<title>Site Grade Check: cut and fill on any Texas site | Adams Surveying Company</title>
+<meta name="description" content="Draw a pad, lot, drive or pond on any Texas site and see the cut, fill and import or export from public USGS elevation data. Free.">
 <link rel="icon" type="image/png" sizes="64x64" href="../screen/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="grade.css">
 </head>
 <body>
@@ -30,9 +30,11 @@
 
 <main>
 <section class="intro">
-  <h1>Site Grade Check: cut and fill from Texas lidar</h1>
-  <p>Draw a building pad, lot, drive or pond on any Texas site. See how much dirt it takes to get there: cut, fill, import or export, truckloads, and where the side slopes land. The ground comes from public lidar, and every result names the flight it came from.</p>
+  <h1>Site Grade Check: cut and fill on any Texas site</h1>
+  <p>Draw a building pad, lot, drive or pond on any Texas site. See how much dirt it takes to get there: cut, fill, import or export, truckloads, and where the side slopes land. The ground comes from public USGS elevation data: lidar where Texas has it, a coarser 10 m model where it doesn't. Every result names its source.</p>
 </section>
+
+<p class="print-head" id="printHead"></p>
 
 <section class="app" id="app">
   <aside class="panel" aria-label="Grade check steps">
@@ -42,8 +44,9 @@
         <input id="q" type="text" autocomplete="off" placeholder="Address, or lat, long" aria-label="Address or coordinates">
         <button class="btn" type="submit">Find</button>
       </form>
-      <p class="hint" id="findMsg">Try an address anywhere in Texas, or paste coordinates like 32.7505, -97.3340.</p>
+      <p class="hint" id="findMsg" aria-live="polite">Try an address anywhere in Texas, or paste coordinates like 32.7505, -97.3340.</p>
       <div class="parcel" id="parcelBox" hidden></div>
+      <p class="hint" id="parcelWhy" aria-live="polite"></p>
     </div>
 
     <div class="step" id="s2">
@@ -54,7 +57,16 @@
         <button class="btn ghost small" id="undoBtn" type="button" disabled>Undo point</button>
         <button class="btn ghost small" id="clearBtn" type="button" disabled>Clear</button>
       </div>
-      <p class="hint" id="drawMsg">Click the corners on the map. Click the first corner again, or double-click, to close it. Up to 25 acres.</p>
+      <p class="hint" id="drawMsg" aria-live="polite">Click the corners on the map. Click the first corner again, or double-click, to close it. Up to 25 acres.</p>
+      <p class="sr-only" id="drawLive" aria-live="assertive"></p>
+      <div class="boxrow">
+        <span class="lab">Or place a box at the site</span>
+        <div class="row">
+          <label class="lab mini">Width (ft)<input id="boxW" type="number" min="10" max="2000" step="5" value="100" inputmode="decimal"></label>
+          <label class="lab mini">Length (ft)<input id="boxL" type="number" min="10" max="2000" step="5" value="150" inputmode="decimal"></label>
+          <button class="btn ghost" id="boxBtn" type="button">Place box</button>
+        </div>
+      </div>
       <div class="row wrap">
         <label class="lab">What is it?
           <select id="kind"><option value="pad">Building pad</option><option value="lot">Lot or yard</option><option value="drive">Drive or parking</option><option value="pond">Pond or detention</option></select>
@@ -64,37 +76,46 @@
 
     <div class="step" id="s3">
       <h2><span class="n">3</span> Set the grade</h2>
-      <div class="seg" role="radiogroup" aria-label="Target">
-        <label><input type="radio" name="mode" value="balance" checked> Balance the dirt</label>
-        <label><input type="radio" name="mode" value="elev"> Set an elevation</label>
+      <div id="pondRow" hidden>
+        <div class="grid2">
+          <label class="lab">Depth below the low rim (ft)<input id="pondDepth" type="number" step="0.5" min="1" max="40" value="6" inputmode="decimal"></label>
+          <label class="lab">Or a bottom elevation (ft, NAVD88)<input id="pondBottom" type="number" step="0.1" placeholder="optional" inputmode="decimal"></label>
+        </div>
+        <p class="hint tiny">The outline is the top of bank. The bottom is flat; side slopes run down to it from the outline. Storage is counted up to the lowest point on the rim.</p>
       </div>
-      <div class="grid2" id="elevRow" hidden>
-        <label class="lab">Finished grade (ft, NAVD88)<input id="target" type="number" step="0.1"></label>
-        <p class="hint tiny">At the center of the outline. Ground there: <b id="groundHere">pending</b></p>
+      <div id="gradeRows">
+        <div class="seg" role="radiogroup" aria-label="Target">
+          <label><input type="radio" name="mode" value="balance" checked> Balance the dirt</label>
+          <label><input type="radio" name="mode" value="elev"> Set an elevation</label>
+        </div>
+        <div class="grid2" id="elevRow" hidden>
+          <label class="lab">Finished grade (ft, NAVD88)<input id="target" type="number" step="0.1" inputmode="decimal"></label>
+          <p class="hint tiny">At the center of the outline. Ground there: <b id="groundHere">shown after the first check</b></p>
+        </div>
+        <div class="grid2">
+          <label class="lab">Surface
+            <select id="slopeKind"><option value="flat">Flat</option><option value="slope">Sloped one way</option></select>
+          </label>
+          <label class="lab" id="slopeRow1" hidden>Slope (%)<input id="slopePct" type="number" step="0.1" value="1.0" min="0" max="20"></label>
+          <label class="lab" id="slopeRow2" hidden>Falls toward
+            <select id="slopeAz"><option value="0">North</option><option value="45">Northeast</option><option value="90">East</option><option value="135">Southeast</option><option value="180" selected>South</option><option value="225">Southwest</option><option value="270">West</option><option value="315">Northwest</option></select>
+          </label>
+        </div>
       </div>
-      <div class="grid2">
-        <label class="lab">Surface
-          <select id="slopeKind"><option value="flat">Flat</option><option value="slope">Sloped one way</option></select>
-        </label>
-        <label class="lab" id="slopeRow1" hidden>Slope (%)<input id="slopePct" type="number" step="0.1" value="1.0"></label>
-        <label class="lab" id="slopeRow2" hidden>Falls toward
-          <select id="slopeAz"><option value="0">North</option><option value="45">Northeast</option><option value="90">East</option><option value="135">Southeast</option><option value="180" selected>South</option><option value="225">Southwest</option><option value="270">West</option><option value="315">Northwest</option></select>
-        </label>
-      </div>
-      <details class="more">
+      <details class="more" id="more">
         <summary>Section, topsoil, slopes and soil factors</summary>
         <div class="grid2">
-          <label class="lab">Slab or paving section (in)<input id="section" type="number" step="1" value="0" min="0"></label>
-          <label class="lab">Topsoil strip (in)<input id="topsoil" type="number" step="1" value="6" min="0"></label>
-          <label class="lab">Cut slope (H:1)<input id="cutH" type="number" step="0.5" value="3" min="0"></label>
-          <label class="lab">Fill slope (H:1)<input id="fillH" type="number" step="0.5" value="3" min="0"></label>
-          <label class="lab">Shrink (%)<input id="shrink" type="number" step="1" value="15"></label>
-          <label class="lab">Swell (%)<input id="swell" type="number" step="1" value="25"></label>
+          <label class="lab" id="sectionLab">Slab or paving section (in)<input id="section" type="number" step="1" value="0" min="0" max="48"></label>
+          <label class="lab">Topsoil strip (in)<input id="topsoil" type="number" step="1" value="6" min="0" max="24"></label>
+          <label class="lab"><span id="cutLabT">Cut slope (H:1)</span><input id="cutH" type="number" step="0.5" value="3" min="0" max="20"></label>
+          <label class="lab" id="fillLab">Fill slope (H:1)<input id="fillH" type="number" step="0.5" value="3" min="0" max="20"></label>
+          <label class="lab">Shrink (%)<input id="shrink" type="number" step="1" value="15" min="-10" max="50"></label>
+          <label class="lab">Swell (%)<input id="swell" type="number" step="1" value="25" min="0" max="100"></label>
         </div>
         <p class="hint tiny" id="soilNote">Shrink and swell are set from the mapped soil once the site loads. Change them if you know better.</p>
       </details>
       <button class="btn red wide" id="runBtn" type="button" disabled>Check the grade</button>
-      <p class="hint" id="runMsg"></p>
+      <p class="hint" id="runMsg" aria-live="polite"></p>
     </div>
 
     <div class="step" id="s4" hidden>
@@ -105,8 +126,9 @@
 
   <div class="mapwrap">
     <div id="map" aria-label="Map"></div>
+    <div class="cross" id="cross" hidden aria-hidden="true"></div>
     <div class="legend" id="legend" hidden></div>
-    <div class="busy" id="busy" hidden><span></span><b id="busyMsg">Loading</b></div>
+    <div class="busy" id="busy" hidden role="status"><div class="busy-in"><b id="busyMsg">Loading</b><span id="busyNote"></span><button class="btn small" id="cancelBtn" type="button">Cancel</button></div></div>
   </div>
 </section>
 
@@ -118,20 +140,20 @@
   <div class="card">
     <h2>Trucks and haul</h2>
     <div class="grid4">
-      <label class="lab">Truck (CY)<input id="truckCY" type="number" value="14" min="1"></label>
-      <label class="lab">Trucks<input id="trucks" type="number" value="2" min="1"></label>
-      <label class="lab">One-way miles<input id="miles" type="number" value="5" min="0" step="0.5"></label>
-      <label class="lab">Hours a day<input id="hours" type="number" value="9" min="1"></label>
-      <label class="lab">Your price per yard (optional)<input id="price" type="number" min="0" step="0.5" placeholder="$ / bank CY"></label>
+      <label class="lab">Truck (CY)<input id="truckCY" type="number" value="14" min="1" max="40"></label>
+      <label class="lab">Trucks<input id="trucks" type="number" value="2" min="1" max="100"></label>
+      <label class="lab">One-way miles<input id="miles" type="number" value="5" min="0" max="200" step="0.5"></label>
+      <label class="lab">Hours a day<input id="hours" type="number" value="9" min="1" max="24"></label>
+      <label class="lab">Your price per yard (optional)<input id="price" type="number" min="0" max="1000" step="0.5" placeholder="$ / bank CY"></label>
     </div>
     <div id="haulOut"></div>
   </div>
-  <div class="card">
+  <div class="card dl">
     <h2>Download the ground</h2>
-    <p>Free files of the existing ground for your CAD or takeoff software, from the same public lidar. Each file names the dataset, the agency, the flight year and the grid.</p>
+    <p>Free files of the existing ground for your CAD or takeoff software, from the same public USGS data. The contour and surface files name the dataset, agency, year and grid. The point file is a plain P,N,E,Z,D list; its source note is a separate download.</p>
     <div class="grid4">
       <label class="lab">Coordinates
-        <select id="zone"><option value="2275">Texas North (4201)</option><option value="2276">Texas North Central (4202)</option><option value="2277">Texas Central (4203)</option><option value="2278">Texas South Central (4204)</option><option value="2279">Texas South (4205)</option></select>
+        <select id="zone"><option value="2275">TX North (4201)</option><option value="2276">TX North Central (4202)</option><option value="2277">TX Central (4203)</option><option value="2278">TX South Central (4204)</option><option value="2279">TX South (4205)</option></select>
       </label>
       <label class="lab">Contour interval
         <select id="cint"><option value="1">1 ft</option><option value="2">2 ft</option><option value="0.5">0.5 ft</option></select>
@@ -141,8 +163,10 @@
       <button class="btn ghost" id="dlDxf" type="button">Contours (DXF)</button>
       <button class="btn ghost" id="dlXml" type="button">Surface (LandXML)</button>
       <button class="btn ghost" id="dlCsv" type="button">Points (CSV)</button>
+      <button class="btn ghost" id="dlTxt" type="button">Source note (TXT)</button>
       <button class="btn ghost" id="printBtn" type="button">Print the result</button>
     </div>
+    <p class="hint" id="dlMsg" aria-live="polite"></p>
     <p class="pitch">ASC flies current data and checks it on the ground against field shots and benchmarks, so your topo matches today's site. <a href="#" data-cta="topo">Request a field-verified topo</a></p>
   </div>
 </section>
@@ -150,8 +174,9 @@
 <section class="how">
   <h2>How the numbers are worked out</h2>
   <ul>
-    <li><b>Ground.</b> USGS 3DEP lidar, read at about a 1 m grid where Texas has it. Where only coarser public data exists, the result says so.</li>
+    <li><b>Ground.</b> USGS 3DEP lidar, read at about a 1 m grid where Texas has it. Where the USGS index shows no lidar, the 10 m USGS elevation model: the result says so, rounds the yards harder, and the downloads carry it at its own 10 m spacing.</li>
     <li><b>Grade.</b> Your finished surface, less any slab or paving section, compared with the ground after the topsoil strip. Side slopes run out from the edge at the ratio you set until they meet the ground.</li>
+    <li><b>Ponds.</b> The outline is the top of bank. The bottom sits at the depth you set below the lowest point on the rim, with side slopes down from the outline. Storage is counted up to that low point.</li>
     <li><b>Yards.</b> Cut is in-place yards. Fill is compacted yards. Import or export = fill &divide; (1 &minus; shrink) &minus; cut, in in-place yards. Truckloads use loose yards, which add swell.</li>
     <li><b>Final quantities</b> come from a topographic survey of the site as it is today, with the design surface from your engineer.</li>
   </ul>
@@ -168,8 +193,9 @@
 
 <footer class="ftr">Adams Surveying Company &middot; Texas &middot; (469) 317-0250 &middot; <a href="https://www.txasc.com/">txasc.com</a></footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/proj4.js"></script>
+<script src="texas.js"></script>
 <script src="engine.js"></script>
 <script src="export.js"></script>
 <script src="grade.js"></script>
