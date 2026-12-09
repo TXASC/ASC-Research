@@ -1,5 +1,6 @@
 /* ASC Site Grade Check: ground downloads (DXF contours, LandXML surface, CSV points).
-   Every file carries the citation: dataset, agency, flight year, grid, datums, and the date it was made. */
+   DXF and LandXML carry the citation (dataset, agency, flight year, grid, datums, date). The CSV is a plain
+   P,N,E,Z,D file whose D code names the source; its citation goes in a separate source note. */
 (function(root){
 "use strict";
 
@@ -54,7 +55,7 @@ ${meta.lines.map(esc).join("\n")}
 <Units><Imperial areaUnit="squareFoot" linearUnit="USSurveyFoot" volumeUnit="cubicYard" temperatureUnit="fahrenheit" pressureUnit="inchHG" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>
 <CoordinateSystem desc="${esc(meta.zoneName)}" epsgCode="${meta.epsg}" verticalDatum="NAVD88" horizontalDatum="NAD83"/>
 <Application name="ASC Site Grade Check" manufacturer="Adams Surveying Company" version="demo"/>
-<Surfaces><Surface name="Existing ground (public lidar)" desc="${esc(meta.lines[0])}"><Definition surfType="TIN">
+<Surfaces><Surface name="${esc(meta.surfaceName || "Existing ground")}" desc="${esc(meta.lines[0])}"><Definition surfType="TIN">
 <Pnts>
 ${pts.join("\n")}
 </Pnts>
@@ -68,10 +69,11 @@ ${faces.join("\n")}
 
 function csv(grid, toSP, meta, maxPts){
   const {nx, ny, dx, dy, x0, ytop, z} = grid, step = Math.max(1, Math.ceil(Math.sqrt(nx * ny / (maxPts || 60000))));
-  const out = meta.lines.map(l => "# " + l.replace(/,/g, ";")); out.push("P,N,E,Z,D"); let id = 0;
+  // header row only: many CAD importers reject comment lines. The source note is its own download.
+  const out = ["P,N,E,Z,D"], code = meta.code || "DEM"; let id = 0;
   for(let j = 0; j < ny; j += step) for(let i = 0; i < nx; i += step){
     const v = z[j * nx + i]; if(!(v === v)) continue; const [e, n] = toSP(x0 + (i + 0.5) * dx, ytop - (j + 0.5) * dy);
-    out.push(`${++id},${n.toFixed(3)},${e.toFixed(3)},${v.toFixed(3)},LIDAR`);
+    out.push(`${++id},${n.toFixed(3)},${e.toFixed(3)},${v.toFixed(3)},${code}`);
   }
   return out.join("\r\n") + "\r\n";
 }
