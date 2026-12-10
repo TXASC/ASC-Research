@@ -694,7 +694,9 @@ function terrainFlags(res){
 function source(){
   if(S.src === "unknown") return "Rough estimate from public USGS 3DEP elevation data. The USGS lidar index didn't answer, so the source grid isn't confirmed. A topographic survey gives a true surface.";
   if(S.src === "coarse") return "Rough estimate from the USGS 10 m elevation model, not lidar. The USGS index shows no public lidar at this site, so small grade changes don't show. A topographic survey gives a true surface.";
-  return `Public USGS 3DEP terrain, sampled at about ${fmt(S.frame.resM, 1)} m. The index shows lidar coverage near the site; the returned raster’s capture date is unconfirmed. A topographic survey sets final quantities.`;
+  // cite the lidar project the USGS index names here; the elevation service blends sources, so say that too
+  const L0 = S.lidar;
+  return `Estimate from public lidar: the USGS 3DEP index shows ${L0.project}${L0.year ? `, flown ${L0.year}` : ""}, ${L0.gsd ? fmt(L0.gsd, 0) + " m" : "1 m"} grid, here. Read from the 3DEP elevation service at about ${fmt(S.frame.resM, 1)} m, which can blend in other sources at the edges. A topographic survey sets final quantities.`;
 }
 function drawResult(res){
   const p = res.params, net = res.netCY, balanced = !p.pond && isBalanced(res);
@@ -859,7 +861,10 @@ function drawHaul(){
 /* ===== Downloads ===== */
 function citation(kind){
   const d = new Date().toISOString().slice(0, 10), zone = ZONES[$("#zone").value];
-  const src = "Public USGS 3DEP elevation service. The exact contributing terrain tile and capture date are not confirmed";
+  const L0 = S.lidar;
+  const src = S.src === "lidar" ? `USGS 3DEP lidar; the 3DEP index names project ${L0.project}${L0.year ? `, flown ${L0.year}` : ""}${L0.ql ? `, ${L0.ql}` : ""}, ${L0.gsd || 1} m DEM, at this site. Read through the 3DEP elevation service, which can blend sources at tile edges`
+    : S.src === "coarse" ? "USGS 3DEP 1/3 arc-second (about 10 m) elevation model. The USGS index shows no public lidar at this site; this is NOT lidar"
+    : "USGS 3DEP elevation data. The lidar index didn't answer, so the source grid isn't confirmed";
   const g = exportGrid(), how = `Export vertex spacing about ${fmt(g.dx / M_FT, 1)} m. Interpolated grid, not native resolution`;
   return [`Existing ground: ${src}. Agency: U.S. Geological Survey, 3D Elevation Program. Public domain.`,
     `${how}, from the 3DEP elevation service on ${d}. ${kind}.`,
