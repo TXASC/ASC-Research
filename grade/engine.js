@@ -76,7 +76,7 @@ function solveAt(prep, p, T, wantDepth){
   const surf = surfaceFn(prep.pad, p), sec = p.section || 0, top = p.topsoil || 0;
   const cutK = p.cutH > 0 ? 1 / p.cutH : Infinity, fillK = p.fillH > 0 ? 1 / p.fillH : Infinity;
   const depth = wantDepth ? new Float32Array(N).fill(NaN) : null;
-  let lowest = Infinity, storage = 0, cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0;
+  let lowest = Infinity, storage = 0, cut = 0, fill = 0, strip = 0, padCut = 0, padFill = 0, slopeCut = 0, slopeFill = 0, disturbed = 0, edge = false, padCells = 0, padNoData = 0, slopeCells = 0, gapCells = 0, gapVol = 0;
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
     const k = j * nx + i, zk = z[k];
     if(inside[k] && p.pond){
@@ -103,13 +103,27 @@ function solveAt(prep, p, T, wantDepth){
       if(depth) depth[k] = d;
       continue;
     }
-    if(!(zk === zk) || p.pond) continue;
+    if(p.pond) continue;
+    if(!(zk === zk)){
+      // no ground here: would a side slope reach this cell? Assume the ground stays at the nearest edge's level
+      // (a lower bound: on ground that keeps rising or falling the slope runs farther). Counted as a gap, never as yards.
+      let ze = sample(grid, bx[k], by[k]);
+      if(!(ze === ze) && dist[k] > 0){ // the edge itself may sit in the gap: read just inside the outline instead
+        const x = grid.x0 + (i + 0.5) * dx, y = grid.ytop - (j + 0.5) * dy, ux = (bx[k] - x) / dist[k], uy = (by[k] - y) / dist[k];
+        for(let s = 1; s <= 3 && !(ze === ze); s++) ze = sample(grid, bx[k] + ux * dx * s, by[k] + uy * dy * s);
+      }
+      if(!(ze === ze)) continue;
+      const dp = surf(bx[k], by[k], T) - sec, e = ze - top, d0 = dist[k]; let d = 0;
+      if(e > dp){ const s = dp + d0 * cutK; if(e > s) d = s - e; } else { const s = dp - d0 * fillK; if(s > e) d = s - e; }
+      if(d !== 0){ gapCells++; gapVol += Math.abs(d) * cell; }
+      continue;
+    }
     const dp = surf(bx[k], by[k], T) - sec, e = zk - top, d0 = dist[k];
     let d = 0;
     if(e > dp){ const s = dp + d0 * cutK; if(e > s) d = s - e; }       // cut slope rises away from the pad
     else { const s = dp - d0 * fillK; if(s > e) d = s - e; }            // fill slope falls away from the pad
     if(d !== 0){
-      strip += top * cell; disturbed += cell;
+      strip += top * cell; disturbed += cell; slopeCells++;
       if(d > 0){ fill += d * cell; slopeFill += d * cell; } else { cut -= d * cell; slopeCut -= d * cell; }
       if(depth) depth[k] = d;
       if(i === 0 || j === 0 || i === nx - 1 || j === ny - 1) edge = true;
@@ -120,6 +134,7 @@ function solveAt(prep, p, T, wantDepth){
   return {T, cutCY, fillCY, netCY, looseCY: Math.abs(netCY) * (1 + swell), stripCY: strip / CY,
     padCutCY: padCut / CY, padFillCY: padFill / CY, slopeCutCY: slopeCut / CY, slopeFillCY: slopeFill / CY,
     disturbedSqft: disturbed, storageCF: storage, slopesClipped: edge, padNoDataShare: padCells ? padNoData / padCells : 1,
+    slopeGapSqft: gapCells * cell, slopeGapShare: gapCells ? gapCells / (gapCells + slopeCells) : 0, slopeGapCY: gapVol / CY, // ground missing where the side slopes would run
     pondLowest: isFinite(lowest) ? lowest : null, depth}; // pondLowest: the deepest point the pond actually reaches (side slopes may meet first)
 }
 

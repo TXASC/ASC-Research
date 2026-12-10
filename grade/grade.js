@@ -493,8 +493,11 @@ $("#tryExample").addEventListener("click", async () => {
 });
 const compare = window.GradeCompare;
 let scenarioCache, comparisonBase, selectedGrade = "Base";
-const completeGrade = r => r?.ok && !r.slopesClipped && r.padNoDataShare <= .05;
-const declinedRes = r => !!(r && r.ok && (r.slopesClipped || r.padNoDataShare > 0.25));
+// slope gap: ground missing where the side slopes would run. A large one (over 5% of the yards, or a quarter of the
+// slope area) means the totals can't be given; a small one still keeps the rating below High.
+const slopeGapBig = r => !!(r && r.ok && r.slopeGapSqft > 0 && (r.slopeGapCY > 0.05 * Math.max(1, r.cutCY + r.fillCY) || r.slopeGapShare > 0.25));
+const completeGrade = r => r?.ok && !r.slopesClipped && r.padNoDataShare <= .05 && !(r.slopeGapSqft > 0);
+const declinedRes = r => !!(r && r.ok && (r.slopesClipped || r.padNoDataShare > 0.25 || slopeGapBig(r)));
 function renderCompare(res){
   const panel = $("#compareGrades"), impact = $("#compareImpact");
   panel.hidden = !res || res.params.pond || declinedRes(res);
@@ -781,7 +784,7 @@ function source(){
 function drawResult(res){
   const p = res.params, net = res.netCY, balanced = !p.pond && isBalanced(res);
   const cap = raw("truckCY"), truck = cap >= 1 && cap <= 40 ? cap : null, loads = balanced ? 0 : truck === null ? null : Math.ceil(res.looseCY / truck);
-  const partialHaul = res.slopesClipped || res.padNoDataShare > .05;
+  const partialHaul = res.slopesClipped || res.padNoDataShare > .05 || res.slopeGapSqft > 0;
   const acft = res.storageCF / SQFT_AC, loadsTxt = loads === null ? "loads need a truck size" : `${fmt(loads, 0)} truckload${loads === 1 ? "" : "s"}`;
   // one plain sentence
   // ponds: the depth actually reached (the side slopes can meet before the bottom you set), and the average dig
@@ -798,6 +801,8 @@ function drawResult(res){
   if(declined) line = "Public data can't size this one. A survey can.";
   const declineWhy = !declined ? "" : clipped
     ? "Even after reading the widest area the public data allows, the side slopes run off its edge, so the real yards are higher by an amount this data can't show."
+    : slopeGapBig(res) && res.padNoDataShare <= 0.25
+    ? `The side slopes run into ground the public data doesn't cover (about ${fmt(sig(res.slopeGapSqft, 2), 0)} sq ft), and that ground holds at least ${yards(res.slopeGapCY)} CY this data can't count. A topographic survey measures it.`
     : `About ${fmt(res.padNoDataShare * 100, 0)}% of the outline has no public ground data, so the yards can't be totaled.`;
   const tiles = p.pond
     ? [["Dirt to dig out", `${yards(res.cutCY)} CY`, `in place, about ${fmt(avgDig, 1)} ft deep on average`], ["Storage", `${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} ac-ft`, "to the low rim"], ["Truckloads", loads === null ? "—" : fmt(loads, 0), truck === null ? "truck size needed" : `out, at ${fmt(truck, 1)} CY`]]
@@ -844,6 +849,7 @@ function drawResult(res){
       + (hiSS ? ` This soil is mapped as high shrink-swell clay${soil.pi != null ? ` (plasticity index about ${fmt(soil.pi, 0)})` : ""}. Pads on it often call for select fill or treatment; the geotechnical report sets that.` : ""), hiSS ? "warn" : "");
   } else if(S.soilFailed) ck("Soil", "typical values used", "The NRCS soil map didn't answer, so shrink and swell are typical values, not set from the soil.", "warn");
   if(!p.pond && (p.cutH === 0 || p.fillH === 0)) ck("Side slopes", "vertical edge", "A 0 slope means a vertical edge, as with a retaining wall. The wall itself isn't in these yards.");
+  if(!declined && res.slopeGapSqft > 0) ck("Data gaps", "where the side slopes run", `About ${fmt(sig(res.slopeGapSqft, 2), 0)} sq ft of the ground the side slopes reach has no public data, so at least ${yards(res.slopeGapCY)} CY there isn't counted and the yards are low.`, "warn");
   if(!declined && res.padNoDataShare > 0.05) ck("Data gaps", `${pct(res.padNoDataShare)} of the outline`, `About ${pct(res.padNoDataShare)} of the outline has no public ground data and isn't counted.`, "warn");
   if(feat && feat !== "pending" && (feat.buildings == null || feat.water == null)) ck(feat.buildings == null && feat.water == null ? "Buildings and water" : feat.buildings == null ? "Buildings" : "Water", "not checked",
     `The ${feat.buildings == null && feat.water == null ? "building and water maps" : feat.buildings == null ? "FEMA building map" : "USGS water map"} didn't answer on this run, so ${feat.buildings == null && feat.water == null ? "they aren't" : "it isn't"} checked.`);
@@ -863,7 +869,7 @@ function drawResult(res){
     ["Area", p.pond ? `Outline (top of bank): ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres.`
       : `Outline: ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres. With the side slopes out to where they meet the ground, the work covers about ${fmt(worked, 2)} acres.`]
   ];
-  const cf = G.confidence({src: S.src, year: S.lidar && S.lidar.year, now: new Date().getFullYear(), noData: res.padNoDataShare, clipped: res.slopesClipped, water: tf.low, steep: tf.steep, floodBelow: fl.below});
+  const cf = G.confidence({src: S.src, year: S.lidar && S.lidar.year, now: new Date().getFullYear(), noData: res.padNoDataShare, clipped: res.slopesClipped, slopeGap: res.slopeGapSqft > 0 ? res.slopeGapShare || 0.01 : 0, water: tf.low, steep: tf.steep, floodBelow: fl.below});
   S.conf = cf;
   const confHtml = `<details class="conf conf-${cf.level.toLowerCase()}"><summary><span class="conf-dot" aria-hidden="true"></span>Confidence: <b>${cf.level}</b><span class="conf-why">Why</span></summary><ul>${cf.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul></details>`;
   const pr = CONFIG.proof;
@@ -971,7 +977,7 @@ function haulVals(){
 function drawHaul(){
   const r = S.res; if(!r) return; const bank = Math.abs(r.netCY), v = haulVals();
   if(v.err){ $("#haulOut").innerHTML = `<p class="bad">${esc(v.err)}</p>`; return; }
-  if(r.slopesClipped || r.padNoDataShare > .05){ $("#haulOut").innerHTML = "<p>Haul estimate unavailable: terrain coverage is incomplete.</p>"; return; }
+  if(r.slopesClipped || r.padNoDataShare > .05 || r.slopeGapSqft > 0){ $("#haulOut").innerHTML = "<p>Haul estimate unavailable: terrain coverage is incomplete.</p>"; return; }
   if(!r.params.pond && isBalanced(r)){ $("#haulOut").innerHTML = `<p>The site balances, so no trucks cross the gate. Dirt still moves on site from cut to fill.</p>`; return; }
   const h = E.haul(r.looseCY, {truckCY: v.truckCY, trucks: v.trucks, miles: v.miles, hours: v.hours, pricePerCY: v.price || 0, bankCY: bank});
   $("#haulOut").innerHTML = `<table class="nums">
@@ -1188,19 +1194,27 @@ $("#importOutline").addEventListener("change", async e => {
   const say = (t, bad) => { const m = S.step === "find" ? $("#findMsg") : $("#importMsg"); m.textContent = t; m.classList.toggle("bad", !!bad); };
   if(f.size > 20e6) return say("That file is over 20 MB.", true);
   if(/\.kmz$/i.test(f.name)) return say("KMZ is a zipped KML. Save it as KML and import that.", true);
-  const text = await f.text(); let ring = null;
-  if(/\.dxf$/i.test(f.name) || /^\s*0\s*\r?\n\s*SECTION/.test(text)){
-    const sp = G.parseDXF(text); if(!sp) return say("No closed polyline in that DXF. Draw the outline as one closed polyline.", true);
-    ring = dxfToLL(sp); if(!ring) return say("Those DXF coordinates don't land in Texas in any State Plane zone. The file needs Texas State Plane coordinates in US survey feet.", true);
-  } else {
-    const ll = /<kml|<coordinates/i.test(text) ? G.parseKML(text) : G.parseGeoJSON(text);
-    ring = ll ? ll.map(([lat, lng]) => [lng, lat]) : null;
-  }
+  const text = await f.text(); let ring = null, arcs = false;
+  const why = {hole: "That outline has a hole in it, and Site Grade Check can't leave a hole ungraded. Draw the parts around the hole as separate areas, or import the outline without the hole if that ground gets graded too.",
+    many: n => `That file has ${n} separate shapes. Import one outline at a time.`,
+    open: "The outline in that DXF isn't closed. Close the polyline in CAD (or join its ends) and import it again; the tool won't guess the missing side."};
+  const isDXF = /\.dxf$/i.test(f.name) || /^\s*0\s*\r?\n\s*SECTION/.test(text);
+  const got = isDXF ? G.parseDXFOutline(text) : /<kml|<coordinates/i.test(text) ? G.parseKMLOutline(text) : G.parseGeoJSONOutline(text);
+  if(got.error === "hole") return say(why.hole, true);
+  if(got.error === "many") return say(why.many(got.count), true);
+  if(got.error === "open") return say(why.open, true);
+  if(isDXF){
+    if(!got.ring) return say("No closed polyline in that DXF. Draw the outline as one closed polyline.", true);
+    ring = dxfToLL(got.ring); arcs = !!got.arcs; if(!ring) return say("Those DXF coordinates don't land in Texas in any State Plane zone. The file needs Texas State Plane coordinates in US survey feet.", true);
+  } else ring = got.ring ? got.ring.map(([lat, lng]) => [lng, lat]) : null;
   if(!ring) return say("No outline found. Use a KML or GeoJSON polygon, or a closed DXF polyline.", true);
   if(ring.length > 400) return say(`That outline has ${ring.length} corners. Simplify it to 400 or fewer.`, true);
   const c = ringCenter(ring); if(!inTexas(c[1], c[0])) return say(OUTSIDE, true);
   if(!S.pt){ S.pt = {lat: c[1], lng: c[0], label: f.name}; if(!/\.dxf$/i.test(f.name)) $("#zone").value = zoneFor(c[1], c[0]); $("#placeLine").textContent = f.name; }
-  setDrawing(false); clearOutline(); setOutline(ring); say(`Imported ${ring.length} corners from ${f.name}.`);
+  setDrawing(false); clearOutline(); setOutline(ring);
+  // say what came in before anything is calculated, so a wrong shape or scale shows up here
+  const sqft = ringAcres(ring) * SQFT_AC;
+  say(`Imported from ${f.name}: ${fmt(sqft / SQFT_AC, sqft < SQFT_AC ? 2 : 1)} acres (${fmt(sqft, 0)} sq ft), ${arcs ? "curves kept, " : ""}${ring.length} points. Check the shape on the map before getting the answer.`);
 });
 // a design surface or a newer topo, measured against the public ground
 $("#surfFile").addEventListener("change", async e => {
@@ -1209,21 +1223,29 @@ $("#surfFile").addEventListener("change", async e => {
   if(!S.res || !S.frame) return bad("Run a check first, then load the surface.");
   if(f.size > 60e6) return bad("That file is over 60 MB.");
   out.innerHTML = "<p>Reading the file</p>"; await sleep(20);
-  const text = await f.text(), surf = /<(\w+:)?(LandXML|Pnts)/i.test(text) ? G.parseLandXML(text) : G.parseCSVPoints(text);
+  const text = await f.text(), isXML = /<(\w+:)?(LandXML|Pnts)/i.test(text), surf = isXML ? G.parseLandXML(text) : G.parseCSVPoints(text);
+  if(surf && surf.error === "units") return bad(`That LandXML gives its units as "${esc(surf.unit)}", which this tool doesn't read. Export it in US survey feet, feet or meters.`);
+  if(surf && surf.error === "hidden") return bad(`Every triangle in that LandXML (${fmt(surf.hidden, 0)}) is marked hidden, so there's no surface to compare.`);
   if(!surf) return bad("That file has no TIN surface (LandXML points and faces) or P,N,E,Z points.");
+  if(surf.epsg && String(surf.epsg) !== $("#zone").value)
+    return bad(ZONES[surf.epsg] ? `That file says it's in ${esc(ZONES[surf.epsg].name)}, but the zone under CAD files is ${esc(ZONES[$("#zone").value].name)}. Pick the file's zone there and load it again.`
+      : `That file says its coordinates are EPSG:${fmt(surf.epsg, 0)}, which isn't one of the Texas State Plane zones in US survey feet this tool reads. Export it in the site's State Plane zone.`);
   const code = "EPSG:" + $("#zone").value, P = S.frame.P;
   const z = G.surfaceGrid(S.gridUS, surf, (e2, n2) => { const [lng, lat] = proj4(code, "EPSG:4326", [e2, n2]); return P.f([lng, lat]); });
   let hit = 0; for(const v of z) if(v === v) hit++;
   if(!hit) return bad(`None of that surface falls on this site in ${esc(ZONES[$("#zone").value].name)}. Check the zone under CAD files, and that the file is in US survey feet.`);
   const design = $("#surfKind").value === "design", d = G.surfaceDiff(S.gridUS, z, design ? S.pad : null);
+  // what was read: units, coordinate system, hidden triangles and the surface's own area, so a wrong file shows up here
+  const read = isXML ? `<p class="hint">Read ${fmt(surf.faces.length, 0)} triangles covering ${fmt(surf.sqft / SQFT_AC, 2)} acres${surf.hidden ? `; skipped ${fmt(surf.hidden, 0)} the file marks hidden` : ""}. Units: ${surf.unitGiven ? ({ussurveyfoot: "US survey feet", foot: "feet", internationalfoot: "international feet", meter: "meters", millimeter: "millimeters", centimeter: "centimeters", kilometer: "kilometers"}[surf.unit.replace(/[\s_-]/g, "").toLowerCase()] || esc(surf.unit)) : "not stated, read as US survey feet"}. Coordinates: ${surf.epsg ? esc(ZONES[surf.epsg].name) : surf.csName ? esc(surf.csName) + ", read in the zone under CAD files" : "not stated, read in the zone under CAD files"}. A difference only counts as ground moved once the file's units and a control point are checked.</p>`
+    : `<p class="hint">Read ${fmt(surf.pts.length, 0)} points, as US survey feet in the zone under CAD files.</p>`;
   if(!d.sqft) return bad(design ? "The surface doesn't reach into the outline." : "The surface doesn't overlap the area read.");
   drawHeat({depth: d.depth}, false);
   const back = `<button class="btn small" type="button" id="surfBack">Show the grade map again</button>`;
   out.innerHTML = design
     ? `<table class="nums"><tr><th>Against your design, inside the outline</th><td>cut ${yards(d.cutCY)} CY · fill ${yards(d.fillCY)} CY</td></tr><tr><th>Covered</th><td>${fmt(d.sqft, 0)} of the ${fmt(S.res.padSqft, 0)} sq ft outline${d.sqft < S.res.padSqft * 0.95 ? " (the design doesn't cover all of it)" : ""}</td></tr></table>
-       <p class="hint">Straight surface-to-ground volumes, with no topsoil, section or shrink applied. The map now shows design minus ground.</p>${back}`
+       <p class="hint">Straight surface-to-ground volumes, with no topsoil, section or shrink applied. The map now shows design minus ground.</p>${read}${back}`
     : `<p>Since the lidar ${S.lidar && S.lidar.year ? `flight in ${S.lidar.year}` : "was read"}, across ${fmt(d.sqft / SQFT_AC, 2)} acres the surface you loaded sits up to ${fmt(d.maxUp, 1)} ft higher and ${fmt(d.maxDown, 1)} ft lower: about ${yards(d.fillCY)} CY added and ${yards(d.cutCY)} CY removed.</p>
-       <p class="hint">Differences under a few tenths of a foot are within the lidar's error. The map now shows the newer surface minus the lidar. Where the ground has changed, the yards above are off by about that much.</p>${back}`;
+       <p class="hint">Differences under a few tenths of a foot are within the lidar's error. The map now shows the newer surface minus the lidar. Where the ground has changed, the yards above are off by about that much.</p>${read}${back}`;
   $("#surfBack").addEventListener("click", () => { drawHeat(S.res, false); out.innerHTML = ""; });
 });
 

@@ -91,3 +91,47 @@ test("DXF import skips contours and takes the outline layer", () => {
   const plain = ["0","SECTION","2","ENTITIES", contour, lw("0", [[0,0],[5,0],[5,5]], true), lw("0", [[0,0],[50,0],[50,50],[0,50]], true), "0","ENDSEC","0","EOF"].join("\n");
   a.equal(S.parseDXF(plain).length, 4);
 });
+
+test('LandXML: faces marked invisible are skipped, and units and coordinate system are read', () => {
+  const g = grid(20, () => 500, 10);
+  let xml = X.landxml(g, (x, y) => [x, y], {date: '2026-12-10', lines: ['test']});
+  const all = S.parseLandXML(xml);
+  let n = 0; const hid = xml.replace(/<F>/g, () => (n++ % 2 ? '<F i="1">' : '<F>'));
+  const vis = S.parseLandXML(hid);
+  a.equal(vis.hidden, Math.floor(n / 2)); a.equal(vis.faces.length + vis.hidden, all.faces.length);
+  a.ok(Math.abs(vis.sqft - all.sqft / 2) < all.sqft * 0.02);
+  a.equal(S.parseLandXML(xml.replace(/<F>/g, '<F i="1">')).error, 'hidden');
+  // meters come back in US survey feet, and an unknown unit is refused
+  const m = xml.replace(/<Units>[\s\S]*?<\/Units>/, '<Units><Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter"/></Units>');
+  const mm = S.parseLandXML(m); a.equal(mm.unit, 'meter'); a.ok(Math.abs(mm.pts[0][2] - 500 * 3937 / 1200) < 1e-6);
+  a.equal(S.parseLandXML(xml.replace(/linearUnit="[^"]+"/, 'linearUnit="chain"')).error, 'units');
+  const cs = S.parseLandXML(xml.replace(/<CoordinateSystem[^>]*>/, '<CoordinateSystem epsgCode="2276" name="TX83-NCF"/>'));
+  a.equal(cs.epsg, 2276); a.equal(cs.csName, 'TX83-NCF');
+});
+
+test('ground missing where the side slopes run is counted as a gap, not quietly left out', () => {
+  // steep ground: the 2:1 cut slope on the uphill side runs well past the pad
+  const full = grid(80, (x, y) => 600 + x * 0.3), pad = sq(150, 150, 100), p = {mode: 'elev', target: 645, cutH: 2, fillH: 2};
+  const holed = grid(80, (x, y) => (x > 252 && x < 280 && y > 140 && y < 260) ? NaN : 600 + x * 0.3);
+  const r0 = E.run(full, pad, p), r1 = E.run(holed, pad, p);
+  a.equal(r0.slopeGapSqft, 0); a.equal(r1.padNoDataShare, 0);
+  a.ok(r1.slopeGapSqft > 0); a.ok(r1.cutCY < r0.cutCY);
+  a.ok(r1.slopeGapCY > 0 && r1.slopeGapCY <= (r0.cutCY - r1.cutCY) * 1.05); // a lower bound on what the gap hides
+  a.notEqual(S.confidence({src: 'lidar', year: 2022, now: 2026, slopeGap: r1.slopeGapShare}).level, 'High');
+});
+
+test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay arcs', () => {
+  const ring = [[-97.3, 32.7], [-97.2, 32.7], [-97.2, 32.8], [-97.3, 32.7]], hole = [[-97.26, 32.72], [-97.24, 32.72], [-97.24, 32.74], [-97.26, 32.72]];
+  a.equal(S.parseGeoJSONOutline(JSON.stringify({type: 'Polygon', coordinates: [ring, hole]})).error, 'hole');
+  a.equal(S.parseGeoJSONOutline(JSON.stringify({type: 'MultiPolygon', coordinates: [[ring], [ring]]})).error, 'many');
+  a.equal(S.parseKMLOutline('<kml><Polygon><outerBoundaryIs><LinearRing><coordinates>-97.3,32.7 -97.2,32.7 -97.2,32.8 -97.3,32.7</coordinates></LinearRing></outerBoundaryIs><innerBoundaryIs><LinearRing><coordinates>-97.26,32.72 -97.24,32.72 -97.24,32.74 -97.26,32.72</coordinates></LinearRing></innerBoundaryIs></Polygon></kml>').error, 'hole');
+  const lw = (layer, pts, closed, bulges) => ['0', 'LWPOLYLINE', '8', layer, '90', String(pts.length), '70', closed ? '1' : '0', ...pts.flatMap(([x, y], i) => ['10', String(x), '20', String(y), ...(bulges && bulges[i] ? ['42', String(bulges[i])] : [])])].join('\n');
+  const wrap = e => ['0', 'SECTION', '2', 'ENTITIES', e, '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  a.equal(S.parseDXFOutline(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], false))).error, 'open');
+  a.equal(S.parseDXF(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], false))), null);
+  // a 100 x 100 square whose top edge is a half circle bulging out (bulge 1): area 10,000 + pi * 50^2 / 2
+  const d = S.parseDXFOutline(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], true, [0, 0, 1, 0])));
+  const area = Math.abs(d.ring.reduce((s, p, i) => { const q = d.ring[(i + 1) % d.ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  a.ok(d.arcs); a.ok(Math.abs(area - (10000 + Math.PI * 2500 / 2)) < 60, String(area));
+  a.ok(d.ring.some(([x, y]) => y > 140)); // the arc's top, about 150
+});
