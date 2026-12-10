@@ -40,7 +40,7 @@ function drainage(res, look){
   for(const q of perimeter(pad, Math.max(g.dx, 2))){
     const zf = F(q.x, q.y), ox = q.x + q.nx * look, oy = q.y + q.ny * look, zo = E.sample(g, ox, oy);
     if(!(zo === zo)) continue;
-    total += q.len; if(zo > zf + 0.1) toward += q.len;
+    total += q.len; if(zo > zf + 0.5) toward += q.len; // half a foot of rise, so a level pad on level ground doesn't count
     if(!out || zo < out.z) out = {x: ox, y: oy, z: zo};
   }
   const slopePct = res.params.slopePct || 0;
