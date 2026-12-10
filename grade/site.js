@@ -213,6 +213,9 @@ const LX_UNITS = {meter: 3937 / 1200, millimeter: 3937 / 1200 / 1000, centimeter
   ussurveyfoot: 1, foot: 0.999998, internationalfoot: 0.999998};
 function parseLandXML(text){
   text = String(text || "");
+  // one surface per file: a file holding Existing and Design surfaces would otherwise be read as one mixed surface
+  const names = [...text.matchAll(/<(?:\w+:)?Surface\b([^>]*)>/gi)].map(m => (/\bname\s*=\s*"([^"]*)"/i.exec(m[1]) || [])[1] || "unnamed");
+  if(names.length > 1) return {error: "surfaces", names};
   const um = /<(?:\w+:)?(Metric|Imperial)\b[^>]*\blinearUnit\s*=\s*"([^"]+)"/i.exec(text), unit = um ? um[2] : null;
   const k = unit ? LX_UNITS[unit.replace(/[\s_-]/g, "").toLowerCase()] : 1;
   if(k == null) return {error: "units", unit};

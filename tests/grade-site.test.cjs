@@ -141,3 +141,13 @@ test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay ar
   a.ok(d.arcs); a.ok(Math.abs(area - (10000 + Math.PI * 2500 / 2)) < 60, String(area));
   a.ok(d.ring.some(([x, y]) => y > 140)); // the arc's top, about 150
 });
+
+test('LandXML with two surfaces is refused the same way in either order', () => {
+  const g = grid(10, () => 500, 10), one = X.landxml(g, (x, y) => [x, y], {date: '2026-12-10', lines: ['t'], surfaceName: 'Existing'});
+  const surf = name => one.match(/<Surface[\s\S]*?<\/Surface>/)[0].replace(/name="[^"]*"/, `name="${name}"`);
+  const two = (a1, b1) => one.replace(/<Surfaces>[\s\S]*<\/Surfaces>/, `<Surfaces>${surf(a1)}${surf(b1)}</Surfaces>`);
+  const ab = S.parseLandXML(two('Existing', 'Design')), ba = S.parseLandXML(two('Design', 'Existing'));
+  a.equal(ab.error, 'surfaces'); a.equal(ba.error, 'surfaces');
+  a.deepEqual(ab.names.slice().sort(), ba.names.slice().sort());
+  a.ok(S.parseLandXML(one).faces.length > 0);
+});
