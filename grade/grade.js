@@ -1222,6 +1222,7 @@ $("#surfFile").addEventListener("change", async e => {
   out.innerHTML = "<p>Reading the file</p>"; await sleep(20);
   const text = await f.text(), isXML = /<(\w+:)?(LandXML|Pnts)/i.test(text), surf = isXML ? G.parseLandXML(text) : G.parseCSVPoints(text);
   if(surf && surf.error === "units") return bad(`That LandXML gives its units as "${esc(surf.unit)}", which this tool doesn't read. Export it in US survey feet, feet or meters.`);
+  if(surf && surf.error === "xml") return bad("That file isn't well-formed XML, so it can't be read as LandXML. Export it again from the CAD program.");
   if(surf && surf.error === "surfaces") return bad(`That LandXML holds ${surf.names.length} surfaces (${surf.names.slice(0, 4).map(esc).join(", ")}${surf.names.length > 4 ? ", …" : ""}). Load one surface per file: export the existing ground or the design surface on its own, then load it.`);
   if(surf && surf.error === "hidden") return bad(`Every triangle in that LandXML (${fmt(surf.hidden, 0)}) is marked hidden, so there's no surface to compare.`);
   if(!surf) return bad("That file has no TIN surface (LandXML points and faces) or P,N,E,Z points.");

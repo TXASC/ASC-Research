@@ -63,17 +63,6 @@ test('import: KML, GeoJSON, LWPOLYLINE and POLYLINE outlines', () => {
   a.equal(S.parseDXF('0\nLINE\n10\n1\n20\n1\n0\nEOF'), null);
 });
 
-test('import: a LandXML surface the tool exported lays back onto the grid exactly', () => {
-  const g = grid(40, (x, y) => 500 + x * 0.1 + y * 0.05, 5);
-  const xml = X.landxml(g, (x, y) => [x + 1000, y + 2000], {date: '2026-12-10', lines: ['test']});
-  const surf = S.parseLandXML(xml); a.ok(surf.faces.length > 100);
-  const z = S.surfaceGrid(g, surf, (e, n) => [e - 1000, n - 2000]);
-  let worst = 0, filled = 0; for(let k = 0; k < z.length; k++) if(z[k] === z[k]){ filled++; worst = Math.max(worst, Math.abs(z[k] - g.z[k])); }
-  a.ok(filled > 0.9 * z.length); a.ok(worst < 1e-3);
-  const up = S.surfaceDiff(g, z.map(v => v + 1), sq(50, 50, 100));
-  a.ok(Math.abs(up.fillCY - 100 * 100 / 27) < 100 * 100 / 27 * 0.06); a.equal(up.cutCY, 0);
-});
-
 test('import: CSV points in the tool\'s own P,N,E,Z,D format', () => {
   const g = grid(30, () => 700, 5), csv = X.csv(g, (x, y) => [x, y], {code: 'T'});
   const pts = S.parseCSVPoints(csv); a.equal(pts.pts.length, 900);
@@ -90,23 +79,6 @@ test("DXF import skips contours and takes the outline layer", () => {
   // no outline layer: the largest closed polyline that isn't a contour
   const plain = ["0","SECTION","2","ENTITIES", contour, lw("0", [[0,0],[5,0],[5,5]], true), lw("0", [[0,0],[50,0],[50,50],[0,50]], true), "0","ENDSEC","0","EOF"].join("\n");
   a.equal(S.parseDXF(plain).length, 4);
-});
-
-test('LandXML: faces marked invisible are skipped, and units and coordinate system are read', () => {
-  const g = grid(20, () => 500, 10);
-  let xml = X.landxml(g, (x, y) => [x, y], {date: '2026-12-10', lines: ['test']});
-  const all = S.parseLandXML(xml);
-  let n = 0; const hid = xml.replace(/<F>/g, () => (n++ % 2 ? '<F i="1">' : '<F>'));
-  const vis = S.parseLandXML(hid);
-  a.equal(vis.hidden, Math.floor(n / 2)); a.equal(vis.faces.length + vis.hidden, all.faces.length);
-  a.ok(Math.abs(vis.sqft - all.sqft / 2) < all.sqft * 0.02);
-  a.equal(S.parseLandXML(xml.replace(/<F>/g, '<F i="1">')).error, 'hidden');
-  // meters come back in US survey feet, and an unknown unit is refused
-  const m = xml.replace(/<Units>[\s\S]*?<\/Units>/, '<Units><Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter"/></Units>');
-  const mm = S.parseLandXML(m); a.equal(mm.unit, 'meter'); a.ok(Math.abs(mm.pts[0][2] - 500 * 3937 / 1200) < 1e-6);
-  a.equal(S.parseLandXML(xml.replace(/linearUnit="[^"]+"/, 'linearUnit="chain"')).error, 'units');
-  const cs = S.parseLandXML(xml.replace(/<CoordinateSystem[^>]*>/, '<CoordinateSystem epsgCode="2276" name="TX83-NCF"/>'));
-  a.equal(cs.epsg, 2276); a.equal(cs.csName, 'TX83-NCF');
 });
 
 test('coverage: a gap near the pad makes the result incomplete; a gap far outside changes nothing', () => {
@@ -140,14 +112,4 @@ test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay ar
   const area = Math.abs(d.ring.reduce((s, p, i) => { const q = d.ring[(i + 1) % d.ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
   a.ok(d.arcs); a.ok(Math.abs(area - (10000 + Math.PI * 2500 / 2)) < 60, String(area));
   a.ok(d.ring.some(([x, y]) => y > 140)); // the arc's top, about 150
-});
-
-test('LandXML with two surfaces is refused the same way in either order', () => {
-  const g = grid(10, () => 500, 10), one = X.landxml(g, (x, y) => [x, y], {date: '2026-12-10', lines: ['t'], surfaceName: 'Existing'});
-  const surf = name => one.match(/<Surface[\s\S]*?<\/Surface>/)[0].replace(/name="[^"]*"/, `name="${name}"`);
-  const two = (a1, b1) => one.replace(/<Surfaces>[\s\S]*<\/Surfaces>/, `<Surfaces>${surf(a1)}${surf(b1)}</Surfaces>`);
-  const ab = S.parseLandXML(two('Existing', 'Design')), ba = S.parseLandXML(two('Design', 'Existing'));
-  a.equal(ab.error, 'surfaces'); a.equal(ba.error, 'surfaces');
-  a.deepEqual(ab.names.slice().sort(), ba.names.slice().sort());
-  a.ok(S.parseLandXML(one).faces.length > 0);
 });

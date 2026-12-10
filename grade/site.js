@@ -211,25 +211,31 @@ function closeRing(pts){
 // LandXML linear units to US survey feet (the State Plane zones here are in US survey feet)
 const LX_UNITS = {meter: 3937 / 1200, millimeter: 3937 / 1200 / 1000, centimeter: 3937 / 1200 / 100, kilometer: 3937 / 1.2,
   ussurveyfoot: 1, foot: 0.999998, internationalfoot: 0.999998};
-function parseLandXML(text){
-  text = String(text || "");
+/* LandXML through a real XML parser (the browser's DOMParser), so either quote style, entities, comments and
+   namespace prefixes read the same. Returns {pts, faces, hidden, sqft, unit, unitGiven, epsg, csName} or {error}. */
+function parseLandXML(text, Parser){
+  Parser = Parser || root.DOMParser; if(!Parser) return {error: "noparser"};
+  const doc = new Parser().parseFromString(String(text || ""), "application/xml");
+  if(doc.getElementsByTagName("parsererror").length) return {error: "xml"};
+  const all = name => Array.from(doc.getElementsByTagNameNS("*", name)), at = (el, n) => el ? el.getAttribute(n) : null;
   // one surface per file: a file holding Existing and Design surfaces would otherwise be read as one mixed surface
-  const names = [...text.matchAll(/<(?:\w+:)?Surface\b([^>]*)>/gi)].map(m => (/\bname\s*=\s*"([^"]*)"/i.exec(m[1]) || [])[1] || "unnamed");
-  if(names.length > 1) return {error: "surfaces", names};
-  const um = /<(?:\w+:)?(Metric|Imperial)\b[^>]*\blinearUnit\s*=\s*"([^"]+)"/i.exec(text), unit = um ? um[2] : null;
+  const surfs = all("Surface"); if(surfs.length > 1) return {error: "surfaces", names: surfs.map(el => at(el, "name") || "unnamed")};
+  const uel = all("Metric").concat(all("Imperial")).find(el => at(el, "linearUnit")), unit = uel ? at(uel, "linearUnit") : null;
   const k = unit ? LX_UNITS[unit.replace(/[\s_-]/g, "").toLowerCase()] : 1;
   if(k == null) return {error: "units", unit};
-  const cs = /<(?:\w+:)?CoordinateSystem\b([^>]*)>/i.exec(text), attr = n => cs && (new RegExp("\\b" + n + "\\s*=\\s*\"([^\"]*)\"", "i").exec(cs[1]) || [])[1];
-  const epsg = Number.isFinite(+attr("epsgCode")) && +attr("epsgCode") > 0 ? +attr("epsgCode") : null, csName = attr("horizontalCoordinateSystemName") || attr("name") || null;
+  const cs = all("CoordinateSystem")[0], ep = +at(cs, "epsgCode");
+  const epsg = Number.isFinite(ep) && ep > 0 ? ep : null, csName = at(cs, "horizontalCoordinateSystemName") || at(cs, "name") || null;
   const ids = new Map(), pts = [], faces = []; let hidden = 0, area = 0;
-  const pre = /<(?:\w+:)?P\s[^>]*id\s*=\s*"([^"]+)"[^>]*>\s*([-\d.eE+]+)[\s,]+([-\d.eE+]+)[\s,]+([-\d.eE+]+)\s*<\/(?:\w+:)?P>/g;
-  let m; while((m = pre.exec(text))){ const n = +m[2] * k, e = +m[3] * k, z = +m[4] * k; if([n, e, z].every(Number.isFinite)){ ids.set(m[1], pts.length); pts.push([e, n, z]); } }
+  for(const el of all("P")){
+    const v = el.textContent.trim().split(/[\s,]+/).map(Number), id = at(el, "id");
+    if(id == null || v.length < 3) continue; const n = v[0] * k, e = v[1] * k, z = v[2] * k; // LandXML order: northing easting elevation
+    if([n, e, z].every(Number.isFinite)){ ids.set(id, pts.length); pts.push([e, n, z]); }
+  }
   // <F i="1"> marks a face the CAD program hides (outside the surface boundary); those aren't part of the surface
-  const fre = /<(?:\w+:)?F(\s[^>]*)?>\s*(\S+)\s+(\S+)\s+(\S+)\s*<\/(?:\w+:)?F>/g;
-  while((m = fre.exec(text))){
-    if(m[1] && /\bi\s*=\s*"(1|true)"/i.test(m[1])){ hidden++; continue; }
-    const f = [m[2], m[3], m[4]].map(q => ids.get(q)); if(!f.every(v => v != null)) continue;
-    faces.push(f); const [A, B, C] = f.map(q => pts[q]); area += Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2;
+  for(const el of all("F")){
+    if(/^(1|true)$/i.test((at(el, "i") || "").trim())){ hidden++; continue; }
+    const f = el.textContent.trim().split(/\s+/).map(q => ids.get(q)); if(f.length < 3 || !f.slice(0, 3).every(v => v != null)) continue;
+    const t = f.slice(0, 3); faces.push(t); const [A, B, C] = t.map(q => pts[q]); area += Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2;
   }
   if(!(pts.length >= 3 && faces.length)) return hidden ? {error: "hidden", hidden} : null;
   return {pts, faces, hidden, sqft: area, unit, unitGiven: !!unit, epsg, csName};
