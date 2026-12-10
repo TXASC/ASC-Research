@@ -181,8 +181,36 @@ function run(grid, pad, params){
     if(p.minT != null && isFinite(p.minT) && T < p.minT){ T = p.minT; limitHit = "min"; }
     if(p.maxT != null && isFinite(p.maxT) && T > p.maxT){ T = p.maxT; limitHit = limitHit ? "both" : "max"; }
   }
-  const r = solveAt(prep, p, T, true);
-  return Object.assign({ok: true, params: p, ground, padSqft: prep.area, center: prep.center, finishAtCenter: T, limitHit, prep}, r);
+  const r = solveAt(prep, p, T, true), cov = coverage(prep, p, T);
+  return Object.assign({ok: true, params: p, ground, padSqft: prep.area, center: prep.center, finishAtCenter: T, limitHit, prep}, r, cov);
+}
+
+/* Coverage of the grading area. The grading area is the outline plus a band as wide as a side slope could run:
+   the relief to bridge (the larger of 10 ft and the most the known ground in the band sits above or below the
+   finished edge) times the flatter side slope, plus two cells. The band widens until the known ground inside it
+   needs no more. Any cell in it without ground data could hold work this data can't see, so it's a gap; no
+   elevation is assumed for it. Gaps farther out than the band can't change the work. */
+const RELIEF_MIN = 10;
+function coverage(prep, p, T){
+  const {grid, inside, dist, bx, by} = prep, {nx, ny, dx, dy, z} = grid, N = nx * ny, cell = dx * dy, step = Math.max(dx, dy);
+  const H = p.pond ? (p.cutH || 0) : Math.max(p.cutH || 0, p.fillH || 0), surf = surfaceFn(prep.pad, p), sec = p.section || 0, top = p.topsoil || 0;
+  const rise = new Float32Array(N).fill(NaN); // how far known ground sits from the finished edge it would tie to
+  if(!p.pond) for(let k = 0; k < N; k++) if(!inside[k] && z[k] === z[k]) rise[k] = Math.abs(z[k] - top - (surf(bx[k], by[k], T) - sec));
+  let band = RELIEF_MIN * H + 2 * step;
+  for(let it = 0; it < 8 && !p.pond; it++){
+    let r = RELIEF_MIN; for(let k = 0; k < N; k++) if(dist[k] <= band && rise[k] > r) r = rise[k];
+    const next = r * H + 2 * step; if(next <= band) break; band = next;
+  }
+  if(p.pond) band = 0; // a pond's slopes run inside its outline
+  let gap = 0, gapIn = 0, area = 0, reachesEdge = false;
+  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
+    const k = j * nx + i, inArea = inside[k] || dist[k] <= band; if(!inArea) continue;
+    area++; if(!(z[k] === z[k])){ gap++; if(inside[k]) gapIn++; }
+    if(i === 0 || j === 0 || i === nx - 1 || j === ny - 1) reachesEdge = true;
+  }
+  // the band runs past the area read when its distance from the outline exceeds the outline's distance to the grid edge
+  return {gradingBandFt: band, gradingAreaSqft: area * cell, coverageGapSqft: gap * cell, coverageGapInsideSqft: gapIn * cell,
+    gradingAreaPastRead: reachesEdge && band > 0, incomplete: gap > 0 || (reachesEdge && band > 0)};
 }
 
 /* Section A-A' from a to b (local ft): existing ground, finished grade over the pad, side slopes outside. */

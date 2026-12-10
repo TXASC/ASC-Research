@@ -88,6 +88,7 @@ function confidence(f){
   else if(f.year && f.now){ const age = f.now - f.year; if(age > 8){ score--; why.push(`The lidar was flown in ${f.year}, ${age} years ago.`); } else why.push(`Lidar flown in ${f.year}.`); }
   if(f.noData > 0.05){ score = 1; why.push("Part of the outline has no elevation data."); }
   if(f.clipped){ score = Math.min(score, 1); why.push("The side slopes run past the area read, so the yards are low."); }
+  if(f.incomplete){ score = 1; why.push("Part of the grading area has no elevation data, so the result is incomplete."); }
   if(f.water > 0.25){ score = 1; why.push("Much of the outline is at water level; lidar can't see under water."); }
   if(f.steep > 0.3){ score--; why.push("Steep ground: small outline changes move the yards a lot."); }
   if(f.floodBelow){ score = Math.min(score, 2); why.push("The finished grade sits below FEMA's base flood elevation."); }
@@ -130,46 +131,75 @@ function balanceTogether(netAt, span){
   return b > a ? lo - a * (hi - lo) / (b - a) : (lo + hi) / 2;
 }
 
-/* Import: outlines */
-function parseKML(text){
-  const m = /<(?:\w+:)?coordinates>([\s\S]*?)<\/(?:\w+:)?coordinates>/i.exec(text || ""); if(!m) return null;
+/* Import: outlines. Each *Outline parser returns {ring} or {error}; the error says why the shape can't be used as is,
+   so the page never closes an open line, drops a hole or picks one shape of several without saying so. */
+const ERR = {hole: "hole", many: "many", open: "open", none: "none"};
+function parseKMLOutline(text){
+  text = String(text || "");
+  const polys = text.match(/<(?:\w+:)?Polygon[\s>][\s\S]*?<\/(?:\w+:)?Polygon>/gi) || [];
+  if(polys.length > 1) return {error: ERR.many, count: polys.length};
+  if(/<(?:\w+:)?innerBoundaryIs/i.test(text)) return {error: ERR.hole};
+  const m = /<(?:\w+:)?coordinates>([\s\S]*?)<\/(?:\w+:)?coordinates>/i.exec(polys[0] || text); if(!m) return {error: ERR.none};
   const pts = m[1].trim().split(/\s+/).map(t => t.split(",").map(Number)).filter(a => a.length >= 2 && Number.isFinite(a[0]) && Number.isFinite(a[1])).map(([lng, lat]) => [lat, lng]);
-  return closeRing(pts);
+  if(!polys.length && pts.length >= 3 && !samePt(pts[0], pts[pts.length - 1])) return {error: ERR.open}; // a LineString that doesn't close
+  const ring = closeRing(pts); return ring ? {ring} : {error: ERR.none};
 }
-function parseGeoJSON(text){
-  let o; try { o = JSON.parse(text); } catch(_){ return null; }
-  const geo = o.type === "FeatureCollection" ? (o.features.find(f => f.geometry && /Polygon/.test(f.geometry.type)) || {}).geometry : o.type === "Feature" ? o.geometry : o;
-  if(!geo) return null;
-  const ring = geo.type === "Polygon" ? geo.coordinates[0] : geo.type === "MultiPolygon" ? geo.coordinates[0][0] : null;
-  return ring ? closeRing(ring.map(([lng, lat]) => [lat, lng])) : null;
+function parseGeoJSONOutline(text){
+  let o; try { o = JSON.parse(text); } catch(_){ return {error: ERR.none}; }
+  const geos = (o.type === "FeatureCollection" ? (o.features || []).map(f => f && f.geometry) : [o.type === "Feature" ? o.geometry : o]).filter(g => g && /Polygon/.test(g.type));
+  const polys = [].concat(...geos.map(g => g.type === "Polygon" ? [g.coordinates] : g.coordinates || []));
+  if(!polys.length) return {error: ERR.none};
+  if(polys.length > 1) return {error: ERR.many, count: polys.length};
+  if(polys[0].length > 1) return {error: ERR.hole};
+  const ring = closeRing((polys[0][0] || []).map(([lng, lat]) => [lat, lng])); return ring ? {ring} : {error: ERR.none};
 }
-/* first closed LWPOLYLINE or POLYLINE; returns [[easting, northing]] in the drawing's units */
-function parseDXF(text){
-  // every polyline in the file; the outline is the closed one on an outline-type layer, else the largest closed one
+const samePt = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+// a DXF arc segment (bulge = tan of a quarter of the included angle) as points every 5 degrees, end point left out
+function arcPts(a, b, bulge){
+  const th = 4 * Math.atan(bulge), dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy); if(!c || Math.abs(th) < 1e-9) return [];
+  const h = c * (1 - bulge * bulge) / (4 * bulge), cx = (a[0] + b[0]) / 2 - dy / c * h, cy = (a[1] + b[1]) / 2 + dx / c * h;
+  const r = Math.hypot(a[0] - cx, a[1] - cy), a0 = Math.atan2(a[1] - cy, a[0] - cx), n = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36))), out = [];
+  for(let s = 1; s < n; s++){ const t = a0 + th * s / n; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+  return out;
+}
+/* DXF: the closed LWPOLYLINE or POLYLINE on an outline-type layer, else the largest closed one; arcs kept as arcs.
+   Returns {ring: [[easting, northing]]} in the drawing's units, or {error}. */
+function parseDXFOutline(text){
   const lines = String(text || "").split(/\r?\n/).map(s => s.trim()), pairs = [], found = [];
   for(let i = 0; i + 1 < lines.length; i += 2) pairs.push([lines[i], lines[i + 1]]);
   for(let i = 0; i < pairs.length; i++){
     if(pairs[i][0] !== "0" || !/^(LWPOLYLINE|POLYLINE)$/.test(pairs[i][1])) continue;
-    const heavy = pairs[i][1] === "POLYLINE", pts = []; let x = null, layer = "", flag = 0, k = i + 1;
+    const heavy = pairs[i][1] === "POLYLINE", pts = [], bulge = []; let x = null, layer = "", flag = 0, vert = false, k = i + 1;
     for(; k < pairs.length; k++){
       const [c, v] = pairs[k];
       if(c === "0" && (!heavy || v === "SEQEND")) break; // an LWPOLYLINE ends at the next entity; a POLYLINE at SEQEND
       if(c === "8" && !layer) layer = v;
-      if(c === "70" && !pts.length) flag = +v || 0;
+      if(c === "0" && v === "VERTEX") vert = true;
+      if(c === "70" && (heavy ? !vert : !pts.length)) flag = +v || 0; // the polyline's own flags, not a vertex's
       if(c === "10") x = +v;
-      if(c === "20" && x != null){ pts.push([x, +v]); x = null; }
+      if(c === "20" && x != null){ pts.push([x, +v]); bulge.push(0); x = null; }
+      if(c === "42" && pts.length) bulge[pts.length - 1] = +v || 0;
     }
-    const raw = heavy ? pts.filter((q, n) => n > 0 || q[0] || q[1]) : pts; // a POLYLINE header carries a 0,0 point
-    const a = raw[0], b = raw[raw.length - 1], shut = (flag & 1) || (raw.length > 3 && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6);
-    const ring = closeRing(raw); if(ring) found.push({ring, layer, shut, area: Math.abs(ringArea(ring))});
-    i = k;
+    let raw = pts, bg = bulge;
+    if(heavy && pts.length && !pts[0][0] && !pts[0][1]){ raw = pts.slice(1); bg = bulge.slice(1); } // a POLYLINE header carries a 0,0 point
+    i = k; if(raw.length < 2) continue;
+    const shutPt = raw.length > 3 && samePt(raw[0], raw[raw.length - 1]), shut = !!(flag & 1) || shutPt;
+    if(shutPt){ raw = raw.slice(0, -1); bg = bg.slice(0, -1); }
+    const ring = [];
+    for(let n = 0; n < raw.length; n++){
+      ring.push(raw[n]); const nxt = n + 1 < raw.length ? raw[n + 1] : (shut ? raw[0] : null);
+      if(nxt && bg[n]) ring.push(...arcPts(raw[n], nxt, bg[n]));
+    }
+    if(ring.length >= 3) found.push({ring, layer, shut, arcs: bg.some(v => v), area: Math.abs(ringArea(ring))});
   }
-  if(!found.length) return null;
-  const named = found.filter(f => /OUTLINE|BOUND|LIMIT|PAD|SITE|LOT|PARCEL/i.test(f.layer) && !/CONTOUR/i.test(f.layer));
-  const pool = named.length ? named : found.filter(f => f.shut && !/CONTOUR/i.test(f.layer));
-  const pick = (pool.length ? pool : found.filter(f => f.shut)).sort((p, q) => q.area - p.area)[0];
-  return pick ? pick.ring : (found.length === 1 ? found[0].ring : null);
+  if(!found.length) return {error: ERR.none};
+  const notContour = f => !/CONTOUR/i.test(f.layer), named = found.filter(f => /OUTLINE|BOUND|LIMIT|PAD|SITE|LOT|PARCEL/i.test(f.layer) && notContour(f));
+  const pool = (named.length ? named : found.filter(notContour)), closed = pool.filter(f => f.shut);
+  const pick = closed.sort((p, q) => q.area - p.area)[0];
+  if(pick) return {ring: pick.ring, arcs: pick.arcs};
+  return {error: pool.length ? ERR.open : ERR.none};
 }
+const parseKML = t => parseKMLOutline(t).ring || null, parseGeoJSON = t => parseGeoJSONOutline(t).ring || null, parseDXF = t => parseDXFOutline(t).ring || null;
 function ringArea(r){ let a = 0; for(let i = 0; i < r.length; i++){ const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; a += x1 * y2 - x2 * y1; } return a / 2; }
 function closeRing(pts){
   if(!pts || pts.length < 3) return null;
@@ -178,13 +208,37 @@ function closeRing(pts){
 }
 
 /* Import: surfaces. LandXML TIN -> {pts: [[e, n, z]], faces: [[i, j, k]]}; CSV P,N,E,Z -> {pts} */
-function parseLandXML(text){
-  const ids = new Map(), pts = [], faces = [];
-  const pre = /<(?:\w+:)?P\s[^>]*id\s*=\s*"([^"]+)"[^>]*>\s*([-\d.eE+]+)[\s,]+([-\d.eE+]+)[\s,]+([-\d.eE+]+)\s*<\/(?:\w+:)?P>/g;
-  let m; while((m = pre.exec(text))){ const n = +m[2], e = +m[3], z = +m[4]; if([n, e, z].every(Number.isFinite)){ ids.set(m[1], pts.length); pts.push([e, n, z]); } }
-  const fre = /<(?:\w+:)?F(?:\s[^>]*)?>\s*(\S+)\s+(\S+)\s+(\S+)\s*<\/(?:\w+:)?F>/g;
-  while((m = fre.exec(text))){ const f = [m[1], m[2], m[3]].map(k => ids.get(k)); if(f.every(v => v != null)) faces.push(f); }
-  return pts.length >= 3 && faces.length ? {pts, faces} : null;
+// LandXML linear units to US survey feet (the State Plane zones here are in US survey feet)
+const LX_UNITS = {meter: 3937 / 1200, millimeter: 3937 / 1200 / 1000, centimeter: 3937 / 1200 / 100, kilometer: 3937 / 1.2,
+  ussurveyfoot: 1, foot: 0.999998, internationalfoot: 0.999998};
+/* LandXML through a real XML parser (the browser's DOMParser), so either quote style, entities, comments and
+   namespace prefixes read the same. Returns {pts, faces, hidden, sqft, unit, unitGiven, epsg, csName} or {error}. */
+function parseLandXML(text, Parser){
+  Parser = Parser || root.DOMParser; if(!Parser) return {error: "noparser"};
+  const doc = new Parser().parseFromString(String(text || ""), "application/xml");
+  if(doc.getElementsByTagName("parsererror").length) return {error: "xml"};
+  const all = name => Array.from(doc.getElementsByTagNameNS("*", name)), at = (el, n) => el ? el.getAttribute(n) : null;
+  // one surface per file: a file holding Existing and Design surfaces would otherwise be read as one mixed surface
+  const surfs = all("Surface"); if(surfs.length > 1) return {error: "surfaces", names: surfs.map(el => at(el, "name") || "unnamed")};
+  const uel = all("Metric").concat(all("Imperial")).find(el => at(el, "linearUnit")), unit = uel ? at(uel, "linearUnit") : null;
+  const k = unit ? LX_UNITS[unit.replace(/[\s_-]/g, "").toLowerCase()] : 1;
+  if(k == null) return {error: "units", unit};
+  const cs = all("CoordinateSystem")[0], ep = +at(cs, "epsgCode");
+  const epsg = Number.isFinite(ep) && ep > 0 ? ep : null, csName = at(cs, "horizontalCoordinateSystemName") || at(cs, "name") || null;
+  const ids = new Map(), pts = [], faces = []; let hidden = 0, area = 0;
+  for(const el of all("P")){
+    const v = el.textContent.trim().split(/[\s,]+/).map(Number), id = at(el, "id");
+    if(id == null || v.length < 3) continue; const n = v[0] * k, e = v[1] * k, z = v[2] * k; // LandXML order: northing easting elevation
+    if([n, e, z].every(Number.isFinite)){ ids.set(id, pts.length); pts.push([e, n, z]); }
+  }
+  // <F i="1"> marks a face the CAD program hides (outside the surface boundary); those aren't part of the surface
+  for(const el of all("F")){
+    if(/^(1|true)$/i.test((at(el, "i") || "").trim())){ hidden++; continue; }
+    const f = el.textContent.trim().split(/\s+/).map(q => ids.get(q)); if(f.length < 3 || !f.slice(0, 3).every(v => v != null)) continue;
+    const t = f.slice(0, 3); faces.push(t); const [A, B, C] = t.map(q => pts[q]); area += Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2;
+  }
+  if(!(pts.length >= 3 && faces.length)) return hidden ? {error: "hidden", hidden} : null;
+  return {pts, faces, hidden, sqft: area, unit, unitGiven: !!unit, epsg, csName};
 }
 function parseCSVPoints(text){
   const pts = [];
@@ -240,6 +294,6 @@ function surfaceDiff(grid, surfZ, pad){
 }
 
 const api = {perimeter, drainage, walls, confidence, encodeShare, decodeShare, siteTotals, balanceTogether,
-  parseKML, parseGeoJSON, parseDXF, parseLandXML, parseCSVPoints, surfaceGrid, surfaceDiff};
+  parseKML, parseGeoJSON, parseDXF, parseKMLOutline, parseGeoJSONOutline, parseDXFOutline, parseLandXML, parseCSVPoints, surfaceGrid, surfaceDiff};
 if(typeof module !== "undefined" && module.exports) module.exports = api; else root.GradeSite = api;
 })(typeof window !== "undefined" ? window : globalThis);

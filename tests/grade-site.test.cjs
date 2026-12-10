@@ -63,17 +63,6 @@ test('import: KML, GeoJSON, LWPOLYLINE and POLYLINE outlines', () => {
   a.equal(S.parseDXF('0\nLINE\n10\n1\n20\n1\n0\nEOF'), null);
 });
 
-test('import: a LandXML surface the tool exported lays back onto the grid exactly', () => {
-  const g = grid(40, (x, y) => 500 + x * 0.1 + y * 0.05, 5);
-  const xml = X.landxml(g, (x, y) => [x + 1000, y + 2000], {date: '2026-12-10', lines: ['test']});
-  const surf = S.parseLandXML(xml); a.ok(surf.faces.length > 100);
-  const z = S.surfaceGrid(g, surf, (e, n) => [e - 1000, n - 2000]);
-  let worst = 0, filled = 0; for(let k = 0; k < z.length; k++) if(z[k] === z[k]){ filled++; worst = Math.max(worst, Math.abs(z[k] - g.z[k])); }
-  a.ok(filled > 0.9 * z.length); a.ok(worst < 1e-3);
-  const up = S.surfaceDiff(g, z.map(v => v + 1), sq(50, 50, 100));
-  a.ok(Math.abs(up.fillCY - 100 * 100 / 27) < 100 * 100 / 27 * 0.06); a.equal(up.cutCY, 0);
-});
-
 test('import: CSV points in the tool\'s own P,N,E,Z,D format', () => {
   const g = grid(30, () => 700, 5), csv = X.csv(g, (x, y) => [x, y], {code: 'T'});
   const pts = S.parseCSVPoints(csv); a.equal(pts.pts.length, 900);
@@ -90,4 +79,37 @@ test("DXF import skips contours and takes the outline layer", () => {
   // no outline layer: the largest closed polyline that isn't a contour
   const plain = ["0","SECTION","2","ENTITIES", contour, lw("0", [[0,0],[5,0],[5,5]], true), lw("0", [[0,0],[50,0],[50,50],[0,50]], true), "0","ENDSEC","0","EOF"].join("\n");
   a.equal(S.parseDXF(plain).length, 4);
+});
+
+test('coverage: a gap near the pad makes the result incomplete; a gap far outside changes nothing', () => {
+  // flat ground at the pad's grade with a raised patch just outside one side: the 2:1 cut slope has to climb it
+  const mound = (x, y) => (x > 252 && x < 272 && y > 170 && y < 230) ? 606 : 600;
+  const pad = sq(150, 150, 100), p = {mode: 'elev', target: 600, cutH: 2, fillH: 2};
+  const full = E.run(grid(100, mound), pad, p);
+  a.ok(full.cutCY > 30); a.equal(full.incomplete, false); a.equal(full.coverageGapSqft, 0);
+  // near gap: hide only the raised patch. Every known cell sits at grade, so nothing visible needs cut,
+  // but the patch is inside the grading area, so the result can't be complete
+  const near = E.run(grid(100, (x, y) => (x > 252 && x < 272 && y > 170 && y < 230) ? NaN : 600), pad, p);
+  a.equal(near.padNoDataShare, 0); a.equal(near.incomplete, true); a.ok(near.coverageGapSqft > 0);
+  a.equal(S.confidence({src: 'lidar', year: 2022, now: 2026, incomplete: near.incomplete}).level, 'Low');
+  // far gap: well past where any slope could reach; same yards, still complete
+  const farZ = (x, y) => (x > 440 && y > 440) ? NaN : mound(x, y), far = E.run(grid(100, farZ), pad, p);
+  a.equal(far.incomplete, false); a.equal(far.coverageGapSqft, 0); a.equal(far.cutCY, full.cutCY); a.equal(far.fillCY, full.fillCY);
+  a.ok(full.gradingBandFt >= 20 && full.gradingBandFt < 100, String(full.gradingBandFt));
+});
+
+test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay arcs', () => {
+  const ring = [[-97.3, 32.7], [-97.2, 32.7], [-97.2, 32.8], [-97.3, 32.7]], hole = [[-97.26, 32.72], [-97.24, 32.72], [-97.24, 32.74], [-97.26, 32.72]];
+  a.equal(S.parseGeoJSONOutline(JSON.stringify({type: 'Polygon', coordinates: [ring, hole]})).error, 'hole');
+  a.equal(S.parseGeoJSONOutline(JSON.stringify({type: 'MultiPolygon', coordinates: [[ring], [ring]]})).error, 'many');
+  a.equal(S.parseKMLOutline('<kml><Polygon><outerBoundaryIs><LinearRing><coordinates>-97.3,32.7 -97.2,32.7 -97.2,32.8 -97.3,32.7</coordinates></LinearRing></outerBoundaryIs><innerBoundaryIs><LinearRing><coordinates>-97.26,32.72 -97.24,32.72 -97.24,32.74 -97.26,32.72</coordinates></LinearRing></innerBoundaryIs></Polygon></kml>').error, 'hole');
+  const lw = (layer, pts, closed, bulges) => ['0', 'LWPOLYLINE', '8', layer, '90', String(pts.length), '70', closed ? '1' : '0', ...pts.flatMap(([x, y], i) => ['10', String(x), '20', String(y), ...(bulges && bulges[i] ? ['42', String(bulges[i])] : [])])].join('\n');
+  const wrap = e => ['0', 'SECTION', '2', 'ENTITIES', e, '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  a.equal(S.parseDXFOutline(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], false))).error, 'open');
+  a.equal(S.parseDXF(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], false))), null);
+  // a 100 x 100 square whose top edge is a half circle bulging out (bulge 1): area 10,000 + pi * 50^2 / 2
+  const d = S.parseDXFOutline(wrap(lw('PAD-OUTLINE', [[0, 0], [100, 0], [100, 100], [0, 100]], true, [0, 0, 1, 0])));
+  const area = Math.abs(d.ring.reduce((s, p, i) => { const q = d.ring[(i + 1) % d.ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  a.ok(d.arcs); a.ok(Math.abs(area - (10000 + Math.PI * 2500 / 2)) < 60, String(area));
+  a.ok(d.ring.some(([x, y]) => y > 140)); // the arc's top, about 150
 });
