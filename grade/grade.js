@@ -493,11 +493,10 @@ $("#tryExample").addEventListener("click", async () => {
 });
 const compare = window.GradeCompare;
 let scenarioCache, comparisonBase, selectedGrade = "Base";
-// slope gap: ground missing where the side slopes would run. A large one (over 5% of the yards, or a quarter of the
-// slope area) means the totals can't be given; a small one still keeps the rating below High.
-const slopeGapBig = r => !!(r && r.ok && r.slopeGapSqft > 0 && (r.slopeGapCY > 0.05 * Math.max(1, r.cutCY + r.fillCY) || r.slopeGapShare > 0.25));
-const completeGrade = r => r?.ok && !r.slopesClipped && r.padNoDataShare <= .05 && !(r.slopeGapSqft > 0);
-const declinedRes = r => !!(r && r.ok && (r.slopesClipped || r.padNoDataShare > 0.25 || slopeGapBig(r)));
+// Incomplete: any ground missing in the grading area (the outline plus the band a side slope could reach), or a
+// band that runs past the area read. Totals and haul are held back; no elevation is guessed for the missing ground.
+const completeGrade = r => r?.ok && !r.slopesClipped && !r.incomplete;
+const declinedRes = r => !!(r && r.ok && (r.slopesClipped || r.incomplete));
 function renderCompare(res){
   const panel = $("#compareGrades"), impact = $("#compareImpact");
   panel.hidden = !res || res.params.pond || declinedRes(res);
@@ -657,7 +656,7 @@ async function run(){
       if(rim != null && (p.target > rim - 1 || p.target < rim - 60)) throw new Error(`input:The low point on the rim is about ${fmt(rim, 1)} ft. Set a bottom 1 to 60 ft below it, or leave it blank and use the depth.`); }
     busy(true, "Working out the yards"); await sleep(30); if(id !== S.runId) return;
     let res = E.run(S.grid, pad, p);
-    if(res.ok && res.slopesClipped && !S.wide){ // the side slopes ran off the area read: read a wider area once
+    if(res.ok && (res.slopesClipped || res.gradingAreaPastRead) && !S.wide){ // the side slopes ran off the area read: read a wider area once
       busy(true, "The side slopes run long here. Reading a wider area");
       const g2 = await fetchGround(S.outline, S.src === "coarse" ? 3 : 1, ctl.signal, true); if(id !== S.runId) return;
       Object.assign(S, {frame: g2, grid: g2.grid, gridUS: g2.gridUS, wide: true});
@@ -784,7 +783,7 @@ function source(){
 function drawResult(res){
   const p = res.params, net = res.netCY, balanced = !p.pond && isBalanced(res);
   const cap = raw("truckCY"), truck = cap >= 1 && cap <= 40 ? cap : null, loads = balanced ? 0 : truck === null ? null : Math.ceil(res.looseCY / truck);
-  const partialHaul = res.slopesClipped || res.padNoDataShare > .05 || res.slopeGapSqft > 0;
+  const partialHaul = res.slopesClipped || res.incomplete;
   const acft = res.storageCF / SQFT_AC, loadsTxt = loads === null ? "loads need a truck size" : `${fmt(loads, 0)} truckload${loads === 1 ? "" : "s"}`;
   // one plain sentence
   // ponds: the depth actually reached (the side slopes can meet before the bottom you set), and the average dig
@@ -798,12 +797,10 @@ function drawResult(res){
   else line = `This site has dirt to spare. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and haul off about ${netYards(net)} CY${loads === null ? "." : `: ${loadsTxt}.`}`;
   const tf = terrainFlags(res), wet = tf.low > 0.25, declined = declinedRes(res);
   // when the public data can't cover the work, say so instead of printing a number that's off by an unknown amount
-  if(declined) line = "Public data can't size this one. A survey can.";
+  if(declined) line = clipped ? "Public data can't size this one. A survey can." : "Incomplete. Public ground data is missing where this grading reaches, so the totals are held back.";
   const declineWhy = !declined ? "" : clipped
     ? "Even after reading the widest area the public data allows, the side slopes run off its edge, so the real yards are higher by an amount this data can't show."
-    : slopeGapBig(res) && res.padNoDataShare <= 0.25
-    ? `The side slopes run into ground the public data doesn't cover (about ${fmt(sig(res.slopeGapSqft, 2), 0)} sq ft), and that ground holds at least ${yards(res.slopeGapCY)} CY this data can't count. A topographic survey measures it.`
-    : `About ${fmt(res.padNoDataShare * 100, 0)}% of the outline has no public ground data, so the yards can't be totaled.`;
+    : `Within the grading area (the outline and ${fmt(res.gradingBandFt, 0)} ft around it, as far as a side slope could reach here) about ${fmt(sig(res.coverageGapSqft, 2), 0)} sq ft has no public ground data${res.coverageGapInsideSqft ? `, ${fmt(sig(res.coverageGapInsideSqft, 2), 0)} sq ft of it inside the outline` : ""}${res.gradingAreaPastRead ? ", and the area runs past what the public data could read" : ""}. Missing ground can hide cut or fill of any size, so this check won't total the yards or the trucks.`;
   const tiles = p.pond
     ? [["Dirt to dig out", `${yards(res.cutCY)} CY`, `in place, about ${fmt(avgDig, 1)} ft deep on average`], ["Storage", `${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} ac-ft`, "to the low rim"], ["Truckloads", loads === null ? "—" : fmt(loads, 0), truck === null ? "truck size needed" : `out, at ${fmt(truck, 1)} CY`]]
     : [["Dirt to dig out (cut)", `${yards(res.cutCY)} CY`, "in place"], ["Dirt to build up (fill)", `${yards(res.fillCY)} CY`, "compacted"],
@@ -849,7 +846,7 @@ function drawResult(res){
       + (hiSS ? ` This soil is mapped as high shrink-swell clay${soil.pi != null ? ` (plasticity index about ${fmt(soil.pi, 0)})` : ""}. Pads on it often call for select fill or treatment; the geotechnical report sets that.` : ""), hiSS ? "warn" : "");
   } else if(S.soilFailed) ck("Soil", "typical values used", "The NRCS soil map didn't answer, so shrink and swell are typical values, not set from the soil.", "warn");
   if(!p.pond && (p.cutH === 0 || p.fillH === 0)) ck("Side slopes", "vertical edge", "A 0 slope means a vertical edge, as with a retaining wall. The wall itself isn't in these yards.");
-  if(!declined && res.slopeGapSqft > 0) ck("Data gaps", "where the side slopes run", `About ${fmt(sig(res.slopeGapSqft, 2), 0)} sq ft of the ground the side slopes reach has no public data, so at least ${yards(res.slopeGapCY)} CY there isn't counted and the yards are low.`, "warn");
+  if(declined && !clipped) ck("Data gaps", `${fmt(sig(res.coverageGapSqft, 2), 0)} sq ft in the grading area`, `The grading area runs ${fmt(res.gradingBandFt, 0)} ft out from the outline here. Ground data is missing on about ${fmt(sig(res.coverageGapSqft, 2), 0)} sq ft of it, so the result is incomplete.`, "warn");
   if(!declined && res.padNoDataShare > 0.05) ck("Data gaps", `${pct(res.padNoDataShare)} of the outline`, `About ${pct(res.padNoDataShare)} of the outline has no public ground data and isn't counted.`, "warn");
   if(feat && feat !== "pending" && (feat.buildings == null || feat.water == null)) ck(feat.buildings == null && feat.water == null ? "Buildings and water" : feat.buildings == null ? "Buildings" : "Water", "not checked",
     `The ${feat.buildings == null && feat.water == null ? "building and water maps" : feat.buildings == null ? "FEMA building map" : "USGS water map"} didn't answer on this run, so ${feat.buildings == null && feat.water == null ? "they aren't" : "it isn't"} checked.`);
@@ -869,7 +866,7 @@ function drawResult(res){
     ["Area", p.pond ? `Outline (top of bank): ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres.`
       : `Outline: ${fmt(res.padSqft, 0)} sq ft, ${fmt(outAc, 2)} acres. With the side slopes out to where they meet the ground, the work covers about ${fmt(worked, 2)} acres.`]
   ];
-  const cf = G.confidence({src: S.src, year: S.lidar && S.lidar.year, now: new Date().getFullYear(), noData: res.padNoDataShare, clipped: res.slopesClipped, slopeGap: res.slopeGapSqft > 0 ? res.slopeGapShare || 0.01 : 0, water: tf.low, steep: tf.steep, floodBelow: fl.below});
+  const cf = G.confidence({src: S.src, year: S.lidar && S.lidar.year, now: new Date().getFullYear(), noData: res.padNoDataShare, clipped: res.slopesClipped, incomplete: !!res.incomplete, water: tf.low, steep: tf.steep, floodBelow: fl.below});
   S.conf = cf;
   const confHtml = `<details class="conf conf-${cf.level.toLowerCase()}"><summary><span class="conf-dot" aria-hidden="true"></span>Confidence: <b>${cf.level}</b><span class="conf-why">Why</span></summary><ul>${cf.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul></details>`;
   const pr = CONFIG.proof;
@@ -898,7 +895,7 @@ function drawResult(res){
   <p class="jump"><a href="#detail">Section, trucks and CAD files</a></p>
   <p class="backs"><button class="linkbtn" type="button" data-go="plan">Change the plan</button> <button class="linkbtn" type="button" data-go="outline">Change the outline</button></p>`;
   if($("#answerLive").textContent !== line) $("#answerLive").textContent = line;
-  $("#phoneBar").innerHTML = declined ? `<span>Public data can't size this one</span><b>See why</b>` : `<span>${p.pond ? `Dig ${yards(res.cutCY)} CY` : `Cut ${yards(res.cutCY)} · Fill ${yards(res.fillCY)} CY`} · ${tiles[2][1] === "—" ? "no load count" : tiles[2][1] === "0" ? "no haul" : tiles[2][1] + " loads"}</span><b>See the answer</b>`;
+  $("#phoneBar").innerHTML = declined ? `<span>${clipped ? "Public data can't size this one" : "Incomplete: ground data missing"}</span><b>See why</b>` : `<span>${p.pond ? `Dig ${yards(res.cutCY)} CY` : `Cut ${yards(res.cutCY)} · Fill ${yards(res.fillCY)} CY`} · ${tiles[2][1] === "—" ? "no load count" : tiles[2][1] === "0" ? "no haul" : tiles[2][1] + " loads"}</span><b>See the answer</b>`;
   $("#phoneBar").hidden = S.step !== "answer";
   renderSite();
   $("#printText").textContent = `Site Grade Check · ${S.pt ? S.pt.label : "Texas site"} · ${new Date().toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"})}`;
@@ -977,7 +974,7 @@ function haulVals(){
 function drawHaul(){
   const r = S.res; if(!r) return; const bank = Math.abs(r.netCY), v = haulVals();
   if(v.err){ $("#haulOut").innerHTML = `<p class="bad">${esc(v.err)}</p>`; return; }
-  if(r.slopesClipped || r.padNoDataShare > .05 || r.slopeGapSqft > 0){ $("#haulOut").innerHTML = "<p>Haul estimate unavailable: terrain coverage is incomplete.</p>"; return; }
+  if(r.slopesClipped || r.incomplete){ $("#haulOut").innerHTML = "<p>Haul estimate unavailable: terrain coverage is incomplete.</p>"; return; }
   if(!r.params.pond && isBalanced(r)){ $("#haulOut").innerHTML = `<p>The site balances, so no trucks cross the gate. Dirt still moves on site from cut to fill.</p>`; return; }
   const h = E.haul(r.looseCY, {truckCY: v.truckCY, trucks: v.trucks, miles: v.miles, hours: v.hours, pricePerCY: v.price || 0, bankCY: bank});
   $("#haulOut").innerHTML = `<table class="nums">

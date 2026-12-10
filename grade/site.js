@@ -88,7 +88,7 @@ function confidence(f){
   else if(f.year && f.now){ const age = f.now - f.year; if(age > 8){ score--; why.push(`The lidar was flown in ${f.year}, ${age} years ago.`); } else why.push(`Lidar flown in ${f.year}.`); }
   if(f.noData > 0.05){ score = 1; why.push("Part of the outline has no elevation data."); }
   if(f.clipped){ score = Math.min(score, 1); why.push("The side slopes run past the area read, so the yards are low."); }
-  if(f.slopeGap > 0){ score = Math.min(score, 2); why.push("Part of the ground the side slopes reach has no elevation data, so the yards are low."); }
+  if(f.incomplete){ score = 1; why.push("Part of the grading area has no elevation data, so the result is incomplete."); }
   if(f.water > 0.25){ score = 1; why.push("Much of the outline is at water level; lidar can't see under water."); }
   if(f.steep > 0.3){ score--; why.push("Steep ground: small outline changes move the yards a lot."); }
   if(f.floodBelow){ score = Math.min(score, 2); why.push("The finished grade sits below FEMA's base flood elevation."); }

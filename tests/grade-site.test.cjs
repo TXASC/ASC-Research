@@ -109,15 +109,21 @@ test('LandXML: faces marked invisible are skipped, and units and coordinate syst
   a.equal(cs.epsg, 2276); a.equal(cs.csName, 'TX83-NCF');
 });
 
-test('ground missing where the side slopes run is counted as a gap, not quietly left out', () => {
-  // steep ground: the 2:1 cut slope on the uphill side runs well past the pad
-  const full = grid(80, (x, y) => 600 + x * 0.3), pad = sq(150, 150, 100), p = {mode: 'elev', target: 645, cutH: 2, fillH: 2};
-  const holed = grid(80, (x, y) => (x > 252 && x < 280 && y > 140 && y < 260) ? NaN : 600 + x * 0.3);
-  const r0 = E.run(full, pad, p), r1 = E.run(holed, pad, p);
-  a.equal(r0.slopeGapSqft, 0); a.equal(r1.padNoDataShare, 0);
-  a.ok(r1.slopeGapSqft > 0); a.ok(r1.cutCY < r0.cutCY);
-  a.ok(r1.slopeGapCY > 0 && r1.slopeGapCY <= (r0.cutCY - r1.cutCY) * 1.05); // a lower bound on what the gap hides
-  a.notEqual(S.confidence({src: 'lidar', year: 2022, now: 2026, slopeGap: r1.slopeGapShare}).level, 'High');
+test('coverage: a gap near the pad makes the result incomplete; a gap far outside changes nothing', () => {
+  // flat ground at the pad's grade with a raised patch just outside one side: the 2:1 cut slope has to climb it
+  const mound = (x, y) => (x > 252 && x < 272 && y > 170 && y < 230) ? 606 : 600;
+  const pad = sq(150, 150, 100), p = {mode: 'elev', target: 600, cutH: 2, fillH: 2};
+  const full = E.run(grid(100, mound), pad, p);
+  a.ok(full.cutCY > 30); a.equal(full.incomplete, false); a.equal(full.coverageGapSqft, 0);
+  // near gap: hide only the raised patch. Every known cell sits at grade, so nothing visible needs cut,
+  // but the patch is inside the grading area, so the result can't be complete
+  const near = E.run(grid(100, (x, y) => (x > 252 && x < 272 && y > 170 && y < 230) ? NaN : 600), pad, p);
+  a.equal(near.padNoDataShare, 0); a.equal(near.incomplete, true); a.ok(near.coverageGapSqft > 0);
+  a.equal(S.confidence({src: 'lidar', year: 2022, now: 2026, incomplete: near.incomplete}).level, 'Low');
+  // far gap: well past where any slope could reach; same yards, still complete
+  const farZ = (x, y) => (x > 440 && y > 440) ? NaN : mound(x, y), far = E.run(grid(100, farZ), pad, p);
+  a.equal(far.incomplete, false); a.equal(far.coverageGapSqft, 0); a.equal(far.cutCY, full.cutCY); a.equal(far.fillCY, full.fillCY);
+  a.ok(full.gradingBandFt >= 20 && full.gradingBandFt < 100, String(full.gradingBandFt));
 });
 
 test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay arcs', () => {
