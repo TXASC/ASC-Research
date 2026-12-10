@@ -175,8 +175,14 @@ function run(grid, pad, params){
   if(p.pond){ p.rim = rimLow(grid, pad); if(p.rim == null) return {ok: false, reason: "no ground data on the outline"}; T = p.target != null && isFinite(p.target) ? p.target : p.rim - (p.depth || 0); }
   else T = p.mode === "balance" ? balance(prep, p) : p.target;
   if(T == null || !isFinite(T)) return {ok: false, reason: "no finished grade"};
+  // grade limits (balance only): the lowest and highest finish allowed at the center; say when one set the grade
+  let limitHit = null;
+  if(!p.pond && p.mode === "balance"){
+    if(p.minT != null && isFinite(p.minT) && T < p.minT){ T = p.minT; limitHit = "min"; }
+    if(p.maxT != null && isFinite(p.maxT) && T > p.maxT){ T = p.maxT; limitHit = limitHit ? "both" : "max"; }
+  }
   const r = solveAt(prep, p, T, true);
-  return Object.assign({ok: true, params: p, ground, padSqft: prep.area, center: prep.center, finishAtCenter: T, prep}, r);
+  return Object.assign({ok: true, params: p, ground, padSqft: prep.area, center: prep.center, finishAtCenter: T, limitHit, prep}, r);
 }
 
 /* Section A-A' from a to b (local ft): existing ground, finished grade over the pad, side slopes outside. */

@@ -47,6 +47,8 @@
       <button class="btn small on" id="doneBtn" type="button">Finish</button>
     </div>
     <div class="legend" id="legend" hidden></div>
+    <p class="tourcap" id="tourCap" hidden role="status"></p>
+    <button class="phonebar" id="phoneBar" type="button" hidden></button>
     <div class="busy" id="busy" hidden role="status"><div class="busy-in"><b id="busyMsg">Loading</b><span id="busyNote"></span><button class="btn small" id="cancelBtn" type="button">Cancel</button></div></div>
   </div>
 
@@ -61,7 +63,11 @@
     <section class="step" id="stFind" data-step="find">
       <h2>Start with the site</h2>
       <p class="lead">Search for the address in the box on the map, or paste coordinates. Then outline the pad, lot, drive or pond and get the cut, fill and truckloads.</p>
-      <button class="btn small" type="button" id="tryExample">Try Example</button>
+      <div class="row wrap starters">
+        <button class="btn small" type="button" id="tourBtn">Show me how it works (20 s)</button>
+        <button class="btn small ghost" type="button" id="tryExample">Try Example</button>
+        <label class="btn small ghost filebtn" for="importOutline">Import an outline</label>
+      </div>
       <p class="hint" id="findMsg" aria-live="polite">Texas only. Coordinates work too, like 32.7505, -97.3340.</p>
       <p class="hint">The ground comes from public USGS elevation data: lidar where Texas has it, a coarser 10 m model where it doesn't. Every answer names its source.</p>
     </section>
@@ -80,7 +86,10 @@
           <button class="btn ghost" id="boxBtn" type="button">Place a box</button>
         </div>
         <button class="btn ghost" id="parcelBtn" type="button" hidden>Use the parcel</button>
+        <label class="btn ghost filebtn" for="importOutline">Import an outline (KML, GeoJSON, DXF)</label>
+        <input type="file" id="importOutline" accept=".kml,.geojson,.json,.dxf" class="sr-only" tabindex="-1">
       </div>
+      <p class="hint" id="importMsg" aria-live="polite"></p>
       <p class="hint" id="drawMsg" aria-live="polite">Click each corner on the map. Click the first corner again, double-click, or press Finish to close it. Up to 25 acres.</p>
       <p class="sr-only" id="drawLive" aria-live="assertive"></p>
       <div class="parcel" id="parcelBox" hidden></div>
@@ -103,6 +112,17 @@
           <label><input type="radio" name="mode" value="elev"> I know the elevation</label>
         </div>
         <p class="hint" id="modeHint">The grade is set where the cut, after shrink, makes the fill, so no dirt comes in or goes out.</p>
+        <div id="limitRow">
+          <div class="grid2">
+            <label class="lab">Lowest finish (ft, optional)<input id="minT" type="number" step="0.1" placeholder="none" inputmode="decimal"></label>
+            <label class="lab">Highest finish (ft, optional)<input id="maxT" type="number" step="0.1" placeholder="none" inputmode="decimal"></label>
+          </div>
+          <div class="row wrap pickrow">
+            <button class="btn small ghost" id="pickBtn" type="button">Set the lowest from a point on the map</button>
+            <label class="lab mini">Height above that point (ft)<input id="pickAbove" type="number" step="0.1" value="1" inputmode="decimal"></label>
+          </div>
+          <p class="hint" id="pickMsg" aria-live="polite">Limits hold the balanced grade inside a range, such as at least 1 ft above the street.</p>
+        </div>
         <div id="elevRow" hidden>
           <label class="lab">Finished elevation (ft above sea level)<input id="target" type="number" step="0.1" inputmode="decimal"></label>
           <p class="hint">At the center of the outline, NAVD88. Ground there: <b id="groundHere">shown after the first check</b></p>
@@ -126,7 +146,9 @@
           <label class="lab" id="fillLab">Fill slope (H:1)<input id="fillH" type="number" step="0.5" value="3" min="0" max="20" inputmode="decimal"></label>
           <label class="lab">Shrink (%)<input id="shrink" type="number" step="1" value="15" min="-10" max="50" inputmode="decimal"></label>
           <label class="lab">Swell (%)<input id="swell" type="number" step="1" value="25" min="0" max="100" inputmode="decimal"></label>
+          <label class="lab">Room for side slopes past the outline (ft)<input id="setback" type="number" step="1" min="0" max="500" placeholder="optional" inputmode="decimal"></label>
         </div>
+        <p class="hint">Room for side slopes is used for the retaining wall estimate when there's no mapped parcel line.</p>
         <p class="hint" id="soilNote">Shrink and swell are set from the mapped soil once the site loads. Change them if you know better.</p>
       </div>
       <button class="btn red wide" id="runBtn" type="button" disabled>Get the dirt numbers</button>
@@ -145,13 +167,25 @@
         </form>
         <p id="compareImpact" class="compareImpact" hidden></p>
         <p id="compareNote" class="hint"></p>
-        <table class="compareTable">
+        <div class="gradeCards" id="compareCards"></div>
+        <table class="compareTable onlyPrint">
           <thead><tr><th scope="col">Option</th><th scope="col">Grade</th><th scope="col">Net Haul</th><th scope="col">Loads</th></tr></thead>
           <tbody id="compareRows"></tbody>
         </table>
         <p class="hint" id="compareAssumptions"></p>
         <p class="sr-only" id="compareLive" role="status"></p>
         <button type="button" class="btn ghost" id="printBrief">Print Brief</button>
+      </section>
+      <div class="answerTools">
+        <button type="button" class="btn ghost" id="shareBtn">Copy a share link</button>
+        <button type="button" class="btn ghost" id="addArea">Add another area</button>
+        <p class="hint" id="shareMsg" aria-live="polite"></p>
+      </div>
+      <section class="sitePanel" id="sitePanel" hidden aria-labelledby="siteHeading">
+        <h2 id="siteHeading">Whole site</h2>
+        <div id="siteTable"></div>
+        <div class="row wrap"><button type="button" class="btn small" id="balanceAll">Balance the areas together</button><button type="button" class="linkbtn" id="clearAreas">Start over with one area</button></div>
+        <p class="hint" id="balanceOut" aria-live="polite"></p>
       </section>
       <div id="resultDetails"></div>
       <p class="sr-only" id="answerLive" aria-live="polite"></p>
@@ -174,6 +208,17 @@
       <label class="lab">Your price per yard (optional)<input id="price" type="number" min="0" max="1000" step="0.5" placeholder="$ / bank CY" inputmode="decimal"></label>
     </div>
     <div id="haulOut"></div>
+  </div>
+  <div class="card">
+    <h2>Check against your own surface</h2>
+    <p>Load a design surface to measure cut and fill against it inside the outline, or a newer topo to see how the ground has changed since the lidar flight. LandXML (TIN) or a CSV of P,N,E,Z points, in the Texas State Plane zone set under CAD files, US survey feet, NAVD88. The file stays on this device.</p>
+    <div class="grid4">
+      <label class="lab">The file is
+        <select id="surfKind"><option value="design">A design surface</option><option value="topo">A newer topo</option></select>
+      </label>
+      <label class="lab">File<input type="file" id="surfFile" accept=".xml,.landxml,.csv,.txt"></label>
+    </div>
+    <div id="surfOut" aria-live="polite"></div>
   </div>
   <div class="card dl">
     <h2>CAD files of the existing ground</h2>
@@ -206,6 +251,8 @@
     <li><b>Ponds.</b> The outline is the top of bank. The bottom sits at the depth you set below the lowest point on the rim, with side slopes down from the outline. Storage counts up to that low point.</li>
     <li><b>Yards.</b> Cut is in-place yards. Fill is compacted yards. Import or export = fill &divide; (1 &minus; shrink) &minus; cut, in in-place yards. Truckloads use loose yards, which add swell.</li>
     <li><b>Buildings and water.</b> Public lidar is bare earth: buildings are removed and water reads flat. The answer flags buildings on the FEMA/ORNL USA Structures map, water on the USGS National Hydrography Dataset (through Esri's USA Detailed Water Bodies layer), and ground steeper than 15%.</li>
+    <li><b>Flood, drainage and walls.</b> The flood zone and base flood elevation come from FEMA's National Flood Hazard Layer. Drainage compares the pad edge with the ground 25 ft out. Retaining walls are estimated where the side slopes can't fit inside the parcel line or the room you set; heights are retained height only. All three are screening checks, not designs.</li>
+    <li><b>Confidence.</b> High, Medium or Low, from the data source, the lidar year, data coverage, slopes running past the area read, water, steep ground and the flood check. The reasons are listed with it.</li>
     <li><b>Final quantities</b> come from a topographic survey of the site as it is today, with the design surface from your engineer.</li>
   </ul>
 </section>
@@ -224,6 +271,7 @@
 <script src="vendor/proj4.js"></script>
 <script src="texas.js"></script>
 <script src="engine.js"></script>
+<script src="site.js"></script>
 <section id="decisionBrief" aria-label="Grade Brief" hidden></section>
 <script src="export.js"></script>
 <script src="compare.js"></script>
