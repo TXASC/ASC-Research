@@ -1,6 +1,6 @@
 # Site Grade Check (demo)
 
-A free cut-and-fill check for any Texas site, built from public USGS elevation data (lidar where the USGS index has it, the 10 m model where it doesn't; the page says which). Draw a pad, lot, drive or pond, set a target grade or ask for balance, and get cut, fill, import or export, truckloads, a section, and where the side slopes land.
+A cut-and-fill check for any Texas site, built from public USGS elevation data (lidar where the USGS index has it, the 10 m model where it doesn't; the page says which). Draw a pad, lot, drive or pond, set a target grade or ask for balance, and get cut, fill, import or export, truckloads, a section, and where the side slopes land.
 
 Demo URL once merged: https://txasc.github.io/ASC-Research/grade/ (add `?ll=lat,lng` to open on a place). Nothing in the demo is sent to ASC; the request buttons show the packet a live version would send.
 

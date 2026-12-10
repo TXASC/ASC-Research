@@ -65,11 +65,12 @@
       <p class="lead">Search for the address in the box on the map, or paste coordinates. Then outline the pad, lot, drive or pond and get the cut, fill and truckloads.</p>
       <div class="row wrap starters">
         <button class="btn small" type="button" id="tourBtn">Show me how it works (20 s)</button>
-        <button class="btn small ghost" type="button" id="tryExample">Try Example</button>
-        <label class="btn small ghost filebtn" for="importOutline">Import an outline</label>
+        <button class="btn small ghost" type="button" id="tryExample">Try an example</button>
+        <label class="btn small ghost filebtn" for="importOutline" tabindex="0" role="button">Import an outline</label>
       </div>
       <p class="hint" id="findMsg" aria-live="polite">Texas only. Coordinates work too, like 32.7505, -97.3340.</p>
       <p class="hint">The ground comes from public USGS elevation data: lidar where Texas has it, a coarser 10 m model where it doesn't. Every answer names its source.</p>
+      <p class="hint planset"><b>Have a grading plan?</b> Outline the site and get the answer, then load the plan's surface (LandXML or CSV) to compare it with the ground.</p>
     </section>
 
     <section class="step" id="stOutline" data-step="outline" hidden>
@@ -81,12 +82,12 @@
       <div class="choices">
         <button class="btn red" id="drawBtn" type="button">Draw on the map</button>
         <div class="boxrow">
-          <label class="lab mini">Width (ft)<input id="boxW" type="number" min="10" max="2000" step="5" value="100" inputmode="decimal"></label>
-          <label class="lab mini">Length (ft)<input id="boxL" type="number" min="10" max="2000" step="5" value="150" inputmode="decimal"></label>
+          <label class="lab mini">Width (ft)<input id="boxW" type="text" min="10" max="2000" step="5" value="100" inputmode="decimal"></label>
+          <label class="lab mini">Length (ft)<input id="boxL" type="text" min="10" max="2000" step="5" value="150" inputmode="decimal"></label>
           <button class="btn ghost" id="boxBtn" type="button">Place a box</button>
         </div>
         <button class="btn ghost" id="parcelBtn" type="button" hidden>Use the parcel</button>
-        <label class="btn ghost filebtn" for="importOutline">Import an outline (KML, GeoJSON, DXF)</label>
+        <label class="btn ghost filebtn" for="importOutline" tabindex="0" role="button">Import an outline (KML, GeoJSON, DXF)</label>
         <input type="file" id="importOutline" accept=".kml,.geojson,.json,.dxf" class="sr-only" tabindex="-1">
       </div>
       <p class="hint" id="importMsg" aria-live="polite"></p>
@@ -101,8 +102,8 @@
       <h2>Plan the grade</h2>
       <div id="pondRow" hidden>
         <div class="grid2">
-          <label class="lab">Depth below the low rim (ft)<input id="pondDepth" type="number" step="0.5" min="1" max="40" value="6" inputmode="decimal"></label>
-          <label class="lab">Or a bottom elevation (ft above sea level)<input id="pondBottom" type="number" step="0.1" placeholder="optional" inputmode="decimal"></label>
+          <label class="lab">Depth below the low rim (ft)<input id="pondDepth" type="text" step="0.5" min="1" max="40" value="6" inputmode="decimal"></label>
+          <label class="lab">Or a bottom elevation (ft above sea level)<input id="pondBottom" type="text" step="0.1" placeholder="optional" inputmode="decimal"></label>
         </div>
         <p class="hint">The outline is the top of bank. The bottom is flat, with side slopes down to it. Storage counts up to the lowest point on the rim.</p>
       </div>
@@ -114,24 +115,24 @@
         <p class="hint" id="modeHint">The grade is set where the cut, after shrink, makes the fill, so no dirt comes in or goes out.</p>
         <div id="limitRow">
           <div class="grid2">
-            <label class="lab">Lowest finish (ft, optional)<input id="minT" type="number" step="0.1" placeholder="none" inputmode="decimal"></label>
-            <label class="lab">Highest finish (ft, optional)<input id="maxT" type="number" step="0.1" placeholder="none" inputmode="decimal"></label>
+            <label class="lab">Lowest finish (ft, optional)<input id="minT" type="text" step="0.1" placeholder="none" inputmode="decimal"></label>
+            <label class="lab">Highest finish (ft, optional)<input id="maxT" type="text" step="0.1" placeholder="none" inputmode="decimal"></label>
           </div>
           <div class="row wrap pickrow">
             <button class="btn small ghost" id="pickBtn" type="button">Set the lowest from a point on the map</button>
-            <label class="lab mini">Height above that point (ft)<input id="pickAbove" type="number" step="0.1" value="1" inputmode="decimal"></label>
+            <label class="lab mini">Height above that point (ft)<input id="pickAbove" type="text" step="0.1" value="1" inputmode="decimal"></label>
           </div>
           <p class="hint" id="pickMsg" aria-live="polite">Limits hold the balanced grade inside a range, such as at least 1 ft above the street.</p>
         </div>
         <div id="elevRow" hidden>
-          <label class="lab">Finished elevation (ft above sea level)<input id="target" type="number" step="0.1" inputmode="decimal"></label>
+          <label class="lab">Finished elevation (ft above sea level)<input id="target" type="text" step="0.1" inputmode="decimal"></label>
           <p class="hint">At the center of the outline, NAVD88. Ground there: <b id="groundHere">shown after the first check</b></p>
         </div>
         <div class="grid2">
           <label class="lab">Surface
             <select id="slopeKind"><option value="flat">Flat</option><option value="slope">Sloped one way</option></select>
           </label>
-          <label class="lab" id="slopeRow1" hidden>Slope (%)<input id="slopePct" type="number" step="0.1" value="1.0" min="0" max="20" inputmode="decimal"></label>
+          <label class="lab" id="slopeRow1" hidden>Slope (%)<input id="slopePct" type="text" step="0.1" value="1.0" min="0" max="20" inputmode="decimal"></label>
           <label class="lab" id="slopeRow2" hidden>Falls toward
             <select id="slopeAz"><option value="0">North</option><option value="45">Northeast</option><option value="90">East</option><option value="135">Southeast</option><option value="180" selected>South</option><option value="225">Southwest</option><option value="270">West</option><option value="315">Northwest</option></select>
           </label>
@@ -140,13 +141,13 @@
       <button class="btn ghost morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreBox">More settings (topsoil, slopes, soil)</button>
       <div class="morebox" id="moreBox" hidden>
         <div class="grid2">
-          <label class="lab" id="sectionLab">Slab or paving section (in)<input id="section" type="number" step="1" value="0" min="0" max="48" inputmode="decimal"></label>
-          <label class="lab">Topsoil strip (in)<input id="topsoil" type="number" step="1" value="6" min="0" max="24" inputmode="decimal"></label>
-          <label class="lab"><span id="cutLabT">Cut slope (H:1)</span><input id="cutH" type="number" step="0.5" value="3" min="0" max="20" inputmode="decimal"></label>
-          <label class="lab" id="fillLab">Fill slope (H:1)<input id="fillH" type="number" step="0.5" value="3" min="0" max="20" inputmode="decimal"></label>
-          <label class="lab">Shrink (%)<input id="shrink" type="number" step="1" value="15" min="-10" max="50" inputmode="decimal"></label>
-          <label class="lab">Swell (%)<input id="swell" type="number" step="1" value="25" min="0" max="100" inputmode="decimal"></label>
-          <label class="lab">Room for side slopes past the outline (ft)<input id="setback" type="number" step="1" min="0" max="500" placeholder="optional" inputmode="decimal"></label>
+          <label class="lab" id="sectionLab">Slab or paving section (in)<input id="section" type="text" step="1" value="0" min="0" max="48" inputmode="decimal"></label>
+          <label class="lab">Topsoil strip (in)<input id="topsoil" type="text" step="1" value="6" min="0" max="24" inputmode="decimal"></label>
+          <label class="lab"><span id="cutLabT">Cut slope (H:1)</span><input id="cutH" type="text" step="0.5" value="3" min="0" max="20" inputmode="decimal"></label>
+          <label class="lab" id="fillLab">Fill slope (H:1)<input id="fillH" type="text" step="0.5" value="3" min="0" max="20" inputmode="decimal"></label>
+          <label class="lab">Shrink (%)<input id="shrink" type="text" step="1" value="15" min="-10" max="50" inputmode="decimal"></label>
+          <label class="lab">Swell (%)<input id="swell" type="text" step="1" value="25" min="0" max="100" inputmode="decimal"></label>
+          <label class="lab">Room for side slopes past the outline (ft)<input id="setback" type="text" step="1" min="0" max="500" placeholder="optional" inputmode="decimal"></label>
         </div>
         <p class="hint">Room for side slopes is used for the retaining wall estimate when there's no mapped parcel line.</p>
         <p class="hint" id="soilNote">Shrink and swell are set from the mapped soil once the site loads. Change them if you know better.</p>
@@ -158,11 +159,14 @@
 
     <section class="step answer" id="stAnswer" data-step="answer" hidden>
       <div id="result"></div>
+      <div id="checksBox" class="checksBox"></div>
+      <details class="moreResult" id="moreResult">
+      <summary>More with this result <span>compare grades, print, share, add an area, load a plan</span></summary>
       <section class="compare" id="compareGrades" hidden aria-labelledby="compareHeading">
         <h2 id="compareHeading">Compare Grades</h2>
-        <form id="compareForm" class="compareForm">
+        <form id="compareForm" class="compareForm" novalidate>
           <label for="gradeOffset">Change (in)</label>
-          <input type="number" id="gradeOffset" value="6" min="1" max="24" step="1" required>
+          <input type="text" id="gradeOffset" value="6" inputmode="numeric" aria-describedby="compareNote">
           <button type="submit" class="btn small">Compare</button>
         </form>
         <p id="compareImpact" class="compareImpact" hidden></p>
@@ -174,11 +178,12 @@
         </table>
         <p class="hint" id="compareAssumptions"></p>
         <p class="sr-only" id="compareLive" role="status"></p>
-        <button type="button" class="btn ghost" id="printBrief">Print Brief</button>
+        <button type="button" class="btn ghost" id="printBrief">Print the brief</button>
       </section>
       <div class="answerTools">
         <button type="button" class="btn ghost" id="shareBtn">Copy a share link</button>
         <button type="button" class="btn ghost" id="addArea">Add another area</button>
+        <button type="button" class="btn ghost" id="planBtn">Compare with a grading plan</button>
         <p class="hint" id="shareMsg" aria-live="polite"></p>
       </div>
       <section class="sitePanel" id="sitePanel" hidden aria-labelledby="siteHeading">
@@ -187,6 +192,7 @@
         <div class="row wrap"><button type="button" class="btn small" id="balanceAll">Balance the areas together</button><button type="button" class="linkbtn" id="clearAreas">Start over with one area</button></div>
         <p class="hint" id="balanceOut" aria-live="polite"></p>
       </section>
+      </details>
       <div id="resultDetails"></div>
       <p class="sr-only" id="answerLive" aria-live="polite"></p>
     </section>
@@ -201,15 +207,15 @@
   <div class="card">
     <h2>Trucks and haul</h2>
     <div class="grid4">
-      <label class="lab">Truck (CY)<input id="truckCY" type="number" value="14" min="1" max="40" inputmode="decimal"></label>
-      <label class="lab">Trucks<input id="trucks" type="number" value="2" min="1" max="100" inputmode="decimal"></label>
-      <label class="lab">One-way miles<input id="miles" type="number" value="5" min="0" max="200" step="0.5" inputmode="decimal"></label>
-      <label class="lab">Hours a day<input id="hours" type="number" value="9" min="1" max="24" inputmode="decimal"></label>
-      <label class="lab">Your price per yard (optional)<input id="price" type="number" min="0" max="1000" step="0.5" placeholder="$ / bank CY" inputmode="decimal"></label>
+      <label class="lab">Truck (CY)<input id="truckCY" type="text" value="14" min="1" max="40" inputmode="decimal"></label>
+      <label class="lab">Trucks<input id="trucks" type="text" value="2" min="1" max="100" inputmode="decimal"></label>
+      <label class="lab">One-way miles<input id="miles" type="text" value="5" min="0" max="200" step="0.5" inputmode="decimal"></label>
+      <label class="lab">Hours a day<input id="hours" type="text" value="9" min="1" max="24" inputmode="decimal"></label>
+      <label class="lab">Your price per yard (optional)<input id="price" type="text" min="0" max="1000" step="0.5" placeholder="$ / bank CY" inputmode="decimal"></label>
     </div>
     <div id="haulOut"></div>
   </div>
-  <div class="card">
+  <div class="card noPrint" id="surfCard">
     <h2>Check against your own surface</h2>
     <p>Load a design surface to measure cut and fill against it inside the outline, or a newer topo to see how the ground has changed since the lidar flight. LandXML (TIN) or a CSV of P,N,E,Z points, in the Texas State Plane zone set under CAD files, US survey feet, NAVD88. The file stays on this device.</p>
     <div class="grid4">
