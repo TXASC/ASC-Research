@@ -42,6 +42,7 @@ function sig(v, n){ if(!isFinite(v) || v === 0) return 0; const p = Math.pow(10,
 const fmt = (v, d) => Number(v).toLocaleString("en-US", {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 // yards: 3 significant figures on lidar, 2 on the coarse 10 m model (it can't support more)
 const yards = v => { v = Math.abs(v); if(v < 10) return fmt(v, 0); return fmt(sig(v, S.src === "lidar" && v >= 1000 ? 3 : 2), 0); };
+const netYards = v => Math.abs(v) < .1 && Math.abs(v) > 1e-8 ? "&lt;0.1" : Math.abs(v) < 10 ? fmt(Math.abs(v), 1) : yards(v);
 const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scrollTo = el => { if(el) el.scrollIntoView({behavior: calm() ? "auto" : "smooth", block: "start"}); };
@@ -467,6 +468,107 @@ const SRC = {
 
 /* ===== Run ===== */
 $("#runBtn").addEventListener("click", run);
+$("#tryExample").addEventListener("click", () => {
+  const q = $("#q"); q.value = "32.7505, -97.3340";
+  $("#findForm").requestSubmit();
+});
+const compare = window.GradeCompare;
+let scenarioCache, comparisonBase, selectedGrade = "Base";
+const completeGrade = r => r?.ok && !r.slopesClipped && r.padNoDataShare <= .05;
+function renderCompare(res){
+  const panel = $("#compareGrades"), impact = $("#compareImpact");
+  panel.hidden = !res || res.params.pond;
+  impact.hidden = true;
+  if(panel.hidden){ scenarioCache = comparisonBase = null; selectedGrade = "Base"; return; }
+  comparisonBase ??= res;
+  const offset = Number($("#gradeOffset").value);
+  if(!Number.isInteger(offset) || offset < 1 || offset > 24){
+    $("#compareNote").textContent = "Enter a change from 1 to 24 inches.";
+    $("#compareRows").replaceChildren(); $("#compareAssumptions").textContent = ""; $("#printBrief").disabled = true; return;
+  }
+  if(scenarioCache?.base !== comparisonBase || scenarioCache.offset !== offset)
+    scenarioCache = {base: comparisonBase, offset, rows: compare.scenarios(E, S.grid, S.pad, comparisonBase, offset)};
+  const cap = raw("truckCY"), truck = cap >= 1 && cap <= 40 ? cap : null;
+  const qty = x => Math.abs(x) < .1 ? "<0.1" : fmt(sig(Math.abs(x), S.src === "lidar" ? 2 : 1), Math.abs(x) < 10 ? 1 : 0);
+  const loadCount = r => !completeGrade(r) || truck === null ? null : isBalanced(r) ? 0 : Math.ceil(r.looseCY / truck);
+  const rows = scenarioCache.rows.map(({name, result:r})=>{
+    const current = name === selectedGrade;
+    const option = r.ok ? `<button type="button" class="gradePick" data-grade="${name}" aria-pressed="${current}" aria-label="Preview ${name.toLowerCase()} grade">${name}</button>` : name;
+    if(!r.ok)return `<tr><th scope="row">${option}</th><td colspan="3">Not available</td></tr>`;
+    const haul = !completeGrade(r) ? "Incomplete" : isBalanced(r) ? "None" : `${esc(qty(r.netCY))} CY ${r.netCY > 0 ? "in" : "out"}`;
+    const loads = loadCount(r);
+    return `<tr class="${current ? "gradeActive" : ""}"><th scope="row">${option}</th><td>${fmt(r.finishAtCenter, 2)} ft</td><td>${haul}</td><td>${loads === null ? "—" : fmt(loads, 0)}</td></tr>`;
+  });
+  $("#compareRows").innerHTML = rows.join("");
+  const allLoads = scenarioCache.rows.map(x => loadCount(x.result));
+  if(allLoads.length === 3 && allLoads.every(n => n !== null)){
+    const lo = Math.min(...allLoads), hi = Math.max(...allLoads);
+    if(lo !== hi){
+      impact.textContent = `${fmt(lo, 0)}–${fmt(hi, 0)} truckloads across these grades`;
+      impact.hidden = false;
+    }
+  }
+  $("#compareNote").textContent = S.src === "lidar" ? "Pick an option to preview its map and section." : "Public terrain is coarse or unconfirmed. Small grade changes may not be reliable.";
+  $("#compareAssumptions").textContent = truck === null ? "Set a truck size from 1 to 40 CY to see loads." :
+    `Net haul is in-place volume. Loads use loose volume at ${fmt(truck, 1)} CY per truck.`;
+  $("#printBrief").disabled = !completeGrade(res);
+}
+function previewGrade(name, focus){
+  const next = scenarioCache?.rows.find(x => x.name === name)?.result;
+  if(!next?.ok) return;
+  selectedGrade = name; S.res = next;
+  drawHeat(next, false); drawResult(next); drawSection(next); drawHaul(); renderCompare(next);
+  $("#compareLive").textContent = `${name} grade shown: ${fmt(next.finishAtCenter, 2)} feet at center.`;
+  if(focus) $(`[data-grade="${name}"]`).focus();
+}
+$("#compareForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = selectedGrade;
+  renderCompare(S.res);
+  if(name !== "Base") previewGrade(name, false);
+});
+$("#compareRows").addEventListener("click", e => {
+  const b = e.target.closest("[data-grade]");
+  if(b) previewGrade(b.dataset.grade, true);
+});
+function buildBrief(){
+  const r = S.res, p = r.params;
+  if(!completeGrade(r) || p.pond) return false;
+  const place = S.pt?.label && !/^-?[0-9.]+,\s*-?[0-9.]+$/.test(S.pt.label) ? S.pt.label : "Selected site";
+  const center = S.center ? `${S.center[1].toFixed(6)}, ${S.center[0].toFixed(6)}` : "";
+  const dir = p.slopePct ? `${fmt(p.slopePct, 1)}% toward ${COMPASS[Math.round(p.slopeAz / 45) % 8]}` : "Flat";
+  const assumptions = `Topsoil ${fmt(p.topsoil * 12, 0)} in · Section ${fmt(p.section * 12, 0)} in · Cut ${p.cutH}:1 · Fill ${p.fillH}:1 · Shrink ${fmt(p.shrink * 100, 0)}% · Swell ${fmt(p.swell * 100, 0)}%`;
+  const table = $("#compareGrades table").cloneNode(true);
+  for(const node of table.querySelectorAll("[id]")) node.removeAttribute("id");
+  for(const b of table.querySelectorAll("button")){
+    b.replaceWith(document.createTextNode(b.textContent + (b.getAttribute("aria-pressed") === "true" ? " (shown)" : "")));
+  }
+  const xs = S.pad.map(([x]) => x), ys = S.pad.map(([, y]) => y);
+  const x0 = (Math.min(...xs)+Math.max(...xs))/2, y0 = (Math.min(...ys)+Math.max(...ys))/2;
+  const k = 80/Math.max(1, Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys));
+  const polygon = S.pad.map(([x, y]) => `${(55+(x-x0)*k).toFixed(2)},${(49-(y-y0)*k).toFixed(2)}`).join(" ");
+  const checks = [...document.querySelectorAll("#result .roughnote, #resultDetails .notes .warn")]
+    .map(n => n.textContent.trim()).filter(Boolean);
+  $("#decisionBrief").innerHTML = `<p class="briefBrand">ADAMS SURVEYING COMPANY</p><h1>Grade Brief</h1>
+    <p class="briefSite">${esc(place)}<br>${esc(center)} · ${esc(new Date().toLocaleDateString("en-US"))}</p>
+    <div class="briefFacts"><svg viewBox="0 0 110 98" role="img" aria-label="Outline, north at top"><rect x="1" y="1" width="108" height="96" rx="4" fill="#f7f3ec"/><polygon points="${polygon}" fill="#ead9c0" stroke="#8d2126" stroke-width="2"/><text x="91" y="13" font-size="8">N ↑</text></svg><p><b>${selectedGrade} grade</b><br>${fmt(r.finishAtCenter, 2)} ft · ${esc(dir)}</p>
+    <p><b>Outline</b><br>${fmt(r.padSqft, 0)} sq ft</p><p><b>Cut / Fill</b><br>${yards(r.cutCY)} / ${yards(r.fillCY)} CY</p></div>
+    <h2>Grade Options</h2>${table.outerHTML}
+    <p>${esc($("#compareAssumptions").textContent)} Cut is in-place; fill is compacted.</p>
+    <h2>Assumptions</h2><p>${esc(assumptions)}</p>
+    <h2>Verify First</h2><p>Confirm the site elevations, limits, soil factors and proposed grades before bidding final quantities.</p>
+    ${checks.length ? `<p>${checks.slice(0, 3).map(esc).join(" ")}</p>` : ""}
+    <p class="briefSource">${esc(source())}</p><p><b>Planning only. Not a survey.</b> · txasc.com</p>`;
+  return true;
+}
+$("#printBrief").addEventListener("click", () => {
+  if(!S.res || !$("#compareForm").reportValidity()) return;
+  // Keep the printout tied to the rows and the currently displayed map/section.
+  if(Number($("#gradeOffset").value) !== scenarioCache?.offset) $("#compareForm").requestSubmit();
+  if(!buildBrief()) return;
+  document.body.classList.add("briefPrint");
+  try { window.print(); } finally { document.body.classList.remove("briefPrint"); }
+});
 $("#cancelBtn").addEventListener("click", () => { cancelRun(); $("#runMsg").textContent = "Stopped. Press Get the dirt numbers to try again."; updDraw(); });
 function cancelRun(){ S.runId++; if(S.ctl){ S.ctl.abort(); S.ctl = null; } if(S.running){ S.running = false; busy(false); } }
 function planError(msg, more){ clearResult(); $("#runMsg").innerHTML = `<span class="bad">${esc(msg)}</span>`; if(more) setMore(true); go("plan", false); refreshProgress(); }
@@ -511,9 +613,9 @@ async function run(){
       pad = S.outline.map(g2.P.f); res = E.run(S.grid, pad, p);
     }
     if(!res.ok) throw new Error("input:" + (/ground/.test(res.reason) ? "There's no public elevation data inside that outline." : "Enter the finished elevation."));
-    S.res = res; S.pad = pad;
+    S.res = res; S.pad = pad; comparisonBase = res; selectedGrade = "Base";
     $("#groundHere").textContent = fmt(E.sample(S.grid, res.center[0], res.center[1]), 1) + " ft";
-    drawHeat(res); drawResult(res); drawSection(res); drawHaul(); $("#detail").hidden = false;
+    drawHeat(res); drawResult(res); renderCompare(res); drawSection(res); drawHaul(); $("#detail").hidden = false;
     go("answer");
   } catch(e){
     if(id !== S.runId || e.name === "Cancelled") return;
@@ -539,12 +641,12 @@ function setSoilFactors(){
 }
 function clearResult(){
   if(S.overlay){ map.removeLayer(S.overlay); S.overlay = null; } layers.section.clearLayers();
-  $("#detail").hidden = true; $("#legend").hidden = true; $("#result").innerHTML = ""; $("#answerLive").textContent = ""; S.res = null;
+  $("#detail").hidden = true; $("#legend").hidden = true; $("#result").innerHTML = ""; $("#resultDetails").innerHTML = ""; $("#answerLive").textContent = ""; S.res = null; renderCompare(null);
   if(S.step === "answer") go(S.closed && !outlineProblem() ? "plan" : "outline", false);
 }
 
 /* heat map: blue cut, red fill */
-function drawHeat(res){
+function drawHeat(res, fit = true){
   const g = S.grid, d = res.depth, cv = document.createElement("canvas"); cv.width = g.nx; cv.height = g.ny;
   const ctx = cv.getContext("2d"), img = ctx.createImageData(g.nx, g.ny); let mx = 0;
   for(const v of d) if(v === v && Math.abs(v) > mx) mx = Math.abs(v);
@@ -560,7 +662,7 @@ function drawHeat(res){
   S.overlay = L.imageOverlay(cv.toDataURL(), S.frame.bounds, {opacity: 0.85, interactive: false}).addTo(map);
   $("#legend").innerHTML = `<div class="lg-h">Depth (ft)</div><div class="lg-bar"></div><div class="lg-s"><span>${fmt(top, 0)} dig</span><span>0</span><span>${fmt(top, 0)} fill</span></div>`;
   $("#legend").hidden = false;
-  map.fitBounds(L.polygon(S.outline.map(([x, y]) => [y, x])).getBounds(), {padding: [60, 60]});
+  if(fit) map.fitBounds(L.polygon(S.outline.map(([x, y]) => [y, x])).getBounds(), {padding: [60, 60]});
 }
 const niceCeil = v => { const s = [1, 2, 3, 5, 10, 15, 20, 30, 50, 100]; return s.find(x => x >= v) || Math.ceil(v / 50) * 50; };
 
@@ -590,35 +692,35 @@ function terrainFlags(res){
   return n ? {steep: steep / n, flat: flat / n, low: low / n} : {steep: 0, flat: 0, low: 0};
 }
 function source(){
-  const L0 = S.lidar;
   if(S.src === "unknown") return "Rough estimate from public USGS 3DEP elevation data. The USGS lidar index didn't answer, so the source grid isn't confirmed. A topographic survey gives a true surface.";
   if(S.src === "coarse") return "Rough estimate from the USGS 10 m elevation model, not lidar. The USGS index shows no public lidar at this site, so small grade changes don't show. A topographic survey gives a true surface.";
-  return `Estimate from public lidar (USGS 3DEP, ${L0.project}${L0.year ? `, flown ${L0.year}` : ""}, ${L0.gsd ? fmt(L0.gsd, 0) + " m" : "1 m"} grid). A topographic survey sets final quantities.`;
+  return `Public USGS 3DEP terrain, sampled at about ${fmt(S.frame.resM, 1)} m. The index shows lidar coverage near the site; the returned raster’s capture date is unconfirmed. A topographic survey sets final quantities.`;
 }
 function drawResult(res){
   const p = res.params, net = res.netCY, balanced = !p.pond && isBalanced(res);
-  const hv = haulVals(), truck = hv.err ? 14 : hv.truckCY, loads = balanced ? 0 : Math.ceil(res.looseCY / truck);
-  const acft = res.storageCF / SQFT_AC, loadsTxt = `${fmt(loads, 0)} truckload${loads === 1 ? "" : "s"}`;
+  const cap = raw("truckCY"), truck = cap >= 1 && cap <= 40 ? cap : null, loads = balanced ? 0 : truck === null ? null : Math.ceil(res.looseCY / truck);
+  const partialHaul = res.slopesClipped || res.padNoDataShare > .05;
+  const acft = res.storageCF / SQFT_AC, loadsTxt = loads === null ? "loads need a truck size" : `${fmt(loads, 0)} truckload${loads === 1 ? "" : "s"}`;
   // one plain sentence
   // ponds: the depth actually reached (the side slopes can meet before the bottom you set), and the average dig
   const asked = p.pond ? p.rim - res.finishAtCenter : 0, reached = p.pond && res.pondLowest != null ? p.rim - res.pondLowest : asked;
   const short = p.pond && reached < asked - 0.25, avgDig = p.pond ? res.cutCY * 27 / Math.max(1, res.padSqft) : 0, clipped = res.slopesClipped;
   let line;
   if(p.pond) line = `Dig about ${yards(res.cutCY)} CY for a pond that reaches about ${fmt(reached, 1)} ft below the low point on its rim and holds about ${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} acre-feet. That's about ${loadsTxt} hauled off.`;
-  else if(clipped) line = `The side slopes on this site run past the area this check can read, so the yards below are low. Treat them as a floor, not a total.`;
+  else if(partialHaul) line = "Terrain coverage is incomplete. Don’t use these quantities as a haul total.";
   else if(balanced) line = `The dirt about balances. Dig ${yards(res.cutCY)} CY and you have the ${yards(res.fillCY)} CY of fill you need. No trucks in or out.`;
-  else if(net > 0) line = `This site needs dirt brought in. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and bring in about ${yards(net)} CY: ${loadsTxt}.`;
-  else line = `This site has dirt to spare. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and haul off about ${yards(-net)} CY: ${loadsTxt}.`;
+  else if(net > 0) line = `This site needs dirt brought in. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and bring in about ${netYards(net)} CY${loads === null ? "." : `: ${loadsTxt}.`}`;
+  else line = `This site has dirt to spare. Dig ${yards(res.cutCY)} CY, build up ${yards(res.fillCY)} CY, and haul off about ${netYards(net)} CY${loads === null ? "." : `: ${loadsTxt}.`}`;
   const tf = terrainFlags(res), wet = tf.low > 0.25;
   const warnBox = (tag, txt) => `<p class="roughnote"><span class="rough">${tag}</span> ${txt}</p>`;
   const low = (clipped ? warnBox("Low", "Even after reading a wider area, the side slopes run off its edge. The true yards are higher. Steepen the slopes or draw a smaller area.") : "")
     + (wet ? warnBox("Water", `About ${fmt(tf.low * 100, 0)}% of this outline sits within 2 ft of sea level: water, beach or marsh. Lidar can't see under water, so these yards don't hold here.`) : "")
     + (short ? warnBox("Shallow", `At ${p.cutH}:1 the side slopes meet at about ${fmt(reached, 1)} ft deep, before the ${fmt(asked, 1)} ft bottom you set. Steepen the side slopes or widen the outline to go deeper.`) : "");
-  const rough = S.src !== "lidar" ? `<p class="roughnote"><span class="rough">Rough</span> ${S.src === "coarse" ? "No public lidar here, so this runs on the USGS 10 m model. Treat the yards as a rough range." : "The USGS lidar index didn't answer, so the data source isn't confirmed. Treat the yards as rough."}</p>` : "";
+  const rough = S.src !== "lidar" ? `<p class="roughnote"><span class="rough">Rough</span> ${S.src === "coarse" ? "No public lidar here, so this runs on the USGS 10 m model. Treat the yards as a rough estimate." : "The USGS lidar index didn't answer, so the data source isn't confirmed. Treat the yards as rough."}</p>` : "";
   const tiles = p.pond
-    ? [["Dirt to dig out", `${yards(res.cutCY)} CY`, `in place, about ${fmt(avgDig, 1)} ft deep on average`], ["Storage", `${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} ac-ft`, "to the low rim"], ["Truckloads", fmt(loads, 0), `out, at ${fmt(truck, 0)} CY`]]
+    ? [["Dirt to dig out", `${yards(res.cutCY)} CY`, `in place, about ${fmt(avgDig, 1)} ft deep on average`], ["Storage", `${fmt(sig(acft, 2), acft < 1 ? 2 : 1)} ac-ft`, "to the low rim"], ["Truckloads", loads === null ? "—" : fmt(loads, 0), truck === null ? "truck size needed" : `out, at ${fmt(truck, 1)} CY`]]
     : [["Dirt to dig out (cut)", `${clipped ? "at least " : ""}${yards(res.cutCY)} CY`, "in place"], ["Dirt to build up (fill)", `${clipped ? "at least " : ""}${yards(res.fillCY)} CY`, "compacted"],
-       ["Truckloads", balanced ? "0" : fmt(loads, 0), balanced ? "none in or out" : `${net > 0 ? "in" : "out"}, at ${fmt(truck, 0)} CY`]];
+       ["Truckloads", partialHaul || loads === null ? "—" : balanced ? "0" : fmt(loads, 0), partialHaul ? "coverage incomplete" : balanced ? "none in or out" : truck === null ? "truck size needed" : `${net > 0 ? "in" : "out"}, at ${fmt(truck, 1)} CY`]];
   // notes
   const pc = propertyCheck(res), soil = S.soil, notes = [], feat = S.feat;
   if(feat === "pending") notes.push(`<li class="pending">Checking the FEMA building map and the USGS water map for this outline.</li>`);
@@ -660,6 +762,8 @@ function drawResult(res){
   ${rough}${low}
   <p class="answer-line">${line}</p>
   <div class="tiles">${tiles.map(([h, v, s]) => `<div class="tile"><span class="t-h">${h}</span><b class="t-v">${v}</b><span class="t-s">${s}</span></div>`).join("")}</div>
+  `;
+  $("#resultDetails").innerHTML = `
   <a class="btn red wide" href="#" data-cta="topo">Get a survey of this site</a>
   <ul class="more-ctas"><li><a href="#" data-cta="stake">${p.pond ? "Stake the pond" : "Stake the pad"}</a></li><li><a href="#" data-cta="verify">Verify the grading or get an as-built</a></li><li><a href="#" data-cta="email">Email me this answer</a></li></ul>
   <p class="src-line">${esc(source())}</p>
@@ -675,7 +779,7 @@ function drawResult(res){
   $("#printText").textContent = `Site Grade Check · ${S.pt ? S.pt.label : "Texas site"} · ${new Date().toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"})}`;
 }
 
-const isBalanced = r => Math.abs(r.netCY) < Math.max(25, 0.03 * Math.max(r.cutCY, r.fillCY));
+const isBalanced = compare.isBalanced;
 
 /* section A-A' along the fall line, or along the outline's longest side */
 function drawSection(res){
@@ -735,10 +839,11 @@ function haulVals(){
     : bad(v.hours, 1, 24) ? "Hours a day run from 1 to 24." : (v.price != null && bad(v.price, 0, 1000)) ? "Price per yard runs from 0 to 1,000." : null;
   return v;
 }
-["truckCY", "trucks", "miles", "hours", "price"].forEach(id => $("#" + id).addEventListener("input", () => { if(S.res){ drawHaul(); if(!haulVals().err) drawResult(S.res); } }));
+["truckCY", "trucks", "miles", "hours", "price"].forEach(id => $("#" + id).addEventListener("input", () => { if(S.res){ drawHaul(); drawResult(S.res); renderCompare(S.res); } }));
 function drawHaul(){
   const r = S.res; if(!r) return; const bank = Math.abs(r.netCY), v = haulVals();
   if(v.err){ $("#haulOut").innerHTML = `<p class="bad">${esc(v.err)}</p>`; return; }
+  if(r.slopesClipped || r.padNoDataShare > .05){ $("#haulOut").innerHTML = "<p>Haul estimate unavailable: terrain coverage is incomplete.</p>"; return; }
   if(!r.params.pond && isBalanced(r)){ $("#haulOut").innerHTML = `<p>The site balances, so no trucks cross the gate. Dirt still moves on site from cut to fill.</p>`; return; }
   const h = E.haul(r.looseCY, {truckCY: v.truckCY, trucks: v.trucks, miles: v.miles, hours: v.hours, pricePerCY: v.price || 0, bankCY: bank});
   $("#haulOut").innerHTML = `<table class="nums">
@@ -753,11 +858,9 @@ function drawHaul(){
 
 /* ===== Downloads ===== */
 function citation(kind){
-  const L0 = S.lidar, d = new Date().toISOString().slice(0, 10), zone = ZONES[$("#zone").value];
-  const src = S.src === "lidar" ? `USGS 3DEP lidar, project ${L0.project}${L0.year ? `, flown ${L0.year}` : ""}${L0.ql ? `, ${L0.ql}` : ""}, ${L0.gsd || 1} m DEM`
-    : S.src === "coarse" ? "USGS 3DEP 1/3 arc-second (about 10 m) elevation model. The USGS index shows no public lidar at this site; this is NOT lidar"
-    : "USGS 3DEP elevation data. The lidar index didn't answer, so the source grid isn't confirmed";
-  const how = S.src === "lidar" ? `Read at about a ${fmt(S.frame.resM, 1)} m grid` : "Points thinned to about the 10 m source spacing; contours interpolated from it";
+  const d = new Date().toISOString().slice(0, 10), zone = ZONES[$("#zone").value];
+  const src = "Public USGS 3DEP elevation service. The exact contributing terrain tile and capture date are not confirmed";
+  const g = exportGrid(), how = `Export vertex spacing about ${fmt(g.dx / M_FT, 1)} m. Interpolated grid, not native resolution`;
   return [`Existing ground: ${src}. Agency: U.S. Geological Survey, 3D Elevation Program. Public domain.`,
     `${how}, from the 3DEP elevation service on ${d}. ${kind}.`,
     `Horizontal: ${zone.name}. Vertical: NAVD88, US survey feet.`,
@@ -772,6 +875,11 @@ function downloadGrid(){
   // new cell centers land on the sampled cells
   return {nx, ny, dx: g.dx * st, dy: g.dy * st, x0: g.x0 + (h + 0.5 - st / 2) * g.dx, ytop: g.ytop - (h + 0.5 - st / 2) * g.dy, z};
 }
+let exportCache;
+function exportGrid(){
+  if(exportCache?.source!==S.gridUS)exportCache={source:S.gridUS,grid:X.finalGrid(downloadGrid())};
+  return exportCache.grid;
+}
 function toSP(){ const P = S.frame.P, code = "EPSG:" + $("#zone").value; return (x, y) => { const [lng, lat] = P.i([x, y]); return proj4("EPSG:4326", code, [lng, lat]); }; }
 function save(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 const fileBase = () => "ASC-grade-check-" + (S.src === "lidar" ? "lidar-" : S.src === "coarse" ? "usgs10m-" : "usgs-") + (S.center ? `${S.center[1].toFixed(4)}_${S.center[0].toFixed(4)}` : "site");
@@ -782,12 +890,12 @@ function canDownload(){
 }
 $("#dlDxf").addEventListener("click", () => {
   if(!canDownload()) return; const ci = parseFloat($("#cint").value) || 1, major = ci >= 2 ? 10 : 5, f = toSP();
-  const lines = E.contours(S.gridUS, ci).map(l => Object.assign(l, {major: Math.abs(l.z / major - Math.round(l.z / major)) < 1e-6}));
+  const lines = X.tinContours(exportGrid(), ci, f).map(l => Object.assign(l, {major: Math.abs(l.z / major - Math.round(l.z / major)) < 1e-6}));
   const g = S.grid, [ex, ny] = f(g.x0, g.ytop - g.ny * g.dy - 20);
-  save(fileBase() + "-contours.dxf", X.dxf(lines, f, {lines: citation(`${ci} ft contours`), outline: S.pad, noteAt: [ex, ny], textH: 3}), "application/dxf");
+  save(fileBase() + "-contours.dxf", X.dxf(lines, (e,n)=>[e,n], {outlineTransform:f,lines: citation(`${ci} ft contours`), outline: S.pad, noteAt: [ex, ny], textH: 3}), "application/dxf");
 });
-$("#dlXml").addEventListener("click", () => { if(!canDownload()) return; save(fileBase() + "-surface.xml", X.landxml(downloadGrid(), toSP(), {lines: citation("TIN surface"), surfaceName: SRC[S.src].surface, zoneName: ZONES[$("#zone").value].name, epsg: $("#zone").value, date: new Date().toISOString().slice(0, 10)}, 60000), "application/xml"); });
-$("#dlCsv").addEventListener("click", () => { if(!canDownload()) return; save(fileBase() + "-points.csv", X.csv(downloadGrid(), toSP(), {code: SRC[S.src].code}, 60000), "text/csv"); });
+$("#dlXml").addEventListener("click", () => { if(!canDownload()) return; save(fileBase() + "-surface.xml", X.landxml(exportGrid(), toSP(), {lines: citation("TIN surface"), surfaceName: SRC[S.src].surface, zoneName: ZONES[$("#zone").value].name, epsg: $("#zone").value, date: new Date().toISOString().slice(0, 10)}, 60000), "application/xml"); });
+$("#dlCsv").addEventListener("click", () => { if(!canDownload()) return; save(fileBase() + "-points.csv", X.csv(exportGrid(), toSP(), {code: SRC[S.src].code}, 60000), "text/csv"); });
 $("#dlTxt").addEventListener("click", () => {
   if(!canDownload()) return;
   save(fileBase() + "-source.txt", citation("Source note for the contour, surface and point files").concat(["", `Point file columns: P,N,E,Z,D. D is ${SRC[S.src].code}: ${SRC[S.src].what}.`]).join("\r\n") + "\r\n", "text/plain");
@@ -795,7 +903,7 @@ $("#dlTxt").addEventListener("click", () => {
 $("#printBtn").addEventListener("click", () => window.print());
 // print: the map prints smaller, so fit it to the outline and its side slopes first
 let printView = null;
-window.addEventListener("beforeprint", () => { if(!S.res) return; printView = [map.getCenter(), map.getZoom()]; map.invalidateSize();
+window.addEventListener("beforeprint", () => { if(!S.res || document.body.classList.contains("briefPrint")) return; printView = [map.getCenter(), map.getZoom()]; map.invalidateSize();
   map.fitBounds(S.overlay ? S.overlay.getBounds() : L.polygon(S.outline.map(([x, y]) => [y, x])).getBounds(), {padding: [10, 10], animate: false}); });
 window.addEventListener("afterprint", () => { if(!printView) return; map.invalidateSize(); map.setView(printView[0], printView[1], {animate: false}); printView = null; });
 

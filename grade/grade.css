@@ -223,3 +223,40 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
   .detail{display:block;padding:0;margin:0}.card{margin-bottom:10px;page-break-inside:avoid;break-inside:avoid;background:#fff;color:#000;border:1px solid #999}
   .sec{background:#fff}.sec text{fill:#333}.sec .grade{stroke:#000}
 }
+
+/* Scenario comparison shares the existing Answer step. */
+.compare:not([hidden]){margin:1rem 0 0;padding:.9rem 0;border-top:1px solid var(--line,#d8cdbc)}
+.compare h2{margin:0 0 .4rem}
+.compareForm{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.compareForm input{width:4.6rem;min-height:38px}
+.compareTable{width:100%;border-collapse:collapse;font-size:.87rem;font-variant-numeric:tabular-nums}
+.compareTable th,.compareTable td{text-align:left;padding:.5rem .2rem;border-bottom:1px solid var(--line,#d8cdbc)}
+.compareTable thead{font-size:.76rem}.compareTable td:last-child,.compareTable thead th:last-child{text-align:right}
+.compareTable tbody tr:nth-child(2){font-weight:650}
+.compare .hint{margin:.45rem 0}
+@media print{.compareForm,#tryExample{display:none!important}.compare{break-inside:avoid}}
+.compareImpact{margin:.8rem 0 .3rem;font-weight:750;font-size:clamp(1rem,3.5vw,1.16rem);line-height:1.25}
+.compareTable tbody tr:nth-child(2){font-weight:inherit}
+.compareTable .gradeActive{background:var(--panel2,#17232f);font-weight:700}
+.gradePick{min-height:44px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0 .25rem;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.gradePick[aria-pressed=true]{text-decoration:none;border-inline-start:3px solid var(--red,#921f20);padding-inline-start:.35rem}
+.gradePick:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+#printBrief{min-height:44px;margin-top:.35rem}
+@media print{
+  body.briefPrint > :not(#decisionBrief){display:none!important}
+  body.briefPrint #decisionBrief{display:block!important;color:#17120e;background:white;font:12px/1.4 system-ui,sans-serif;max-width:180mm;margin:0 auto}
+  #decisionBrief h1{font-size:30px;margin:.2em 0}
+  #decisionBrief h2{font-size:15px;margin:1.2em 0 .35em;border-bottom:1px solid #b9aa97}
+  #decisionBrief p{margin:.45em 0}
+  #decisionBrief .briefBrand{font-size:10px;letter-spacing:.1em;font-weight:750;color:#8d2126}
+  #decisionBrief .briefSite{margin-bottom:1em}
+  #decisionBrief .briefFacts{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;border-block:1px solid #b9aa97;padding:.45em 0;gap:.5em}
+  #decisionBrief .briefSource{color:#463d32}
+  #decisionBrief .compareTable{font-size:12px}
+}
+@media print{
+  #decisionBrief .briefFacts{grid-template-columns:105px 1.3fr 1fr 1.2fr;align-items:center;gap:12px}
+  #decisionBrief .briefFacts svg{width:100%;height:78px}
+}
+
+@media print{#decisionBrief .gradeActive{background:#f5ede2}}

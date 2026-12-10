@@ -138,6 +138,9 @@ function balance(prep, p){
     if(r.netCY > 0) hi = mid; else lo = mid;
     if(hi - lo < 0.005) break;
   }
+  const a = solveAt(prep, p, lo, false).netCY, b = solveAt(prep, p, hi, false).netCY;
+  // Locally interpolate the zero crossing inside the verified bracket.
+  if(a <= 0 && b >= 0 && b > a) return lo - a * (hi - lo) / (b - a);
   return (lo + hi) / 2;
 }
 
