@@ -76,7 +76,7 @@ async function runChecks(s){
       return best || {nearest:null}; }
   };
   await Promise.all(Object.entries(tasks).map(async ([k, fn])=>{ X[k] = {status:"wait"};
-    try { X[k] = {status:"ok", ...(await withTimeout(fn(), 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
+    try { X[k] = {status:"ok", ...(await withTimeout(fn(), k === "septic" ? 30000 : 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
     if(s === current) renderChecks(s); }));
   X.status = "ok";
   const nr = X.near; s.extra.gov = {etj: nr && nr.status==="ok" && !nr.inside && nr.nearest && nr.mi <= 5 ? {status:"ok", name:nr.nearest, mi:nr.mi} : {status:"ok", name:null}};
@@ -100,7 +100,7 @@ select P.mukey, sum(P.mupolygongeo.STIntersection(@aoi).STArea()) as a,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=0 order by c.comppct_r desc) as r,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=1 order by c.comppct_r desc, ci.interphr desc) as why
 from mupolygon P where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey`;
-  const j = await getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 15000);
+  const j = await getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 12000, {tries:2});
   const rows = (j.Table||[]).slice(1), tot = rows.reduce((t,r)=>t+(+r[1]||0),0) || 1, by = {};
   for(const r of rows){ const k = r[2] || "Not rated"; by[k] = by[k] || {share:0, why:[]}; by[k].share += (+r[1]||0)/tot; if(r[3]) by[k].why.push(r[3]); }
   const top = Object.entries(by).sort((a,b)=>b[1].share-a[1].share)[0];
@@ -112,6 +112,7 @@ function dirtAnswer(s){
   const t = s && s.layers && s.layers.terrain; if(!t || t.status !== "ok" || !t.ok) return {ok:false, why:"Public lidar for this tract hasn't loaded."};
   if(s.pin) return {ok:false, why:"There's no parcel at this pin, so there's no pad area to size."};
   const gsd = t.grid && t.grid.lidar && t.grid.lidar.gsd;
+  if(!s.sample && t.grid && t.grid.lidar && t.grid.lidar.unknown) return {ok:false, retry:true, why:"The lidar catalog didn't answer this time, so we can't tell if this ground was flown with lidar. Run it again in a minute."};
   if(!s.sample && (!gsd || gsd >= 5)) return {ok:false, why:"There's no public lidar here, only the coarse national elevation model. Public data can't size this one. A topographic survey can."};
   if(s.acres > 200) return {ok:false, why:"At " + acTxt(s.acres) + " acres the whole-tract number isn't useful. Draw the pad you have in mind instead."};
   if(t.relief > 120 || (t.p90 || 0) > 25) return {ok:false, why:"The ground is steep or broken enough that a single-plane estimate would mislead. Public data can't size this one. A survey can."};
@@ -129,6 +130,10 @@ function checksFor(s){
   // 1. Flood beyond the FEMA line
   { const f = L.flood, f2 = X.flood2, ok = f && f.status === "ok"; let b = "";
     if(!f || f.status === "wait") b = waitBody;
+    else if(f.status === "none") b = `<p class="chk-big">No FEMA flood map covers this tract</p><ul class="chk-list"><li>FEMA answered, and it has no flood study here. Unmapped is not the same as outside the floodplain.</li>`
+        + (f2 && f2.status === "ok" && f2.panel ? `<li>FIRM panel ${esc(f2.panel)}${f2.eff ? `, effective ${esc(f2.eff)}` : ""}</li>` : "")
+        + `<li>The city or county floodplain administrator may hold its own drainage study for this area.</li></ul>`
+        + `<p class="chk-next">Look further: <a href="${CHK.link.estBfe}" target="_blank" rel="noopener">estimated flood heights where FEMA has none</a>, <a href="${CHK.link.fmcv}" target="_blank" rel="noopener">pending FEMA map changes</a>.</p>`;
     else if(!ok) b = failBody("FEMA flood map");
     else { const share = f.shareSFHA || 0, zones = (f.zonesOnTract||[]).join(", ");
       b = `<p class="chk-big">${share ? "About " + fmt(share*100,0) + "% in the mapped 1% floodplain" : "No mapped 1% floodplain on the tract"}</p><ul class="chk-list">`
@@ -144,12 +149,15 @@ function checksFor(s){
     if(!w || w.status === "wait") b = waitBody;
     else if(w.status === "fail") b = failBody("utility service-area");
     else { const inCity = L.juris && L.juris.status==="ok" && L.juris.name;
-      b = `<ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? "no certificated water area mapped here." + (inCity ? ` Inside city limits; the City of ${esc(titleCase(inCity))} may serve without a CCN.` : " Expect a private well unless a provider extends service.") : "not read this time"}</li>`
-        + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? "no certificated sewer area mapped here." + (inCity ? ` Ask the City of ${esc(titleCase(inCity))}.` : " Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
+      const dist = w.districts && w.districts.length;
+      b = `<ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? "no certificated water area mapped here." + (inCity ? ` Inside city limits; the City of ${esc(titleCase(inCity))} may serve without a CCN.` : dist ? " The water district below may serve it; ask the district." : " Expect a private well unless a provider extends service.") : "not read this time"}</li>`
+        + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? "no certificated sewer area mapped here." + (inCity ? ` Ask the City of ${esc(titleCase(inCity))}.` : dist ? " The water district below may provide sewer; ask the district." : " Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
         + (w.districts && w.districts.length ? `<li><b>Water district:</b> ${esc(w.districts.join("; "))}. Districts can levy their own tax.</li>` : "")
         + `</ul>`; }
     if(sp && sp.status === "ok" && sp.rating) b += `<p class="chk-sub"><b>Septic soils:</b> ${esc(sp.rating)} for absorption fields over about ${fmt(sp.share*100,0)}% of the tract${sp.why ? ` (${esc(sp.why)})` : ""}. The county or its authorized agent permits septic systems; a site evaluation sets the design.</p>`;
     else if(sp && sp.status === "wait") b += `<p class="chk-sub muted">Reading the soil survey's septic rating…</p>`;
+    else if(sp && sp.status === "fail") b += `<p class="chk-sub muted">The soil survey's septic rating wasn't read this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
+    else if(sp && sp.status === "ok" && !sp.rating && !s.sample) b += `<p class="chk-sub muted">The soil survey has no septic rating for this ground.</p>`;
     b += `<p class="chk-next">A private well under the exempt size still answers to the local <a href="${CHK.link.gcd}" target="_blank" rel="noopener">groundwater conservation district</a>. A certificated area means a provider holds the right to serve, not that a line or capacity is there: ask the provider for a will-serve letter.</p>`;
     cards.push(CHK_CARD("water", "Water, sewer and septic", b, `PUC water and sewer service areas (CCN), TCEQ water districts and the NRCS soil survey septic rating, read ${today()}.`, {tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="water" data-need="boundary">Survey for a utility easement or plat</a>`})); }
   // 3. Who governs this land

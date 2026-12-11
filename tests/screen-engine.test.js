@@ -117,3 +117,24 @@ test("two different parcels with the same box and vertex count stay separate", (
 test("TxDOT roads get one try so the OpenStreetMap fallback keeps its time", () => {
   assert.match(SRC, /resultRecordCount:1500, f:"json"\}\), \{\}, 9000, \{tries:1\}\)/);
 });
+
+// Dec 11 live audit: junk parcels, ids with trailing decimals, street-less addresses, pins between parcels
+test("appraisal ids lose trailing decimals; placeholder parcels are dropped", () => {
+  const F = load(["normPropId", "realParcel"]);
+  assert.equal(F.normPropId("286998.00000000"), "286998"); assert.equal(F.normPropId("R322826"), "R322826"); assert.equal(F.normPropId(null), null);
+  const ring = [[[0,0],[1,0],[1,1],[0,0]]];
+  assert.equal(F.realParcel({propId:"-1040", ringsLL:ring}), false); assert.equal(F.realParcel({propId:"0", ringsLL:ring}), false);
+  assert.equal(F.realParcel({propId:"158231", ringsLL:ring}), true); assert.equal(F.realParcel({propId:"R322826", ringsLL:ring}), true);
+  assert.equal(!!F.realParcel({propId:"1", ringsLL:[]}), false);
+});
+test("an address with no street is no address", () => {
+  const F = load(["titleCase", "fmtAddr", "cleanSitus"].filter(n => { try { cut(n); return true; } catch(_){ return false; } }));
+  assert.equal(F.cleanSitus("0 TX"), null); assert.equal(F.cleanSitus("0, TX"), null);
+  assert.match(F.cleanSitus("106 N BRECKENRIDGE ST ENNIS TX 75119"), /Breckenridge/i);
+});
+test("a pin beside a parcel measures the gap to its nearest edge", () => {
+  const F = load(["inRings", "ringGap"]);
+  const sq = [[[10,-50],[110,-50],[110,50],[10,50],[10,-50]]];
+  assert.equal(Math.round(F.ringGap(sq)), 10);
+  assert.equal(F.ringGap([[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]]), 0);
+});
