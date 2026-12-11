@@ -1436,6 +1436,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
 
 /* ===== Render a whole site ===== */
 function renderSite(s){
+  { const o = document.getElementById("since"); if(o) o.remove(); }
   $("#results").hidden = false;
   $("#resKind").textContent = s.sample ? "Sample screen" : "Site screen";
   $("#resTitle").textContent = headTitle(s);
@@ -1526,7 +1527,7 @@ async function screen(raw, {quiet=false}={}){
       guide(s.pin ? "No appraisal parcel at that point. Reading the public layers around the pin and the closest parcels…" : `Parcel found: ${acTxt(s.acres)} acres${s.county?` in ${titleCase(s.county)} County`:""}. Reading the public layers…`, "busy");
       safeReplace(null, "", shareURL(s)); $("#sheetWrap").classList.add("scanning");
       // show what is in after a few seconds; slower layers slide in on their own and the status line follows them
-      const all = screenLayers(s).then(()=>{ s._done = true; if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } });
+      const all = screenLayers(s).then(()=>{ s._done = true; if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); sinceLast(s); } });
       s._all = all;
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
@@ -1602,7 +1603,7 @@ async function finishSketch(){
   if(ringArea(pts) < 0) pts.reverse();
   const s = siteFromSketch(pts, base); RUN++; current = s; renderSite(s);
   safeReplace(null, "", location.pathname + "?" + qs({sketch:s.sketchLL.map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";"), ...(TYPE?{type:TYPE}:{}), stage:STAGE}));
-  await screenLayers(s); if(s===current){ renderBrief(s); renderReadout(s); }
+  await screenLayers(s); if(s===current){ renderBrief(s); renderReadout(s); sinceLast(s); }
 }
 
 /* ===== Assemblage ===== */
@@ -1637,7 +1638,7 @@ async function rebuildAssemblage(s){
   // figures from the old outline must not linger while the new one is read
   const redo = ["flood","wet","water","soils","terrain","power","road"]; for(const k of redo){ s.layers[k] = {status:"wait"}; LST[k] = "wait"; }
   s.confirm = s.parcels.length > 1 ? "more" : null; s._showPicks = false;
-  renderSite(s); safeReplace(null, "", shareURL(s)); await screenLayers(s, redo); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); }
+  renderSite(s); safeReplace(null, "", shareURL(s)); await screenLayers(s, redo); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); sinceLast(s); }
 }
 
 /* ===== Share link ===== */
@@ -1674,6 +1675,7 @@ function addCurrentToList(tries = 0){ if(!current) return false; if(current.pin)
   if(!current.sample && STEPS.some(([k])=>k!=="parcel" && (!current.layers[k] || current.layers[k].status==="wait"))){ if(tries >= 3 || !current._run){ toast("Wait for the screen to finish, then add it"); return false; }
     toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); track("list_add", {list_size:LIST.length}); return true; }
 function renderList(){
+  renderMine();
   const t = $("#slTable"), n = LIST.length; const nc = $("#navCount"); if(nc){ nc.hidden = !n; nc.textContent = n; } $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n; const slp = $("#slPacket"); if(slp) slp.hidden = !n;
   if(!n){ t.innerHTML = ""; return; }
   // a cell says why it is empty: not read (the service didn't answer), not mapped, or simply absent on an older entry
@@ -2007,7 +2009,7 @@ function paintWorkflow(){
   const pct = Math.round(done/WF.length*100); document.querySelectorAll(".wf-bar i").forEach(b=>b.style.width = pct+"%");
   renderPanelHead();
   const c = s && !s.sample ? layerCounts(s) : null, fin = done===WF.length, full = fin && (!c || (!c.fail.length && !c.wait.length));
-  const ms = $("#monState"); if(ms){ ms.textContent = busy ? `Working, ${done} of ${WF.length}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "Standing by"; ms.classList.toggle("run", busy); }
+  const ms = $("#monState"); if(ms){ ms.textContent = busy ? `Working, ${done} of ${WF.length}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "Builds as records come in"; ms.classList.toggle("run", busy); }
   paintPlates();
   const ws = $("#wfState"); if(ws) ws.textContent = busy ? `Step ${Math.min(done+1, WF.length)} of ${WF.length}, ${WF[Math.min(done, WF.length-1)].t}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "";
 }
@@ -2138,6 +2140,90 @@ function sheetHover(e){
   const r = $("#sheetWrap").getBoundingClientRect(); hud.style.left = (e.clientX-r.left)+"px"; hud.style.top = (e.clientY-r.top)+"px"; hud.hidden = false;
 }
 
+/* ===== Hero stage: the sites and deliverables stream, your saved sites, depth ===== */
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dayTxt = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d||""); return m ? `${MON[+m[2]-1]} ${+m[3]}` : ""; };
+const daysAgo = d => { const t = Date.parse(d+"T12:00:00"); return isFinite(t) ? Math.max(0, Math.round((Date.now()-t)/864e5)) : null; };
+function heroStage(){
+  const walk = $("#shWalk"); if(!walk) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, save = (navigator.connection||{}).saveData;
+  const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","water","governs","access","topo","dirt","soils"], DUR = 7000;
+  let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
+  const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
+  const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
+  const pick = (k, user) => {
+    if(k === cur) return; const prev = cur; cur = k;
+    tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
+    walk.querySelectorAll(".wk-c").forEach(c => c.classList.toggle("on", c.dataset.k === k));
+    walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
+      const v = m.querySelector("video"); if(!v) return;
+      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); } else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+    document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
+    if(user) track("hero_walk", {item:k});
+    walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
+    clearTimeout(timer); if(!reduce && ORDER.includes(k)) timer = setTimeout(next, DUR);
+  };
+  const next = () => { if(hold || paused || !seen){ timer = setTimeout(next, 800); return; } pick(ORDER[(ORDER.indexOf(cur)+1) % ORDER.length]); };
+  walk.style.setProperty("--dur", DUR+"ms");
+  tabs.forEach(b => { b.addEventListener("click", () => pick(b.dataset.k, true)); b.addEventListener("keydown", e => {
+    if(!/^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight)$/.test(e.key)) return; e.preventDefault(); const vis = tabs.filter(t => !t.closest("li").hidden), i = vis.indexOf(b), d = /Down|Right/.test(e.key) ? 1 : -1, n = vis[(i+d+vis.length) % vis.length]; n.focus(); pick(n.dataset.k, true); }); });
+  const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
+  walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
+  walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
+  const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
+  heroStage.pick = pick;
+  const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };
+    pz.addEventListener("click", () => { paused = !paused; paint(); if(!paused){ clearTimeout(timer); timer = setTimeout(next, 2500); } }); paint(); }
+  walk.addEventListener("click", e => { const g = e.target.closest(".wk-go"); if(!g) return; track("hero_walk_go", {item:cur}); $("#loc").value = ""; screen("sample:"+g.dataset.s); });
+  // chapters under the run follow the video
+  const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
+  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); try { dv.currentTime = +li.dataset.t + .2; const p = dv.play(); if(p && p.catch) p.catch(()=>{}); } catch(_){} }));
+  if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
+  pick("boundary");
+  const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("mine", true); walk.scrollIntoView({block:"center", behavior:"smooth"}); });
+  renderMine(true);
+  // depth: the terrain and the stage lean with the pointer, the terrain drifts with the scroll
+  const hero = $(".sh"); if(!hero || reduce) return;
+  let mx = 0, my = 0, raf = 0; const put = () => { raf = 0; hero.style.setProperty("--mx", mx.toFixed(3)); hero.style.setProperty("--my", my.toFixed(3)); hero.style.setProperty("--sy", Math.min(scrollY, 1200).toFixed(0)); };
+  const ask = () => { if(!raf) raf = requestAnimationFrame(put); };
+  if(matchMedia("(pointer: fine)").matches){ hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); mx = (e.clientX - r.left)/r.width*2 - 1; my = (e.clientY - r.top)/r.height*2 - 1; ask(); }, {passive:true});
+    hero.addEventListener("pointerleave", () => { mx = 0; my = 0; ask(); }); }
+  addEventListener("scroll", () => { if(scrollY < 1400) ask(); }, {passive:true});
+}
+function renderMine(first){
+  const box = $("#feedMine"), li = $("#wkMineLi"); if(!box || !li) return;
+  const mine = LIST.filter(x => !x.sample).slice().reverse().slice(0, 12), n = mine.length;
+  li.hidden = !n; $("#mineN").textContent = n || "";
+  const back = $("#shBack"); if(back && !n) back.hidden = true; if(back && first){ back.hidden = !n; if(n) back.textContent = `Welcome back. ${n} saved site${n>1?"s":""}, see what changed`; }
+  if(!n){ box.innerHTML = ""; if(heroStage.pick && $("#shWalk .wk-c.on[data-k=mine]")) heroStage.pick("boundary"); return; }
+  box.innerHTML = `<p>Screen one again to see what the public record says now, next to what you saved.</p>` + mine.map(x => { const d = daysAgo(x.date);
+    return `<div class="ms"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 30 L14 8 L44 6 L56 18 L50 34 Z"/></svg><span><b>${esc(x.head||x.title)}</b><small>${x.acres!=null?acTxt(x.acres)+" ac · ":""}${d===0?"saved today":d===1?"saved yesterday":d!=null?`saved ${d} days ago`:"saved"}</small></span><a href="${esc(x.url)}">Screen again</a></div>`; }).join("");
+  if(first && heroStage.pick) heroStage.pick("mine");
+}
+/* what changed since the saved copy: only layers read both times are compared, so an outage never reads as a change */
+const SINCE_F = [["acres",null,"Tract acres"],["flood","flood","In mapped 1% floodplain",v=>v+"%"],["floodway","flood","In mapped floodway",v=>v+"%"],["femaYear","flood","FEMA map effective year"],
+  ["wet","wet","Mapped wetland",v=>v+"%"],["stream","water","Stream or water"],["road","road","Mapped road frontage"],["line","power","Nearest mapped power line"],["kv","power","Line voltage",v=>v+" kV"],["juris","juris","Jurisdiction"],["soil","soils","Main soil"]];
+function sinceLast(s){
+  const old = $("#since"); if(old) old.remove();
+  if(!s || s.sample || s.pin) return; const key = listKey(s), prev = LIST.find(x => x.key === key); if(!prev || !prev.date) return;
+  const today = new Date().toISOString().slice(0,10); if(prev.date === today) return;
+  const now = summary(s), ch = [], skipped = new Set();
+  for(const [f,k,label,fm] of SINCE_F){
+    if(k && now.st[k] !== "ok"){ if(now.st[k] === "fail") skipped.add(label); continue; }
+    if(k && prev.st && prev.st[k] && prev.st[k] !== "ok") continue;
+    const a = prev[f], b = now[f]; if(a == null || b == null) continue;
+    if(f === "acres" ? Math.abs(a-b) < 0.05 : String(a) === String(b)) continue;
+    const t = fm || (v => typeof v === "number" ? fmt(v, f==="acres"?2:0) : v); ch.push(`<li>${esc(label)}: now ${esc(String(t(b)))}, was ${esc(String(t(a)))}</li>`);
+  }
+  const el = document.createElement("div"); el.className = "since"; el.id = "since"; el.setAttribute("role","status");
+  el.innerHTML = `<h3>Since you saved this on ${dayTxt(prev.date)}</h3>` + (ch.length ? `<ul>${ch.join("")}</ul>` : `<p>The public records this screen reads give the same answers as when you saved it.</p>`)
+    + (skipped.size ? `<p>Not read this time, so not compared: ${esc([...skipped].join(", "))}.</p>` : "")
+    + `<button type="button" class="linkbtn" id="sinceSave">Keep today's answers as your saved copy</button>`;
+  const head = $(".res-head"); if(!head) return; head.parentNode.insertBefore(el, head); track("since_view", {changes:ch.length});
+  $("#sinceSave").addEventListener("click", () => { const i = LIST.findIndex(x => x.key === key); if(i >= 0){ LIST[i] = summary(s); saveList(); track("since_keep"); } el.remove(); toast("Saved today's answers"); });
+}
+
 /* ===== Wire up ===== */
 function init(){
   $("#types").innerHTML = TYPES.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
@@ -2145,7 +2231,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
-  fitFold(); heroDemo();
+  fitFold(); heroDemo(); heroStage();
   const ter = document.querySelector(".sh-terrain"); if(ter) ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`;
   const hs = $("#heroStages"); if(hs){ const paintHs = () => { hs.innerHTML = STAGES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join(""); };
     paintHs(); hs.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; setStage(b.dataset.k); paintHs(); }); }
@@ -2202,7 +2288,7 @@ function init(){
     screen(u.get("loc")).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); }
   else if(u.get("sketch")){ const pts = u.get("sketch").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).map(([la,lo])=>[lo,la]);
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
-      const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); } }); } }
+      const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); sinceLast(s); } }); } }
 }
 /* txasc.com runs the site-wide Field Notes theme. It stays on, so the site header and footer match every other page;
    the tool's own CSS raises the properties the theme forces (see embed/build.py). Here we only keep the theme's
