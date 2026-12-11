@@ -189,7 +189,7 @@ def main():
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap">\n'
         f'<link rel="stylesheet" href="{base}embed/screen-embed.css">\n'
     )
-    foot = f'<script src="{base}screen.js"></script>\n'
+    foot = f'<script src="{base}checks.js"></script>\n<script src="{base}screen.js"></script>\n'
     out = f'<div id="asc-screen">\n{frag}\n</div>\n'
     # Webflow: page head code = head.html, HtmlEmbed = fragment.html, page footer code = foot.html
     (HERE / "head.html").write_text(head)

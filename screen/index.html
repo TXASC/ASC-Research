@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://www.txasc.com/site-screen">
 <script>/* The public Site Screen lives on txasc.com. Send github.io visitors there, keeping the screened location. Staff links (?staff=1) stay here. */
-if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.search)) location.replace("https://www.txasc.com/site-screen" + location.search + location.hash);</script>
+if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(location.search)) location.replace("https://www.txasc.com/site-screen" + location.search + location.hash);</script>
 <title>Site Screen | Adams Surveying Company</title>
 <meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
@@ -49,6 +49,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 </header>
 
 <main>
+<nav class="crumb" aria-label="Breadcrumb"><div class="wrap"><a href="https://www.txasc.com/tools" data-tools-link>Free tools</a><span aria-hidden="true">/</span><span aria-current="page">Site Screen</span></div></nav>
 <section class="hero" aria-labelledby="h1">
   <img class="hero-img" src="img/hero.jpg" alt="" width="1920" height="1080" fetchpriority="high">
   <div class="hero-reel" id="heroReel" aria-hidden="true"></div>
@@ -111,7 +112,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
         <ol class="res-steps" aria-label="Next steps">
           <li><a class="res-step" href="#insights" id="btnFindings"><b>See the free findings</b><span>Floodplain, wetlands, soils, terrain and road frontage, open on this page now.</span></a></li>
           <li><a class="res-step" href="#packet" id="btnPacket"><b>Download the full packet (PDF)</b><span>The survey-style sheet and record notes, free with your name and email.</span></a></li>
-          <li><a class="res-step res-step-quote" href="#packet" id="btnProposal"><b>Request a survey quote</b><span>We start from this screen and deliver the signed and sealed survey.</span></a></li>
+          <li><a class="res-step res-step-quote" href="#quote" id="btnProposal"><b>Request a survey quote</b><span>Four short steps. What you screened is already filled in.</span></a></li>
         </ol>
         <p class="res-tools"><button class="linkbtn" type="button" id="btnShare">Copy share link</button><button class="linkbtn" type="button" id="btnList">Add to short list</button></p>
       </div>
@@ -131,6 +132,36 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 
     <div class="insights" id="insights" aria-live="polite"></div>
 
+    <section class="checks" id="checks" aria-labelledby="chkH">
+      <div class="checks-head">
+        <p class="kicker">Site checks</p>
+        <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
+        <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so.</p>
+      </div>
+      <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+      <div class="dd-wrap">
+        <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
+        <div id="ddList"></div>
+      </div>
+      <div class="chk-share">
+        <button type="button" class="btn btn-line" id="btnCard">Make a "Site screened" card</button>
+        <button type="button" class="btn btn-line" id="btnWatch">Watch this site</button>
+        <span class="chk-share-note">For brokers: a one-page card you can send with a listing. It names the public records behind each line.</span>
+      </div>
+      <div class="watch" id="watchBox" hidden>
+        <form id="watchForm" novalidate>
+          <p class="pf-h">Watch this site</p>
+          <p class="q-hint">Preview. We'll email you if FEMA, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
+          <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
+          <p class="notice" id="watchErr" role="alert" hidden></p>
+          <button class="btn btn-red" type="submit">Watch it</button>
+        </form>
+        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the list for this site.</p>
+      </div>
+    </section>
+
+    <details class="more" id="more">
+      <summary><span class="more-h">More</span><span class="more-sub">The survey-style sheet, the terrain model and the public record panel, layer by layer</span></summary>
     <div class="res-grid">
       <div class="sheet-col">
         <div class="viewbar" role="tablist" aria-label="Exhibit view">
@@ -174,6 +205,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
         </div>
       </aside>
     </div>
+    </details>
   </div>
 
   <div class="packet" id="packet">
@@ -181,7 +213,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
       <div class="packet-copy">
         <p class="kicker">The full packet</p>
         <h2>Download the complete screen.</h2>
-        <p>The packet is what you forward to a partner, a lender or your engineer. Tell us who you are and download it right here as a PDF. The findings above stay free either way.</p>
+        <p>The full brief is open below, free. The PDF of the sheet and brief is what you forward to a partner, a lender or your engineer: add your name and email and download it here.</p>
         <ul class="pk-list" id="pkList">
           <li><b>Full-size 24 × 36 sheet</b> to send with your survey quote request</li>
           <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
@@ -190,30 +222,16 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
           <li><b>The survey that fits</b> where your site stands, and what a licensed survey still has to answer</li>
           <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
         </ul>
-        <div class="brief locked" id="briefWrap">
+        <div class="brief" id="briefWrap">
           <div class="brief-in" id="brief"></div>
-          <div class="lock-veil"><span>The rest of the brief comes with the packet</span></div>
         </div>
       </div>
 
       <div class="packet-form">
         <form id="reqForm" novalidate>
-          <fieldset class="pf-want" id="wantSet">
-            <legend>What would you like?</legend>
-            <label class="want"><input type="radio" name="want" value="packet" checked><span><b>The packet</b><i>Full sheet and brief, ready to download as a PDF</i></span></label>
-            <label class="want"><input type="radio" name="want" value="proposal"><span><b>The packet and a survey proposal</b><i>A written scope and price for this tract. Nothing is ordered until you approve it.</i></span></label>
-          </fieldset>
+          <p class="pf-h">Download the packet (PDF)</p>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
           <p class="pf-gap" id="pfGap" hidden></p>
-          <fieldset class="pf-chips" id="tractSet">
-            <legend>Is this the tract you mean?</legend>
-            <div class="chip-row">
-              <label class="chip-r"><input type="radio" name="tract" value="whole"><span>Yes, the whole parcel</span></label>
-              <label class="chip-r"><input type="radio" name="tract" value="more"><span>More than this parcel</span></label>
-              <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
-              <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
-            </div>
-          </fieldset>
           <fieldset class="pf-chips" id="stageSet">
             <legend>Where are you with this site?</legend>
             <div class="chip-row" id="stages"></div>
@@ -225,36 +243,28 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
           <p class="pf-rec" id="pfRec" hidden></p>
           <div class="pf-grid">
             <label>Name<input name="name" type="text" autocomplete="name" required></label>
-            <label>Work email<input name="email" type="email" autocomplete="email" required></label>
+            <label>Email<input name="email" type="email" autocomplete="email" required></label>
             <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
             <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
-            <label>Your role
-              <select name="role" required>
+            <label>Your role <span class="opt">optional</span>
+              <select name="role">
                 <option value="">Choose one</option>
                 <option>Land broker</option><option>Developer or acquisitions</option><option>Site selector or adviser</option><option>Landowner</option><option>Economic development</option><option>Civil engineer</option><option>Lender or title</option><option>Other</option>
               </select>
             </label>
-            <label>Timing
-              <select name="timing" required>
-                <option value="">Choose one</option>
-                <option>Just screening</option><option>Within 30 days</option><option>1 to 3 months</option><option>Later this year</option>
-              </select>
-            </label>
-            <label class="wide">Note <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Anything that would help, such as the part of the tract you care about or a target closing date"></textarea></label>
             <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
-            <label class="check wide"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
           </div>
           <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
-          <p class="pf-fine">We use your details to follow up on this site. Nothing is shared or sold.</p>
+          <p class="pf-fine">We email you only about this site. Nothing is shared or sold. Want a survey instead? <a href="#quote" class="toQuote">Request a quote</a>.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
         <div class="done" id="reqDone" hidden tabindex="-1">
           <p class="kicker">Packet ready</p>
           <p class="done-h" id="doneH">Your packet is ready to download.</p>
           <ol class="next">
-            <li><strong>Download it now.</strong> The sheet and the full brief are unlocked on this screen. Download them as a PDF to forward to your team.</li>
+            <li><strong>Download it now.</strong> Save the sheet and the brief as a PDF to forward to your team.</li>
             <li><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
-            <li><strong>If you asked for a proposal,</strong> it comes as a separate written scope and price. Nothing is ordered until you approve it.</li>
+            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a> in four short steps.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
           <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
@@ -262,6 +272,80 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="quote" id="quote" hidden aria-labelledby="qH">
+  <div class="wrap quote-in">
+    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2><p class="q-count" id="qCount">Step 1 of 4</p></div>
+    <p class="q-for" id="qFor"></p>
+    <p class="q-from" id="qFrom" hidden></p>
+    <form id="qForm" novalidate>
+      <fieldset class="q-step" data-step="1">
+        <legend>What do you need?</legend>
+        <div class="q-opts" id="qNeed"></div>
+        <label class="check"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
+        <div class="q-alta" id="qAlta" hidden>
+          <p class="q-sub">Lender and title kit</p>
+          <p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
+          <div class="q-ta" id="qTableA"></div>
+          <p class="q-sub">Is there an earlier survey of this land?</p>
+          <div class="chip-row">
+            <label class="chip-r"><input type="radio" name="prior" value="yes"><span>Yes, I have a copy</span></label>
+            <label class="chip-r"><input type="radio" name="prior" value="seller"><span>The seller may have one</span></label>
+            <label class="chip-r"><input type="radio" name="prior" value="no"><span>No or not sure</span></label>
+          </div>
+          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first; if they need a new one, we're here.</p>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="2" hidden>
+        <legend>Where are you with this site?</legend>
+        <div class="chip-row" id="qStages"></div>
+        <p class="q-sub" id="qTractH">Is this the tract you mean?</p>
+        <div class="chip-row" id="qTract">
+          <label class="chip-r"><input type="radio" name="tract" value="whole"><span>Yes, the whole parcel</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="more"><span>More than this parcel</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="3" hidden>
+        <legend>How do we reach you?</legend>
+        <div class="pf-grid">
+          <label>Name<input name="name" type="text" autocomplete="name" required></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
+          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="4" hidden>
+        <legend>Review and send</legend>
+        <dl class="q-review" id="qReview"></dl>
+      </fieldset>
+      <p class="notice" id="qErr" role="alert" hidden></p>
+      <div class="q-nav">
+        <button class="btn btn-line" type="button" id="qBack" hidden>Back</button>
+        <button class="btn btn-red" type="button" id="qNext">Next</button>
+        <button class="btn btn-red" type="submit" id="qSend" hidden>Send the request</button>
+      </div>
+      <p class="pf-fine">A surveyor reads this and replies by email. Nothing is ordered until you approve a written scope.</p>
+    </form>
+    <div class="done" id="qDone" hidden tabindex="-1">
+      <p class="kicker">Request sent</p>
+      <p class="done-h" id="qDoneH">Your request is in.</p>
+      <dl class="q-review" id="qDoneReview"></dl>
+      <p>A surveyor reads it and replies to <span id="qDoneEmail">your email</span> with a written scope. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+      <div class="done-act"><button class="btn btn-line" type="button" id="qAgain">Screen another site</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="close-cta" id="closeCta" aria-labelledby="ccH">
+  <div class="wrap close-in">
+    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends at a survey you can build on.</h2>
+    <p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
+    <div class="close-act"><a class="btn btn-red btn-lg" href="#quote" data-from="closing">Request a survey quote</a><a class="btn btn-ghost btn-lg" href="tel:+14693170250">Call (469) 317-0250</a></div>
   </div>
 </section>
 
@@ -319,6 +403,10 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
     </div>
   </div>
 </section>
+<dialog class="sscard-dlg" id="cardDlg" aria-label="Site screened card">
+  <div class="sscard" id="ssCard"></div>
+  <div class="sscard-act"><button type="button" class="btn btn-red" id="cardPrint">Print or save as PDF</button><button type="button" class="btn btn-line" id="cardCopy">Copy the link</button><button type="button" class="btn btn-line" id="cardClose">Close</button></div>
+</dialog>
 </main>
 
 <footer class="foot">
@@ -342,6 +430,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&]staff=1/.test(location.searc
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="checks.js"></script>
 <script src="screen.js"></script>
 </body>
 </html>
