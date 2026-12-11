@@ -1585,7 +1585,7 @@ async function screen(raw, {quiet=false}={}){
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
         guide(s.pin ? "No parcel at that pin. Results below are for the area around it." : "Results are below.", "ok"); } }
-    else { safeReplace(null, "", location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}) , stage:STAGE})); guide("Sample opened. It is illustrative, so try a real site next.", "ok"); }
+    else { safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}) , stage:STAGE})); guide("Sample opened. It is illustrative, so try a real site next.", "ok"); }
     return s;
   } catch(e){ try { console.warn("screen failed", e && String(e.stack).replace(/\n/g," | ")); } catch(_){}
     if(my !== RUN) return null;
@@ -2370,16 +2370,18 @@ function init(){
   // phones: a placeholder that fits the box
   if(matchMedia("(max-width: 560px)").matches){ const li = $("#loc"); if(li) li.placeholder = "Address, pin or map link"; }
   // Back and Forward between screened sites re-run the site in the address bar; Back past the first returns to the hero
-  addEventListener("popstate", () => { const l = new URLSearchParams(location.search).get("loc");
-    if(l && (!current || current.input !== l)){ $("#loc").value = /^sample:/.test(l) ? "" : l; screen(l); }
-    else if(!l){ const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
+  // (the same path as a deep link, so an assemblage's added parcels come back too)
+  const fromLoc = q => { const l = q.get("loc"); $("#loc").value = /^sample:/.test(l) ? "" : l;
+    const adds = (q.get("add")||"").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).slice(0,80), ids = (q.get("ids")||"").split(",").filter(Boolean);
+    return screen(l).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); };
+  addEventListener("popstate", () => { const q = new URLSearchParams(location.search), l = q.get("loc");
+    if(l) fromLoc(q);
+    else { const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);
   if(u.get("stage") && STAGES.some(s=>s[0]===u.get("stage"))) setStage(u.get("stage"));
-  if(u.get("loc")){ $("#loc").value = /^sample:/.test(u.get("loc")) ? "" : u.get("loc");
-    const adds = (u.get("add")||"").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).slice(0,80), ids = (u.get("ids")||"").split(",").filter(Boolean);
-    screen(u.get("loc")).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); }
+  if(u.get("loc")) fromLoc(u);
   else if(u.get("sketch")){ const pts = u.get("sketch").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).map(([la,lo])=>[lo,la]);
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
       const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); sinceLast(s); } }); } }
