@@ -26,7 +26,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="screen.css?v=20261211g">
+<link rel="stylesheet" href="screen.css?v=20261211-sitebrief-rc1">
+<link rel="stylesheet" href="site-brief.css?v=20261211-sitebrief-rc1">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -87,7 +88,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <article class="wk-c" data-k="governs"><p class="wk-src"><b>04 / 08</b> City limits and ETJ &middot; TxGIO</p><h3>Who governs this land</h3><p>City, extraterritorial jurisdiction or county, and what that usually means for platting and permits.</p><p class="wk-stat"><b>Unincorporated</b>, 1.4 mi from city limits on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="access"><p class="wk-src"><b>05 / 08</b> TxDOT roads &middot; appraisal roll</p><h3>How you get in</h3><p>Mapped road frontage, owner of record and tax status, from public records.</p><p class="wk-stat"><b>Frontage mapped</b> on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="topo"><p class="wk-src"><b>06 / 08</b> USGS 3DEP lidar</p><h3>How the ground moves</h3><p>Contours, relief and slope from public lidar, with a labeled estimate of rough cut and fill.</p><p class="wk-stat"><b>11 ft</b> of relief on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="dirt"><p class="wk-src"><b>07 / 08</b> Labeled estimate from public lidar</p><h3>Rough cut and fill</h3><p>A first look at the dirt to move for a level pad, in cubic yards and truck loads. Grade Check refines it.</p><p class="wk-stat"><b>6,700&ndash;17,000 CY</b> of cut on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="dirt"><p class="wk-src"><b>07 / 08</b> Labeled estimate from public lidar</p><h3>Rough cut and fill</h3><p>A rough whole-tract grading estimate. Use Grade Check to try a specific pad.</p><p class="wk-stat"><b>6,700&ndash;17,000 CY</b> of cut on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="soils"><p class="wk-src"><b>08 / 08</b> NRCS soil survey (SSURGO)</p><h3>What's under it</h3><p>Mapped soil units, hydrologic group and drainage class for the tract.</p><p class="wk-stat"><b>Houston Black clay</b>, about 58% of the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="mine"><p class="wk-src">Saved in this browser</p><h3>Your sites</h3><div class="sh-feed-mine" id="feedMine"></div></article>
       </div>
@@ -107,8 +108,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   <div class="wrap sh-c">
     <p class="eyebrow"><a href="https://www.txasc.com/tools" data-tools-link>Free tools</a><span aria-hidden="true"> / </span>Site Screen</p>
     <button type="button" class="sh-back" id="shBack" hidden></button>
-    <h1 id="h1" class="sh-h1"><span>Screen</span> <span>any</span> <span>Texas</span> <span>site.</span></h1>
-    <p class="sh-sub">One address. The public record for the tract, the four questions buyers ask first, and the survey that fits.</p>
+    <h1 id="h1" class="sh-h1"><span>Screen</span> <span>a</span> <span>Texas</span> <span>site.</span></h1>
+    <p class="sh-sub">Enter an address or pin. See what public records show and what to verify before you buy or design. Free to screen. Not a survey.</p>
     <form class="sh-search" id="console" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Where is the site?</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -134,19 +135,12 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <div class="res-head">
       <div>
         <p class="kicker" id="resKind">Site screen</p>
-        <p class="res-title" id="resTitle">Site</p>
+        <p class="res-title sr" id="resTitle">Site</p>
         <p class="res-sub" id="resSub"></p>
         <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
-        <p class="res-rec" id="resRec" hidden></p>
+        <p class="res-rec sr" id="resRec" hidden></p>
       </div>
-      <div class="res-actions">
-        <ol class="res-steps" aria-label="Next steps">
-          <li><a class="res-step" href="#insights" id="btnFindings"><b>See the free findings</b><span>Floodplain, wetlands, soils, terrain and road frontage, open on this page now.</span></a></li>
-          <li><a class="res-step" href="#packet" id="btnPacket"><b>Download the full packet (PDF)</b><span>The survey-style sheet and record notes, free with your name and email.</span></a></li>
-          <li><a class="res-step res-step-quote" href="#quote" id="btnProposal"><b>Request a survey quote</b><span>Four short steps. What you screened is already filled in.</span></a></li>
-        </ol>
-        <p class="res-tools"><button class="linkbtn" type="button" id="btnShare">Copy share link</button><button class="linkbtn" type="button" id="btnList">Add to short list</button></p>
-      </div>
+
     </div>
     <div class="covers" id="covers" hidden>
       <p class="covers-h">What this covers</p>
@@ -157,13 +151,24 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <li>The screen reads public maps and records. A survey is the next step for the boundary, easements and topography.</li>
       </ul>
     </div>
+    <section id="siteBrief" aria-labelledby="sbTitle" hidden></section>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
+    <details class="sb-more-tools"><summary>More site tools</summary>
+      <div class="res-actions">
+        <ol class="res-steps" aria-label="Next steps">
+          <li><a class="res-step" href="#insights" id="btnFindings"><b>See the free findings</b><span>Floodplain, wetlands, soils, terrain and road frontage, open on this page now.</span></a></li>
+          <li><a class="res-step" href="#packet" id="btnPacket"><b>Download the full packet (PDF)</b><span>The survey-style sheet and record notes, free with your name and email.</span></a></li>
+          <li><a class="res-step res-step-quote" href="#quote" id="btnProposal"><b>Request a survey quote</b><span>Four short steps. What you screened is already filled in.</span></a></li>
+        </ol>
+        <p class="res-tools"><button class="linkbtn" type="button" id="btnShare">Copy share link</button><button class="linkbtn" type="button" id="btnList">Add to short list</button></p>
+      </div>
+    </details>
 
     <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
 
     <section class="stage" id="sheetStage" aria-labelledby="stageH">
       <div class="stage-head">
-        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it. Each site check below can light up its layer here.</p></div>
+        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it. Use “Show on the sheet” where available.</p></div>
         <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf">Get the full-size sheet (PDF)</a></div>
       </div>
       <div class="res-grid">
@@ -195,6 +200,11 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
           <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
           <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
           <p class="model-cap" id="modelCap"></p>
+          <div class="model-keys" aria-label="Terrain view controls">
+            <button type="button" class="btn btn-line btn-sm" id="modelLeft">Turn left</button>
+            <button type="button" class="btn btn-line btn-sm" id="modelRight">Turn right</button>
+            <button type="button" class="btn btn-line btn-sm" id="modelReset">Reset view</button>
+          </div>
         </div>
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
       </div>
@@ -321,13 +331,18 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <p class="q-from" id="qFrom" hidden></p>
     <form id="qForm" novalidate>
       <fieldset class="q-step" data-step="1">
-        <legend>What do you need?</legend>
-        <div class="q-opts" id="qNeed"></div>
+        <legend>What do you need to verify?</legend>
+        <label class="q-intent">Tell us the decision you are trying to make <span class="opt">optional</span>
+          <textarea name="decision" maxlength="500" rows="3" placeholder="For example: We need to know what to verify before putting a pad near the creek."></textarea></label>
+        <details class="q-survey-opts" id="qSurveyOpts">
+          <summary>Know the type of survey? Choose it here.</summary>
+          <div class="q-opts" id="qNeed"></div>
+        </details>
         <label class="check"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
         <div class="q-alta" id="qAlta" hidden>
           <p class="q-sub">Lender and title kit</p>
-          <p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
-          <div class="q-ta" id="qTableA"></div>
+          <details><summary>Optional ALTA Table A items</summary><p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
+          <div class="q-ta" id="qTableA"></div></details>
           <p class="q-sub">Is there an earlier survey of this land?</p>
           <div class="chip-row">
             <label class="chip-r"><input type="radio" name="prior" value="yes"><span>Yes, I have a copy</span></label>
@@ -355,7 +370,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
           <label>Email<input name="email" type="email" autocomplete="email" required></label>
           <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
           <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
-          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Examples: target closing date, existing surveys, or just part of the tract"></textarea></label>
         </div>
       </fieldset>
       <fieldset class="q-step" data-step="4" hidden>
@@ -374,7 +389,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
       <p class="kicker">Request sent</p>
       <p class="done-h" id="qDoneH">Your request is in.</p>
       <dl class="q-review" id="qDoneReview"></dl>
-      <p>A surveyor reads it and replies to <span id="qDoneEmail">your email</span> with a written scope. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+      <p id="qContactReceipt">A surveyor reads it and replies to <span id="qDoneEmail">your email</span> with a written scope. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
       <div class="done-act"><button class="btn btn-line" type="button" id="qAgain">Screen another site</button></div>
     </div>
   </div>
@@ -382,7 +397,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
 <section class="close-cta" id="closeCta" aria-labelledby="ccH">
   <div class="wrap close-in">
-    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends at a survey you can build on.</h2>
+    <div><p class="kicker">Next step</p><h2 id="ccH">Need field verification?</h2>
     <p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
     <div class="close-act"><a class="btn btn-red btn-lg" href="#quote" data-from="closing">Request a survey quote</a><a class="btn btn-ghost btn-lg" href="tel:+14693170250">Call (469) 317-0250</a></div>
   </div>
@@ -423,7 +438,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     </div>
     <p class="sl-note">Saved in this browser only. Nothing on the list reaches Adams Surveying Company unless you ask for a packet.</p>
     <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
-    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract. Each link reruns the screen with today's data.</p>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road proximity uses mapped centerlines within about 100 ft. Legal access is not verified. Each link reruns the screen with today's data.</p>
     <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
   </div>
 </section>
@@ -433,7 +448,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <div>
       <p class="kicker light">From screen to survey</p>
       <h2 id="keptH">We start from your screen and deliver the signed and sealed survey.</h2>
-      <p>The record research on this screen is ready to go. Send it with your quote request, and our team starts from it: the parcel, deed references, flood zone and terrain carry into the survey. In the field, we verify the records and site conditions, and a Texas-licensed land surveyor signs and seals the final deliverable.</p>
+      <p>Your screen gives our team a starting point. We verify the relevant records and field conditions for your scope. A licensed Texas surveyor on our staff signs and seals the survey.</p>
       <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
     </div>
     <div class="kept-side">
@@ -469,7 +484,9 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261211g"></script>
-<script src="screen.js?v=20261211g"></script>
+<script src="site-brief.js?v=20261211-sitebrief-rc1"></script>
+<script src="checks.js?v=20261211-sitebrief-rc1"></script>
+<script src="screen.js?v=20261211-sitebrief-rc1"></script>
+<section id="sbPrint" hidden aria-label="Printable site brief"></section>
 </body>
 </html>

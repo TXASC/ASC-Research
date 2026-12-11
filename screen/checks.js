@@ -49,7 +49,7 @@ function utilCtx(s){ const L = s.layers || {}, X = s._checks || {}, w = X.water 
   const dists = (w.districts || []), serve = dists.find(d => SERVE_DIST.test(d) && !/DRAINAGE/i.test(d)) || null;
   return {city, serve, taxDist: serve || dists.find(d => !NOT_SERVE.test(d)) || dists[0] || null}; }
 /* Texas cities with no zoning ordinance. The city's development rules and deed restrictions do that work there. */
-const NO_ZONING = {HOUSTON:"Houston has no zoning. Deed restrictions (which the city can help enforce) and its development rules in Chapter 42 of the City Code set lot size, setbacks and use limits"};
+const NO_ZONING = {HOUSTON:"Houston has no citywide zoning. Ask Planning about development and platting rules; have title review private restrictions"};
 const noZoning = name => name ? NO_ZONING[String(name).toUpperCase().replace(/^CITY OF\s+/,"").trim()] || null : null;
 const uniq = a => [...new Set(a.filter(Boolean))];
 // utility and district names keep their usual capitals (MUD, WSC, SUD…)
@@ -65,32 +65,35 @@ const SAMPLE_CHECKS = {
 /* ===== Lookups ===== */
 async function runChecks(s){
   if(!s || s._checks) return; const X = s._checks = {status:"wait"}; s.extra = s.extra || {};
+  const rev=outlineRev(s), active=()=>activeOutline(s,rev)&&s._checks===X;
+  const multi=(s.parcels?.length||0)>1 || s.sketch;
   if(s.sample){ const d = SAMPLE_CHECKS[s.sampleId] || SAMPLE_CHECKS.ind;
     Object.assign(X, {status:"ok", water:{status:"ok", ...d.water}, septic:{status:"ok", rating:s.sampleId==="retail"?null:"Very limited", share:.7, why:"slow water movement (sample)"},
       flood2:{status:"ok", ...d.extraFlood}, rrc:{status:"ok", wells:d.wells.n, pipes:d.wells.pipes}, near:{status:"ok", ...(d.city||{nearest:null})}});
     s.extra.gov = {etj: d.city ? {status:"ok", name:d.city.nearest, mi:d.city.mi} : {status:"ok", name:null}}; renderChecks(s); return; }
   const tasks = {
-    water: async()=>{ const [w, sw, d] = await Promise.all([
+    water: async()=>{ if(multi)return {_status:"scope"}; const [w, sw, d] = await Promise.all([
         chkQuery(CHK.waterCcn, ptGeomS(s), {outFields:"UTILITY,CCN_NO"}).catch(()=>null),
         chkQuery(CHK.sewerCcn, ptGeomS(s), {outFields:"UTILITY,CCN_NO"}).catch(()=>null),
         chkQuery(CHK.waterDistricts, ptGeomS(s), {outFields:"NAME,TYPE_DESCRIPTION,STATUS_DESCRIPTION"}).catch(()=>null)]);
       if(!w && !sw && !d) throw new Error("no service answered");
       const nm = f => f ? uniq(f.map(x=>tcU(x.attributes.UTILITY) + (x.attributes.CCN_NO ? ` (CCN ${x.attributes.CCN_NO})` : ""))) : null;
-      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
+      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.filter(x=>/^active(?:$|\s+status\b)/i.test(String(x.attributes?.STATUS_DESCRIPTION||"").trim())).map(x=>{ const a=x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : ""); })) : null}; },
     septic: async()=>septicRating(s),
-    flood2: async()=>{ const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>null)]);
+    flood2: async()=>{ if(multi)return {_status:"scope"}; const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>null)]);
       const p = typeof pickPanel === "function" ? pickPanel(pan, s.county) : pan[0] && pan[0].attributes; return {panel:p ? p.FIRM_PAN : null, eff:p ? dateTxt(p.EFF_DATE) : null, unmapped:p && /NOT PRINTED|UNMAPPED/i.test(p.PANEL_TYP||""), lomr:lo ? lo.length : null, lomrs:(lo||[]).slice(0,3).map(x=>({c:x.attributes.CASE_NO, d:dateTxt(x.attributes.EFF_DATE)}))}; },
     rrc: async()=>{ const g = {...tractGeomS(s), distance:150, units:"esriSRUnit_Meter"};
       const [w, o, pl] = await Promise.all([chkQuery(CHK.rrc + "/1", g, {outFields:"API"}), chkQuery(CHK.rrc + "/2", g, {outFields:"*"}).catch(()=>null), chkQuery(CHK.rrc + "/13", {...tractGeomS(s), distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,COMMODITY_DESCRIPTION"}).catch(()=>null)]);
       return {wells:w.length + (o ? o.length : 0), orphan:o ? o.length : 0, pipes:pl ? uniq(pl.map(x=>x.attributes.OPERATOR)).length : null, ops:pl ? uniq(pl.map(x=>tcU(x.attributes.OPERATOR))).slice(0,3) : []}; },
-    near: async()=>{ const j = s.layers.juris; if(j && j.status==="ok" && j.name) return {inside:j.name};
+    near: async()=>{ if(multi)return {_status:"scope"}; const j = s.layers.juris; if(j && j.status==="ok" && j.name) return {inside:j.name};
       const f = await chkQuery(CHK.cities, {...ptGeomS(s), distance:8047, units:"esriSRUnit_Meter"}, {outFields:"CITY_NAME", returnGeometry:true, outSR:4326, maxAllowableOffset:0.0005});
       let best = null; for(const x of f){ const d = minDistMi(s, x.geometry && x.geometry.rings || []); if(d != null && (!best || d < best.mi)) best = {nearest:titleCase(x.attributes.CITY_NAME || x.attributes.city_name), mi:d}; }
       return best || {nearest:null}; }
   };
   await Promise.all(Object.entries(tasks).map(async ([k, fn])=>{ X[k] = {status:"wait"};
-    try { X[k] = {status:"ok", ...(await withTimeout(fn(), k === "septic" ? 45000 : 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
-    if(s === current) renderChecks(s); }));
+    try { const r=await withTimeout(fn(), k === "septic" ? 45000 : 16000); if(!active())return; X[k] = {...r,status:r._status||"ok"}; } catch(e){if(!active())return; X[k] = {status:"fail",err:String(e.message||e)}; }
+    if(active()) renderChecks(s); }));
+  if(!active())return;
   X.status = "ok";
   const nr = X.near; s.extra.gov = {etj: nr && nr.status==="ok" && !nr.inside && nr.nearest && nr.mi <= 5 ? {status:"ok", name:nr.nearest, mi:nr.mi} : {status:"ok", name:null}};
   if(s === current){ renderChecks(s); track("findings_view", {checks:Object.values(X).filter(v=>v&&v.status==="ok").length}); }
@@ -150,7 +153,7 @@ function checksFor(s){
         + `<p class="chk-next">Look further: <a href="${CHK.link.estBfe}" target="_blank" rel="noopener">estimated flood heights where FEMA has none</a>, <a href="${CHK.link.fmcv}" target="_blank" rel="noopener">pending FEMA map changes</a>.</p>`;
     else if(!ok) b = failBody("FEMA flood map");
     else { const share = f.shareSFHA || 0, zones = (f.zonesOnTract||[]).join(", ");
-      b = `<p class="chk-big">${share ? "About " + fmt(share*100,0) + "% in the mapped 1% floodplain" : "No mapped 1% floodplain on the tract"}</p><ul class="chk-list">`
+      b = `<p class="chk-big">${esc(SiteBrief.floodRead(f))}</p><ul class="chk-list">`
         + (zones ? `<li>FEMA zones on the tract: ${esc(zones)}</li>` : "")
         + (f.bfe && !s.sample ? `<li><b>FEMA lists a base flood elevation of ${fmt(f.bfe.ft, f.bfe.ft % 1 ? 1 : 0)} ft${f.bfe.datum ? ` (${esc(f.bfe.datum.replace(/NAVD\s*88/i,"NAVD 88"))})` : ""}</b> at the center of the tract.</li>` : "")
         + (f2 && f2.status === "ok" ? `<li>${f2.panel ? `FIRM panel ${esc(f2.panel)}${f2.eff ? `, effective ${esc(f2.eff)}` : ""}` : "No FIRM panel found at the center point"}</li><li>${f2.lomr == null ? "Map revisions (LOMR) not read this time" : f2.lomr ? `${f2.lomr} map revision${f2.lomr>1?"s":""} (LOMR) inside this frame${f2.lomrs && f2.lomrs[0] && f2.lomrs[0].c ? `: case ${esc(f2.lomrs[0].c)}` : ""}` : "No map revisions (LOMR) inside this frame"}</li>` : f2 && f2.status === "wait" ? `<li class="muted">Reading the FIRM panel and map revisions…</li>` : "")
@@ -162,13 +165,13 @@ function checksFor(s){
   // 2. Water, sewer and septic
   { const w = X.water, sp = X.septic; let b = "";
     if(!w || w.status === "wait") b = waitBody;
+    else if(w.status === "scope") b = "<p>Utility coverage is not verified across this outline. Check each parcel or proposed connection with the local provider.</p>";
     else if(w.status === "fail") b = failBody("utility service-area");
-    else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
-      b = `<ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `the City of ${esc(inCity)} serves inside its limits and needs no state service-area map. Ask the city where the nearest line is.` : sd ? `${esc(sd)} is mapped on the tract and is likely the provider. Ask the district.` : "no certificated water area mapped here. Expect a private well unless a provider extends service.") : "not read this time"}</li>`
-        + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? (inCity ? `the City of ${esc(inCity)} serves inside its limits. Ask the city about sewer to this tract.` : sd ? `${esc(sd)} likely provides sewer too. Ask the district.` : "no certificated sewer area mapped here. Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
-        + (w.districts && w.districts.length ? `<li><b>Water district:</b> ${esc(w.districts.join("; "))}. Districts can levy their own tax.</li>` : "")
-        + `</ul>`; }
-    const onSewer = !!(w && w.status === "ok" && ((w.sewer && w.sewer.length) || utilCtx(s).city || utilCtx(s).serve));
+    else { const utility = SiteBrief.findings(s).find(x=>x.label==="Water and sewer");
+      b = `<p>${esc(utility.value)}</p>`
+       + (w.districts?.length ? `<p><b>Mapped districts:</b> ${esc(w.districts.join("; "))}. Ask which services, if any, apply here.</p>` : "");
+    }
+    const onSewer = !!(w && w.status === "ok" && (w.sewer && w.sewer.length));
     if(sp && sp.status === "ok" && sp.rating && onSewer) b += `<p class="chk-sub muted"><b>Septic soils:</b> ${esc(sp.rating)} for absorption fields. That only matters if the tract can't connect to sewer.</p>`;
     else if(sp && sp.status === "ok" && sp.rating) b += `<p class="chk-sub"><b>Septic soils:</b> ${esc(sp.rating)} for absorption fields over about ${fmt(sp.share*100,0)}% of the tract${sp.why ? ` (${esc(sp.why)})` : ""}. The county or its authorized agent permits septic systems; a site evaluation sets the design.</p>`;
     else if(sp && sp.status === "wait") b += `<p class="chk-sub muted">Reading the soil survey's septic rating…</p>`;
@@ -181,13 +184,14 @@ function checksFor(s){
     if(!j || j.status === "wait") b = waitBody;
     else { const inside = j.status==="ok" && (j.name || (s.sample && j.text && !/outside/i.test(j.text)));
       const cityName = j.name ? titleCase(j.name) : null;
-      if(j.status !== "ok") b = failBody("city limits");
-      else if(inside) b = `<p class="chk-big">${cityName ? `City of ${esc(cityName)}` : esc(j.text)}</p><p>${noZoning(cityName) ? `Inside mapped city limits. ${esc(noZoning(cityName))}. The city's subdivision rules and permits apply.` : "Inside mapped city limits. The city's zoning map, subdivision rules and permits apply. The city confirms the zoning district."}</p>`;
+      if(j.status === "scope") b = "<p>Jurisdiction can vary across this outline. Check each parcel with the city and county.</p>";
+      else if(j.status !== "ok") b = failBody("city limits");
+      else if(inside) b = `<p class="chk-big">${cityName ? `City of ${esc(cityName)}` : esc(j.text)}</p><p>${noZoning(cityName) ? `At the lookup point, inside mapped city limits. ${esc(noZoning(cityName))}. The city's subdivision rules and permits apply.` : "The lookup point is inside mapped city limits. Ask the city to confirm coverage for the whole site, zoning and permits."}</p>`;
       else { const etj = nr && nr.status === "ok" && nr.nearest && nr.mi != null;
         b = `<p class="chk-big">${etj && nr.mi <= 5 ? `Unincorporated, ${fmt(nr.mi,1)} mi from ${esc(nr.nearest)}` : "Unincorporated county land"}</p>`
           + `<ul class="chk-list"><li>Outside mapped city limits. Texas counties have no general zoning; the county regulates subdivision (platting), floodplain and septic.</li>`
           + (etj && nr.mi <= 5 ? `<li>Texas cities hold an extraterritorial jurisdiction (ETJ) of ½ mile to 5 miles past their limits, by population. At ${fmt(nr.mi,1)} mi, this tract may be in the ${esc(nr.nearest)} ETJ, where city platting rules can apply. The city's ETJ map confirms it.</li>`
-            + `<li>Owners can petition to leave an ETJ. The petition needs a metes and bounds description of the land, which is survey work. A 2025 change in state law narrowed release for smaller tracts; the city confirms eligibility.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : `<li>No city limits within about 5 miles, so no city ETJ is likely.</li>`)
+            + `<li>Owners can petition to leave an ETJ. The petition needs a metes and bounds description of the land, which is survey work. A 2025 change in state law narrowed release for smaller tracts; the city confirms eligibility.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : `<li>ETJ status not verified. Ask the city or county before relying on this result.</li>`)
           + `</ul>`; }
       const platted = r.lot || r.block || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD|PHASE)\b/i.test(s.legal||"");
       b += `<p class="chk-sub"><b>Plat:</b> ${s.legal ? (platted ? `The appraisal description ("${esc(String(s.legal).slice(0,60))}") names a lot or block, which usually means a recorded plat.` : `The appraisal description ("${esc(String(s.legal).slice(0,60))}") reads as abstract acreage, which usually means no recorded plat. Dividing it for sale or building often needs one.`) : "No legal description in the appraisal record."}</p>`
@@ -197,9 +201,9 @@ function checksFor(s){
   // 4. Access, owner and tax status
   { const rd = L.road, p0 = s.parcels && s.parcels.length === 1 ? s.parcels[0] : null, rc = X.rrc; let b = "";
     if(!rd || rd.status === "wait") b = waitBody;
-    else { b = `<ul class="chk-list"><li><b>Road:</b> ${rd.status === "ok" ? (rd.touches ? `A mapped public road touches the tract${rd.names && rd.names.length ? ` (${esc(rd.names.slice(0,2).join(", "))})` : ""}. Frontage on a map isn't legal access by itself; the deed and plat show it.` : esc(roadWords(rd))) : "not read this time"}</li>`
-        + (p0 && p0.owner ? `<li><b>Owner of record:</b> ${typeof ownerHTML === "function" ? ownerHTML(p0.owner) : esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
-        + `<li><b>Ag valuation:</b> not in the statewide parcel feed. The county appraisal district's record shows it. If ag-valued land changes use, a rollback tax for the prior three years plus interest comes due; <a href="${CHK.link.rollback}" target="_blank" rel="noopener">Tax Code 23.55</a>.</li>`
+    else { b = `<ul class="chk-list"><li><b>Road:</b> ${esc(SiteBrief.roadRead(rd))}</li>`
+        + (p0 && p0.owner ? `<li><b>Name on appraisal roll:</b> ${typeof ownerHTML === "function" ? ownerHTML(p0.owner) : esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
+        + `<li><b>Ag valuation:</b> not verified here. Ask the county appraisal district whether a change of use would trigger additional tax; <a href="${CHK.link.rollback}" target="_blank" rel="noopener">Tax Code 23.55</a>.</li>`
         + (rc && rc.status === "ok" ? `<li><b>Oil and gas:</b> ${rc.wells ? `${rc.wells} Railroad Commission well location${rc.wells>1?"s":""} on or within about 500 ft of the tract${rc.orphan ? `, ${rc.orphan} listed as orphaned` : ""}.` : "No Railroad Commission well locations on or within about 500 ft."} ${rc.pipes == null ? "Pipeline routes not read this time." : rc.pipes ? `${rc.pipes} pipeline operator${rc.pipes>1?"s":""} mapped within about 300 ft${rc.ops && rc.ops.length ? ` (${esc(rc.ops.join(", "))})` : ""}. Pipeline routes on this map are approximate.` : "No pipeline routes mapped within about 300 ft."}</li>` : rc && rc.status === "wait" ? `<li class="muted">Reading Railroad Commission wells and pipelines…</li>` : "")
         + `</ul>`; }
     cards.push(CHK_CARD("access", "Access, owner and tax status", b, `TxDOT roadway inventory, county appraisal roll via TxGIO StratMap, Railroad Commission of Texas public GIS, read ${today()}.`,
@@ -256,17 +260,17 @@ function ddItems(s){
     if(ww.water && ww.water.length) add(`Ask ${ww.water[0].replace(/ \(CCN.*$/,"")} for a will-serve letter and where the nearest line is.`, "The water provider", "PUC water CCN map");
     else if(ww.water && u.city) add(`Ask the City of ${u.city} where the nearest water and sewer lines are and what it takes to connect.`, "The city utilities or public works department", "TxGIO city boundaries; PUC CCN map");
     else if(ww.water && u.serve) add(`Ask ${u.serve} for a will-serve letter and where the nearest water and sewer lines are.`, "The district's operator or engineer", "TCEQ water districts");
-    else if(ww.water) add("No water provider mapped. Plan for a well, and check spacing and permits.", "The groundwater conservation district", "PUC water CCN map");
-    if(ww.sewer && !ww.sewer.length && !u.city && !u.serve) add("No sewer provider mapped. Get a septic site evaluation before you set a lot layout.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
+    else if(ww.water) add("No water service area mapped at the lookup point. Check service availability or well options.", "The groundwater conservation district", "PUC water CCN map");
+    if(ww.sewer && !ww.sewer.length && !u.city && !u.serve) add("No sewer service area mapped at the lookup point. Check service and ask about septic options if needed.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
     if(u.taxDist) add(`The tract sits in ${u.taxDist}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
-  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name && noZoning(titleCase(j.name))) add(`${titleCase(j.name)} has no zoning. Check the deed restrictions and the city's development rules (Chapter 42) for lot size, setbacks and use.`, "A title commitment (deed restrictions); the city planning department", "TxGIO city boundaries");
+  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name && noZoning(titleCase(j.name))) add(`${titleCase(j.name)} has no zoning. Check the deed restrictions and the city's development rules (Chapter 42) for lot size, setbacks and applicable development rules.`, "A title commitment (deed restrictions); the city planning department", "TxGIO city boundaries");
     else if(j.name || (s.sample && j.text && !/outside/i.test(j.text))) add(`Confirm the zoning district and allowed uses with the ${j.name ? "City of " + titleCase(j.name) : "city"}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
     else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(`Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
   const legal = s.legal || ""; if(legal && !/\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD)\b/i.test(legal)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
-  const rd = L.road; if(rd && rd.status === "ok" && !rd.touches) add("No mapped public road touches the tract. Confirm legal access in the deed chain.", "A title company; a boundary survey shows easements of record", "TxDOT roadway inventory");
+  const rd = L.road; if(rd && rd.status === "ok" && !rd.touches) add("No mapped road centerline found nearby. Confirm legal access in the deed chain.", "A title company; a boundary survey shows easements of record", "TxDOT roadway inventory");
   const rc = X.rrc; if(rc && rc.status === "ok"){ if(rc.wells) add("Railroad Commission well locations are on or near the tract. Check plugging records and setbacks.", "Railroad Commission records; an environmental consultant", "RRC public GIS"); if(rc.pipes > 0) add("Pipelines are mapped nearby. Locate them and their easements before design.", "811 before digging; the operator; a survey of easements of record", "RRC pipeline map"); }
-  const pw = L.power; if(pw && pw.status === "ok" && pw.nearest && pw.nearest.d <= 60) add("A mapped transmission line crosses the tract. Its easement limits what goes under it.", "The utility; a survey of easements of record", "HIFLD transmission lines");
+  const pw = L.power; if(pw && pw.status === "ok" && pw.nearest && pw.nearest.d <= 60) add("A mapped transmission line is within about 60 ft of the outline. Verify the route and recorded easements.", "The utility; a survey of easements of record", "HIFLD transmission lines");
   const sp = X.septic; if(sp && sp.status === "ok" && /very limited/i.test(sp.rating||"") && !u.city && !u.serve && !(ww && ww.sewer && ww.sewer.length)) add("Soils rate very limited for septic absorption fields. A conventional field may not fit; ask early.", "A licensed site evaluator", "NRCS soil survey");
   add("Order a title commitment to see recorded easements, restrictions and liens.", "A title company", "County clerk real property records");
   return out;
@@ -282,7 +286,7 @@ function renderDD(s){
 function renderChecks(s){
   const box = document.getElementById("checkGrid"); if(!box || !s) return;
   if(!s._checks) runChecks(s);
-  box.innerHTML = checksFor(s); drawDirtPic(s); renderDD(s); if(typeof paintPlates === "function") paintPlates();
+  box.innerHTML = checksFor(s); drawDirtPic(s); renderDD(s); if(s===current)renderSiteBrief(s); if(typeof paintPlates === "function") paintPlates();
 }
 document.addEventListener("click", e=>{
   const r = e.target.closest("[data-rechk]"); if(r && typeof current !== "undefined" && current){ current._checks = null; runChecks(current); return; }
@@ -293,21 +297,14 @@ document.addEventListener("toggle", e=>{ if(e.target && e.target.id === "more" &
 
 /* ===== Broker card: one page, "Site screened", every line with its record ===== */
 function cardLines(s){
-  const X = s._checks || {}, L = s.layers, out = [], add = (k, v, src) => out.push({k, v, src});
-  const f = L.flood; if(f && f.status === "ok") add("Flood", f.shareSFHA ? `About ${fmt(f.shareSFHA*100,0)}% in the mapped 1% floodplain` : "No mapped 1% floodplain on the tract", "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
-  const w = X.water; if(w && w.status === "ok"){ const uc = utilCtx(s), u = v => !v ? "Not read this time" : v.length ? v.join("; ") : uc.city ? `City of ${uc.city} (inside city limits; no CCN map needed)` : uc.serve ? `${uc.serve} (mapped on the tract)` : "No certificated provider mapped"; add("Water", u(w.water), "PUC CCN map"); add("Sewer", u(w.sewer), "PUC CCN map"); }
-  const j = L.juris; if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : j.text || "Outside mapped city limits", "TxGIO city boundaries");
-  const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract", "TxDOT roadway inventory");
-  const t = L.terrain; if(t && t.status === "ok") add("Terrain", `About ${fmt(t.relief,0)} ft of relief, average slope about ${fmt(t.meanSlope,1)}%`, "USGS 3DEP lidar");
-  const wet = L.wet; if(wet && wet.status === "ok") add("Wetlands", wet.share > 0 ? `Mapped wetlands on about ${fmt(wet.share*100,0)}% of the tract` : "None mapped on the tract", "USFWS NWI");
-  return out;
+  return SiteBrief.findings(s).map(x=>({k:x.label,v:x.value,src:x.state+" · "+x.source}));
 }
 /* when the drawn outline and the roll acreage disagree by more than 10%, the card shows both, as the screen does */
 function cardAcres(s){ const a = typeof acreage === "function" ? acreage(s) : {rows:[]}, roll = a.rows && a.rows[1] && a.rows[1][1];
   const drawn = esc(acTxt(s.acres)) + " acres (appraisal mapping)";
   return roll && Math.abs(s.acres - roll) / Math.max(s.acres, roll) > 0.1 ? `${drawn}; the appraisal roll lists ${esc(acTxt(roll))} acres. A boundary survey sets it` : drawn; }
 function openCard(){
-  const s = current; if(!s) return; const dlg = document.getElementById("cardDlg"), box = document.getElementById("ssCard");
+  const s = current; if(!s||blockedMatch(s)) return; const dlg = document.getElementById("cardDlg"), box = document.getElementById("ssCard");
   const lines = cardLines(s), when = today();
   box.innerHTML = `<p class="sscard-k">Site screened · ${esc(when)}</p><h2>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</h2>`
     + `<p class="sscard-sub">${s.pin ? "" : cardAcres(s)}${s.county ? ` · ${esc(titleCase(s.county))} County` : ""}</p>`
