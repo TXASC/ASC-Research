@@ -1637,7 +1637,7 @@ async function rebuildAssemblage(s){
   // figures from the old outline must not linger while the new one is read
   const redo = ["flood","wet","water","soils","terrain","power","road"]; for(const k of redo){ s.layers[k] = {status:"wait"}; LST[k] = "wait"; }
   s.confirm = s.parcels.length > 1 ? "more" : null; s._showPicks = false;
-  renderSite(s); safeReplace(null, "", shareURL(s)); await screenLayers(s, redo); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); }
+  renderSite(s); safeReplace(null, "", shareURL(s)); await screenLayers(s, redo); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); sinceLast(s); }
 }
 
 /* ===== Share link ===== */
@@ -1674,6 +1674,7 @@ function addCurrentToList(tries = 0){ if(!current) return false; if(current.pin)
   if(!current.sample && STEPS.some(([k])=>k!=="parcel" && (!current.layers[k] || current.layers[k].status==="wait"))){ if(tries >= 3 || !current._run){ toast("Wait for the screen to finish, then add it"); return false; }
     toast("Adding it as soon as the last layer is in"); const s = current; s._run.then(()=>{ if(s===current) addCurrentToList(tries + 1); }); return false; } const sum = summary(current); LIST = LIST.filter(x=>x.key!==sum.key); LIST.push(sum); saveList(); $("#btnList").textContent = "On your short list"; toast("Added to your short list"); track("list_add", {list_size:LIST.length}); return true; }
 function renderList(){
+  renderMine();
   const t = $("#slTable"), n = LIST.length; const nc = $("#navCount"); if(nc){ nc.hidden = !n; nc.textContent = n; } $("#slEmpty").hidden = !!n; $("#slNote").hidden = !n; const slp = $("#slPacket"); if(slp) slp.hidden = !n;
   if(!n){ t.innerHTML = ""; return; }
   // a cell says why it is empty: not read (the service didn't answer), not mapped, or simply absent on an older entry
@@ -2138,6 +2139,64 @@ function sheetHover(e){
   const r = $("#sheetWrap").getBoundingClientRect(); hud.style.left = (e.clientX-r.left)+"px"; hud.style.top = (e.clientY-r.top)+"px"; hud.hidden = false;
 }
 
+/* ===== Hero stage: the sites and deliverables stream, your saved sites, depth ===== */
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dayTxt = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d||""); return m ? `${MON[+m[2]-1]} ${+m[3]}` : ""; };
+const daysAgo = d => { const t = Date.parse(d+"T12:00:00"); return isFinite(t) ? Math.max(0, Math.round((Date.now()-t)/864e5)) : null; };
+function heroStage(){
+  const all = $("#feedAll"); if(!all) return;
+  // the stream loops: each column runs twice, the copy hidden from screen readers
+  all.querySelectorAll(".sh-feed-col").forEach(c => { [...c.children].forEach(n => { const k = n.cloneNode(true); k.setAttribute("aria-hidden","true"); if(k.tagName==="BUTTON") k.tabIndex = -1; c.appendChild(k); }); });
+  all.addEventListener("click", e => { const b = e.target.closest("button.fc"); if(!b) return; track("hero_feed_click", {item:b.dataset.s||b.dataset.t});
+    if(b.dataset.s){ $("#loc").value = ""; screen("sample:"+b.dataset.s); return; }
+    if(b.dataset.t){ setType(b.dataset.t, true); const i = $("#loc"); i.scrollIntoView({block:"center"}); i.focus(); toast("Type an address, a pin or a map link"); } });
+  const tabs = [["tabAll","feedAll"],["tabMine","feedMine"]];
+  const pick = id => tabs.forEach(([t,p]) => { const on = t===id; $("#"+t).setAttribute("aria-selected", String(on)); $("#"+p).hidden = !on; });
+  tabs.forEach(([t]) => $("#"+t).addEventListener("click", () => { pick(t); if(t==="tabMine") track("mine_open"); }));
+  heroStage.pick = pick;
+  const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("tabMine"); $("#shStage").scrollIntoView({block:"center", behavior:"smooth"}); });
+  renderMine(true);
+  // depth: the terrain and the stage lean with the pointer, the terrain drifts with the scroll
+  const hero = $(".sh"); if(!hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let mx = 0, my = 0, raf = 0; const put = () => { raf = 0; hero.style.setProperty("--mx", mx.toFixed(3)); hero.style.setProperty("--my", my.toFixed(3)); hero.style.setProperty("--sy", Math.min(scrollY, 1200).toFixed(0)); };
+  const ask = () => { if(!raf) raf = requestAnimationFrame(put); };
+  if(matchMedia("(pointer: fine)").matches){ hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); mx = (e.clientX - r.left)/r.width*2 - 1; my = (e.clientY - r.top)/r.height*2 - 1; ask(); }, {passive:true});
+    hero.addEventListener("pointerleave", () => { mx = 0; my = 0; ask(); }); }
+  addEventListener("scroll", () => { if(scrollY < 1400) ask(); }, {passive:true});
+}
+function renderMine(first){
+  const box = $("#feedMine"), tab = $("#tabMine"); if(!box || !tab) return;
+  const mine = LIST.filter(x => !x.sample).slice().reverse().slice(0, 12), n = mine.length;
+  tab.hidden = !n; $("#mineN").textContent = n || "";
+  const back = $("#shBack"); if(back && !n) back.hidden = true; if(back && first){ back.hidden = !n; if(n) back.textContent = `Welcome back. ${n} saved site${n>1?"s":""}, see what changed`; }
+  if(!n){ box.innerHTML = ""; if(heroStage.pick && !$("#feedMine").hidden) heroStage.pick("tabAll"); return; }
+  box.innerHTML = `<p>Saved in this browser. Screen one again to see what the public record says now, next to what you saved.</p>` + mine.map(x => { const d = daysAgo(x.date);
+    return `<div class="ms"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 30 L14 8 L44 6 L56 18 L50 34 Z"/></svg><span><b>${esc(x.head||x.title)}</b><small>${x.acres!=null?acTxt(x.acres)+" ac · ":""}${d===0?"saved today":d===1?"saved yesterday":d!=null?`saved ${d} days ago`:"saved"}</small></span><a href="${esc(x.url)}">Screen again</a></div>`; }).join("");
+  if(first && heroStage.pick) heroStage.pick("tabMine");
+}
+/* what changed since the saved copy: only layers read both times are compared, so an outage never reads as a change */
+const SINCE_F = [["acres",null,"Tract acres"],["flood","flood","In mapped 1% floodplain",v=>v+"%"],["floodway","flood","In mapped floodway",v=>v+"%"],["femaYear","flood","FEMA map effective year"],
+  ["wet","wet","Mapped wetland",v=>v+"%"],["stream","water","Stream or water"],["road","road","Mapped road frontage"],["line","power","Nearest mapped power line"],["kv","power","Line voltage",v=>v+" kV"],["juris","juris","Jurisdiction"],["soil","soils","Main soil"]];
+function sinceLast(s){
+  const old = $("#since"); if(old) old.remove();
+  if(!s || s.sample || s.pin) return; const key = listKey(s), prev = LIST.find(x => x.key === key); if(!prev || !prev.date) return;
+  const today = new Date().toISOString().slice(0,10); if(prev.date === today) return;
+  const now = summary(s), ch = [], skipped = new Set();
+  for(const [f,k,label,fm] of SINCE_F){
+    if(k && now.st[k] !== "ok"){ if(now.st[k] === "fail") skipped.add(label); continue; }
+    if(k && prev.st && prev.st[k] && prev.st[k] !== "ok") continue;
+    const a = prev[f], b = now[f]; if(a == null || b == null) continue;
+    if(f === "acres" ? Math.abs(a-b) < 0.05 : String(a) === String(b)) continue;
+    const t = fm || (v => typeof v === "number" ? fmt(v, f==="acres"?2:0) : v); ch.push(`<li>${esc(label)}: now ${esc(String(t(b)))}, was ${esc(String(t(a)))}</li>`);
+  }
+  const el = document.createElement("div"); el.className = "since"; el.id = "since"; el.setAttribute("role","status");
+  el.innerHTML = `<h3>Since you saved this on ${dayTxt(prev.date)}</h3>` + (ch.length ? `<ul>${ch.join("")}</ul>` : `<p>The public records this screen reads give the same answers as when you saved it.</p>`)
+    + (skipped.size ? `<p>Not read this time, so not compared: ${esc([...skipped].join(", "))}.</p>` : "")
+    + `<button type="button" class="linkbtn" id="sinceSave">Keep today's answers as your saved copy</button>`;
+  const head = $(".res-head"); if(!head) return; head.parentNode.insertBefore(el, head); track("since_view", {changes:ch.length});
+  $("#sinceSave").addEventListener("click", () => { const i = LIST.findIndex(x => x.key === key); if(i >= 0){ LIST[i] = summary(s); saveList(); track("since_keep"); } el.remove(); toast("Saved today's answers"); });
+}
+
 /* ===== Wire up ===== */
 function init(){
   $("#types").innerHTML = TYPES.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
@@ -2145,7 +2204,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
-  fitFold(); heroDemo();
+  fitFold(); heroDemo(); heroStage();
   const ter = document.querySelector(".sh-terrain"); if(ter) ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`;
   const hs = $("#heroStages"); if(hs){ const paintHs = () => { hs.innerHTML = STAGES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join(""); };
     paintHs(); hs.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; setStage(b.dataset.k); paintHs(); }); }
