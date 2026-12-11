@@ -86,7 +86,13 @@ const sig2 = n => { if(!n) return 0; const p = Math.pow(10, Math.floor(Math.log1
 const ac = sqft => sqft / SQFT_AC;
 const acTxt = a => a >= 100 ? fmt(a,0) : a >= 10 ? fmt(a,1) : fmt(a,2);
 const today = () => new Date().toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"});
-function safeReplace(a,b,u){ if(DRY && u && !/[?&]dry=1/.test(u)) u += (u.includes("?") ? "&" : "?") + "dry=1"; try { history.replaceState(a,b,u); } catch(e){} }
+/* the staging and test flags ride along on every rewritten URL and share link, so a reload, Back or a shared link
+   stays on the staging copy and in test mode (live txasc.com never carries them) */
+function keepFlags(u){ if(!u) return u; for(const k of ["preview","staff","dry"]) if(new RegExp(`[?&]${k}=1`).test(location.search) && !new RegExp(`[?&]${k}=1`).test(u)) u += (u.includes("?") ? "&" : "?") + k + "=1"; return u; }
+function safeReplace(a,b,u){ try { history.replaceState(a,b,keepFlags(u)); } catch(e){} }
+/* a new site gets its own history entry, so Back returns to the site before it */
+function safeNav(u){ u = keepFlags(u); try { const cur = new URLSearchParams(location.search).get("loc"), nxt = new URL(u, location.href).searchParams.get("loc");
+  if(nxt && cur !== nxt) history.pushState({asc:1}, "", u); else history.replaceState(history.state, "", u); } catch(e){} }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nul = v => (v == null || v === "Null" || v === "") ? null : v;
 
@@ -195,12 +201,22 @@ async function parseLocation(raw){
     if(locality){ try{ const g = await geocode(locality + ", TX"); if(g) ref = g; }catch(e){} }
     return {...olcRecover(code, ref), kind:"Plus code"};
   }
+  // an address in another state is answered as such, not as "couldn't place"
+  if(outOfState(s)) throw Object.assign(new Error("That address is outside Texas. This screen covers Texas land only."), {outside:true});
   let g;
   try { g = await geocode(/\btx\b|texas/i.test(s) ? s : s + ", TX"); }
   catch(e){ throw new Error("The address search service didn't answer. Paste coordinates or a plus code instead, or try again in a minute."); }
   if(!g) throw new Error("We couldn't place that address. Add the city, or paste coordinates or a map link.");
+  // a city, county or ZIP alone would screen one arbitrary lot: ask for the parcel instead
+  if(/^(Locality|Postal|PostalExt|PostalLoc|Neighborhood|District|Subregion|Region|Zone)$/i.test(g.addrType||"") || /^\s*\d{5}(-\d{4})?\s*$/.test(s))
+    throw new Error("That's a whole city or ZIP code, not one tract. Add a street address, or paste coordinates or a map link for the parcel you mean.");
   return {...g, kind:"Address"};
 }
+/* the address names another state (", DC", ", Oklahoma") or a ZIP outside Texas (75–79xxx, 885xx) */
+const US_STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|UT|VT|VA|WA|WV|WI|WY|ALABAMA|ALASKA|ARIZONA|ARKANSAS|CALIFORNIA|COLORADO|CONNECTICUT|DELAWARE|FLORIDA|GEORGIA|HAWAII|IDAHO|ILLINOIS|INDIANA|IOWA|KANSAS|KENTUCKY|LOUISIANA|MAINE|MARYLAND|MASSACHUSETTS|MICHIGAN|MINNESOTA|MISSISSIPPI|MISSOURI|MONTANA|NEBRASKA|NEVADA|NEW HAMPSHIRE|NEW JERSEY|NEW MEXICO|NEW YORK|NORTH CAROLINA|NORTH DAKOTA|OHIO|OKLAHOMA|OREGON|PENNSYLVANIA|RHODE ISLAND|SOUTH CAROLINA|SOUTH DAKOTA|TENNESSEE|UTAH|VERMONT|VIRGINIA|WASHINGTON|WEST VIRGINIA|WISCONSIN|WYOMING|DISTRICT OF COLUMBIA";
+function outOfState(text){ const t = String(text||"").toUpperCase().trim(); if(/\b(TX|TEXAS)\b/.test(t)) return false;
+  const z = t.match(/\b(\d{5})(?:-\d{4})?\s*$/); if(z && t.includes(",")){ const n = +z[1]; return !((n >= 75000 && n <= 79999) || (n >= 88500 && n <= 88599)); }
+  return new RegExp(`,\\s*(${US_STATES})\\.?(\\s+\\d{5}(-\\d{4})?)?\\s*$`).test(t); }
 // Texas outline (US Census cartographic boundary, simplified to ~1 km). The coast and rivers are coarse at this
 // scale, so a point within ~3 km of the line is let through and the statewide parcel lookup decides.
 const TX_OUTLINE = [[[-103.004,36.501],[-100,36.5],[-100,34.561],[-99.928,34.577],[-99.709,34.387],[-99.601,34.374],[-99.58,34.416],[-99.519,34.415],[-99.44,34.374],[-99.397,34.378],[-99.382,34.457],[-99.318,34.408],[-99.26,34.404],[-99.275,34.385],[-99.21,34.337],[-99.192,34.216],[-99.128,34.219],[-99.12,34.202],[-99.077,34.211],[-99.045,34.198],[-98.988,34.221],[-98.919,34.182],[-98.765,34.136],[-98.69,34.133],[-98.647,34.165],[-98.571,34.145],[-98.485,34.062],[-98.413,34.085],[-98.403,34.123],[-98.363,34.157],[-98.169,34.114],[-98.108,34.154],[-98.094,34.111],[-98.123,34.081],[-98.087,34.003],[-98.019,33.994],[-97.972,34.006],[-97.947,33.989],[-97.972,33.937],[-97.954,33.938],[-97.968,33.882],[-97.879,33.85],[-97.835,33.858],[-97.688,33.987],[-97.656,33.989],[-97.588,33.953],[-97.599,33.918],[-97.559,33.897],[-97.502,33.92],[-97.459,33.904],[-97.462,33.849],[-97.444,33.824],[-97.372,33.819],[-97.333,33.874],[-97.301,33.88],[-97.254,33.864],[-97.247,33.9],[-97.211,33.916],[-97.179,33.892],[-97.171,33.836],[-97.207,33.81],[-97.164,33.729],[-97.125,33.717],[-97.085,33.744],[-97.096,33.799],[-97.049,33.818],[-97.089,33.854],[-97.042,33.837],[-96.985,33.886],[-96.996,33.949],[-96.974,33.936],[-96.924,33.959],[-96.906,33.95],[-96.884,33.868],[-96.852,33.847],[-96.83,33.875],[-96.784,33.863],[-96.769,33.827],[-96.705,33.835],[-96.676,33.909],[-96.586,33.895],[-96.629,33.845],[-96.572,33.819],[-96.533,33.823],[-96.504,33.774],[-96.428,33.779],[-96.364,33.692],[-96.321,33.695],[-96.296,33.764],[-96.227,33.748],[-96.177,33.76],[-96.149,33.837],[-96.098,33.831],[-96.102,33.848],[-96.048,33.837],[-95.94,33.861],[-95.937,33.887],[-95.833,33.835],[-95.8,33.861],[-95.754,33.854],[-95.757,33.892],[-95.685,33.89],[-95.599,33.934],[-95.563,33.932],[-95.538,33.88],[-95.294,33.875],[-95.255,33.903],[-95.23,33.961],[-95.133,33.937],[-95.05,33.864],[-94.971,33.862],[-94.946,33.813],[-94.871,33.746],[-94.774,33.755],[-94.709,33.687],[-94.648,33.688],[-94.645,33.668],[-94.587,33.679],[-94.519,33.617],[-94.458,33.645],[-94.458,33.599],[-94.418,33.577],[-94.386,33.582],[-94.393,33.551],[-94.357,33.544],[-94.34,33.567],[-94.311,33.551],[-94.3,33.576],[-94.225,33.553],[-94.185,33.593],[-94.142,33.578],[-94.124,33.552],[-94.103,33.57],[-94.045,33.551],[-94.042,31.992],[-94.013,31.982],[-93.973,31.92],[-93.909,31.893],[-93.876,31.822],[-93.823,31.775],[-93.83,31.746],[-93.801,31.698],[-93.826,31.661],[-93.815,31.623],[-93.841,31.599],[-93.787,31.527],[-93.74,31.522],[-93.729,31.492],[-93.751,31.469],[-93.701,31.438],[-93.704,31.411],[-93.675,31.398],[-93.665,31.356],[-93.686,31.31],[-93.643,31.27],[-93.622,31.271],[-93.6,31.174],[-93.532,31.185],[-93.553,31.097],[-93.525,31.07],[-93.518,31.024],[-93.564,31.006],[-93.568,30.978],[-93.525,30.93],[-93.557,30.911],[-93.568,30.879],[-93.553,30.825],[-93.618,30.742],[-93.629,30.68],[-93.672,30.658],[-93.679,30.6],[-93.729,30.574],[-93.74,30.539],[-93.715,30.519],[-93.697,30.441],[-93.744,30.397],[-93.765,30.333],[-93.708,30.289],[-93.704,30.243],[-93.722,30.21],[-93.69,30.142],[-93.733,30.082],[-93.701,30.065],[-93.79,29.988],[-93.815,29.921],[-93.93,29.797],[-93.837,29.679],[-94.002,29.681],[-94.135,29.647],[-94.594,29.468],[-94.695,29.416],[-94.731,29.369],[-94.785,29.375],[-94.673,29.477],[-94.594,29.492],[-94.566,29.532],[-94.533,29.518],[-94.494,29.525],[-94.548,29.572],[-94.742,29.526],[-94.77,29.548],[-94.709,29.625],[-94.695,29.694],[-94.695,29.758],[-94.738,29.762],[-94.756,29.782],[-94.817,29.757],[-94.853,29.722],[-94.867,29.679],[-94.921,29.658],[-94.943,29.698],[-95.007,29.659],[-95.014,29.629],[-94.982,29.601],[-95.018,29.558],[-94.982,29.511],[-94.91,29.497],[-94.932,29.45],[-94.892,29.433],[-94.892,29.308],[-94.921,29.282],[-94.953,29.29],[-95.1,29.174],[-95.111,29.196],[-95.158,29.189],[-95.165,29.113],[-95.144,29.091],[-94.878,29.286],[-94.824,29.306],[-94.824,29.345],[-94.731,29.332],[-95.111,29.089],[-95.384,28.866],[-95.438,28.859],[-95.811,28.665],[-96.22,28.492],[-96.342,28.418],[-96.443,28.318],[-96.719,28.164],[-96.888,28.031],[-97.003,27.908],[-97.211,27.596],[-97.297,27.427],[-97.372,27.153],[-97.376,26.972],[-97.347,26.796],[-97.197,26.306],[-97.157,26.083],[-97.182,26.123],[-97.2,26.249],[-97.283,26.542],[-97.369,26.556],[-97.304,26.579],[-97.39,26.801],[-97.401,27.115],[-97.362,27.352],[-97.304,27.507],[-97.121,27.799],[-97.128,27.839],[-97.082,27.913],[-97.017,27.946],[-96.92,28.094],[-96.82,28.144],[-96.791,28.189],[-96.734,28.191],[-96.608,28.281],[-96.525,28.323],[-96.439,28.343],[-96.454,28.38],[-96.421,28.405],[-96.454,28.418],[-96.622,28.319],[-96.683,28.315],[-96.705,28.349],[-96.705,28.4],[-96.769,28.411],[-96.791,28.384],[-96.791,28.312],[-96.809,28.29],[-96.787,28.255],[-96.802,28.224],[-96.935,28.124],[-97.028,28.149],[-97.039,28.186],[-97.154,28.133],[-97.215,28.076],[-97.139,28.057],[-97.053,28.106],[-97.024,28.042],[-97.186,27.831],[-97.229,27.829],[-97.25,27.876],[-97.326,27.868],[-97.34,27.883],[-97.455,27.874],[-97.494,27.884],[-97.516,27.851],[-97.473,27.824],[-97.38,27.838],[-97.394,27.783],[-97.369,27.742],[-97.254,27.697],[-97.322,27.571],[-97.412,27.321],[-97.484,27.298],[-97.509,27.275],[-97.548,27.291],[-97.498,27.309],[-97.487,27.359],[-97.516,27.362],[-97.642,27.271],[-97.627,27.243],[-97.541,27.23],[-97.423,27.264],[-97.466,26.809],[-97.48,26.807],[-97.444,26.609],[-97.416,26.553],[-97.412,26.481],[-97.38,26.48],[-97.279,26.271],[-97.311,26.23],[-97.297,26.201],[-97.301,26.148],[-97.272,26.086],[-97.2,26.077],[-97.197,26.047],[-97.154,26.062],[-97.146,25.953],[-97.229,25.959],[-97.276,25.952],[-97.276,25.936],[-97.351,25.925],[-97.372,25.84],[-97.444,25.85],[-97.469,25.884],[-97.523,25.887],[-97.545,25.934],[-97.584,25.938],[-97.649,26.022],[-97.76,26.032],[-97.8,26.06],[-97.861,26.053],[-97.886,26.066],[-97.968,26.052],[-97.983,26.067],[-98.029,26.066],[-98.04,26.041],[-98.076,26.068],[-98.148,26.056],[-98.176,26.075],[-98.198,26.056],[-98.248,26.073],[-98.277,26.099],[-98.266,26.12],[-98.324,26.121],[-98.334,26.159],[-98.388,26.158],[-98.464,26.223],[-98.496,26.213],[-98.586,26.255],[-98.654,26.236],[-98.754,26.325],[-98.79,26.332],[-98.797,26.36],[-98.826,26.37],[-98.891,26.358],[-98.966,26.398],[-99.009,26.395],[-99.038,26.413],[-99.081,26.396],[-99.113,26.434],[-99.092,26.477],[-99.128,26.525],[-99.167,26.536],[-99.21,26.724],[-99.239,26.746],[-99.268,26.843],[-99.329,26.88],[-99.321,26.907],[-99.368,26.929],[-99.393,26.961],[-99.375,26.978],[-99.415,27.017],[-99.447,27.023],[-99.451,27.068],[-99.429,27.095],[-99.44,27.151],[-99.426,27.176],[-99.44,27.25],[-99.497,27.272],[-99.494,27.303],[-99.537,27.313],[-99.504,27.339],[-99.487,27.413],[-99.497,27.439],[-99.483,27.491],[-99.53,27.499],[-99.512,27.565],[-99.555,27.614],[-99.58,27.602],[-99.605,27.642],[-99.637,27.626],[-99.67,27.66],[-99.705,27.655],[-99.77,27.732],[-99.802,27.742],[-99.813,27.774],[-99.842,27.766],[-99.878,27.799],[-99.878,27.842],[-99.903,27.864],[-99.892,27.9],[-99.939,27.941],[-99.932,27.981],[-99.993,27.995],[-100.018,28.065],[-100.054,28.084],[-100.082,28.144],[-100.208,28.19],[-100.222,28.235],[-100.247,28.234],[-100.294,28.284],[-100.287,28.317],[-100.348,28.403],[-100.337,28.443],[-100.37,28.477],[-100.337,28.502],[-100.38,28.511],[-100.413,28.552],[-100.398,28.585],[-100.448,28.609],[-100.445,28.638],[-100.499,28.662],[-100.513,28.705],[-100.506,28.741],[-100.535,28.763],[-100.549,28.826],[-100.571,28.827],[-100.603,28.902],[-100.632,28.903],[-100.653,28.943],[-100.649,29.009],[-100.675,29.1],[-100.775,29.174],[-100.764,29.186],[-100.797,29.247],[-100.879,29.282],[-100.886,29.308],[-100.947,29.347],[-101.012,29.369],[-101.059,29.459],[-101.152,29.477],[-101.174,29.515],[-101.256,29.521],[-101.252,29.625],[-101.27,29.63],[-101.292,29.572],[-101.313,29.595],[-101.306,29.641],[-101.367,29.664],[-101.414,29.757],[-101.443,29.753],[-101.475,29.781],[-101.522,29.759],[-101.547,29.797],[-101.576,29.774],[-101.708,29.763],[-101.777,29.79],[-101.798,29.783],[-101.852,29.802],[-101.931,29.79],[-101.974,29.81],[-102.035,29.804],[-102.049,29.785],[-102.143,29.803],[-102.182,29.846],[-102.229,29.844],[-102.301,29.878],[-102.351,29.863],[-102.387,29.767],[-102.509,29.784],[-102.541,29.752],[-102.566,29.761],[-102.645,29.734],[-102.67,29.742],[-102.699,29.696],[-102.692,29.676],[-102.738,29.642],[-102.738,29.599],[-102.764,29.599],[-102.771,29.548],[-102.81,29.522],[-102.807,29.494],[-102.832,29.444],[-102.825,29.4],[-102.843,29.358],[-102.878,29.354],[-102.907,29.26],[-102.871,29.241],[-102.889,29.209],[-102.954,29.176],[-102.99,29.183],[-103.015,29.125],[-103.101,29.058],[-103.115,28.985],[-103.28,28.982],[-103.331,29.022],[-103.428,29.042],[-103.525,29.138],[-103.611,29.166],[-103.647,29.159],[-103.726,29.192],[-103.79,29.258],[-104.038,29.32],[-104.106,29.373],[-104.145,29.383],[-104.214,29.453],[-104.214,29.473],[-104.264,29.514],[-104.339,29.52],[-104.508,29.639],[-104.54,29.676],[-104.565,29.771],[-104.68,29.924],[-104.68,29.975],[-104.705,30.024],[-104.684,30.086],[-104.687,30.18],[-104.713,30.238],[-104.752,30.264],[-104.763,30.302],[-104.809,30.335],[-104.813,30.361],[-104.86,30.39],[-104.853,30.418],[-104.899,30.57],[-104.924,30.605],[-104.967,30.608],[-105.007,30.686],[-105.061,30.686],[-105.111,30.743],[-105.154,30.752],[-105.219,30.802],[-105.262,30.798],[-105.287,30.822],[-105.398,30.856],[-105.398,30.889],[-105.556,30.991],[-105.603,31.082],[-105.743,31.165],[-105.775,31.167],[-105.782,31.198],[-105.868,31.289],[-105.94,31.319],[-105.954,31.365],[-106.005,31.393],[-106.08,31.399],[-106.206,31.466],[-106.382,31.732],[-106.45,31.765],[-106.489,31.748],[-106.547,31.807],[-106.604,31.825],[-106.601,31.844],[-106.636,31.866],[-106.647,31.899],[-106.622,31.914],[-106.618,32.001],[-103.065,32.001],[-103.065,33.042],[-103.044,33.946],[-103.044,36.501]]];
@@ -401,18 +417,29 @@ async function fetchNeighborsTx(env, exceptOid){
     mapExtent:env.join(","), imageDisplay:"800,800,96", returnGeometry:true, maxAllowableOffset:0.000004, f:"json"}), {}, 14000);
   const seen = new Set(); return (j.results||[]).map(normParcel).filter(p => { if(p.oid === exceptOid || !p.ringsLL.length || seen.has(p.oid)) return false; seen.add(p.oid); return true; });
 }
-async function fetchFlood(envLL, ptLL){
+/* Texas county FIPS codes (Census 2020). A FIRM panel number starts with state + county FIPS (48439C… is Tarrant),
+   so the panel cited is the one published for the parcel's own county, not a neighbor's overlapping panel. */
+const TX_FIPS = {"ANDERSON":1,"ANDREWS":3,"ANGELINA":5,"ARANSAS":7,"ARCHER":9,"ARMSTRONG":11,"ATASCOSA":13,"AUSTIN":15,"BAILEY":17,"BANDERA":19,"BASTROP":21,"BAYLOR":23,"BEE":25,"BELL":27,"BEXAR":29,"BLANCO":31,"BORDEN":33,"BOSQUE":35,"BOWIE":37,"BRAZORIA":39,"BRAZOS":41,"BREWSTER":43,"BRISCOE":45,"BROOKS":47,"BROWN":49,"BURLESON":51,"BURNET":53,"CALDWELL":55,"CALHOUN":57,"CALLAHAN":59,"CAMERON":61,"CAMP":63,"CARSON":65,"CASS":67,"CASTRO":69,"CHAMBERS":71,"CHEROKEE":73,"CHILDRESS":75,"CLAY":77,"COCHRAN":79,"COKE":81,"COLEMAN":83,"COLLIN":85,"COLLINGSWORTH":87,"COLORADO":89,"COMAL":91,"COMANCHE":93,"CONCHO":95,"COOKE":97,"CORYELL":99,"COTTLE":101,"CRANE":103,"CROCKETT":105,"CROSBY":107,"CULBERSON":109,"DALLAM":111,"DALLAS":113,"DAWSON":115,"DEAF SMITH":117,"DELTA":119,"DENTON":121,"DEWITT":123,"DICKENS":125,"DIMMIT":127,"DONLEY":129,"DUVAL":131,"EASTLAND":133,"ECTOR":135,"EDWARDS":137,"EL PASO":141,"ELLIS":139,"ERATH":143,"FALLS":145,"FANNIN":147,"FAYETTE":149,"FISHER":151,"FLOYD":153,"FOARD":155,"FORT BEND":157,"FRANKLIN":159,"FREESTONE":161,"FRIO":163,"GAINES":165,"GALVESTON":167,"GARZA":169,"GILLESPIE":171,"GLASSCOCK":173,"GOLIAD":175,"GONZALES":177,"GRAY":179,"GRAYSON":181,"GREGG":183,"GRIMES":185,"GUADALUPE":187,"HALE":189,"HALL":191,"HAMILTON":193,"HANSFORD":195,"HARDEMAN":197,"HARDIN":199,"HARRIS":201,"HARRISON":203,"HARTLEY":205,"HASKELL":207,"HAYS":209,"HEMPHILL":211,"HENDERSON":213,"HIDALGO":215,"HILL":217,"HOCKLEY":219,"HOOD":221,"HOPKINS":223,"HOUSTON":225,"HOWARD":227,"HUDSPETH":229,"HUNT":231,"HUTCHINSON":233,"IRION":235,"JACK":237,"JACKSON":239,"JASPER":241,"JEFF DAVIS":243,"JEFFERSON":245,"JIM HOGG":247,"JIM WELLS":249,"JOHNSON":251,"JONES":253,"KARNES":255,"KAUFMAN":257,"KENDALL":259,"KENEDY":261,"KENT":263,"KERR":265,"KIMBLE":267,"KING":269,"KINNEY":271,"KLEBERG":273,"KNOX":275,"LA SALLE":283,"LAMAR":277,"LAMB":279,"LAMPASAS":281,"LAVACA":285,"LEE":287,"LEON":289,"LIBERTY":291,"LIMESTONE":293,"LIPSCOMB":295,"LIVE OAK":297,"LLANO":299,"LOVING":301,"LUBBOCK":303,"LYNN":305,"MADISON":313,"MARION":315,"MARTIN":317,"MASON":319,"MATAGORDA":321,"MAVERICK":323,"MCCULLOCH":307,"MCLENNAN":309,"MCMULLEN":311,"MEDINA":325,"MENARD":327,"MIDLAND":329,"MILAM":331,"MILLS":333,"MITCHELL":335,"MONTAGUE":337,"MONTGOMERY":339,"MOORE":341,"MORRIS":343,"MOTLEY":345,"NACOGDOCHES":347,"NAVARRO":349,"NEWTON":351,"NOLAN":353,"NUECES":355,"OCHILTREE":357,"OLDHAM":359,"ORANGE":361,"PALO PINTO":363,"PANOLA":365,"PARKER":367,"PARMER":369,"PECOS":371,"POLK":373,"POTTER":375,"PRESIDIO":377,"RAINS":379,"RANDALL":381,"REAGAN":383,"REAL":385,"RED RIVER":387,"REEVES":389,"REFUGIO":391,"ROBERTS":393,"ROBERTSON":395,"ROCKWALL":397,"RUNNELS":399,"RUSK":401,"SABINE":403,"SAN AUGUSTINE":405,"SAN JACINTO":407,"SAN PATRICIO":409,"SAN SABA":411,"SCHLEICHER":413,"SCURRY":415,"SHACKELFORD":417,"SHELBY":419,"SHERMAN":421,"SMITH":423,"SOMERVELL":425,"STARR":427,"STEPHENS":429,"STERLING":431,"STONEWALL":433,"SUTTON":435,"SWISHER":437,"TARRANT":439,"TAYLOR":441,"TERRELL":443,"TERRY":445,"THROCKMORTON":447,"TITUS":449,"TOM GREEN":451,"TRAVIS":453,"TRINITY":455,"TYLER":457,"UPSHUR":459,"UPTON":461,"UVALDE":463,"VAL VERDE":465,"VAN ZANDT":467,"VICTORIA":469,"WALKER":471,"WALLER":473,"WARD":475,"WASHINGTON":477,"WEBB":479,"WHARTON":481,"WHEELER":483,"WICHITA":485,"WILBARGER":487,"WILLACY":489,"WILLIAMSON":491,"WILSON":493,"WINKLER":495,"WISE":497,"WOOD":499,"YOAKUM":501,"YOUNG":503,"ZAPATA":505,"ZAVALA":507};
+const countyFips = c => { const k = String(c||"").toUpperCase().replace(/\s+COUNTY$/,"").replace(/^DE\s+WITT$/,"DEWITT").trim(); const n = TX_FIPS[k]; return n ? "48" + String(n).padStart(3,"0") : null; };
+function pickPanel(feats, county){ const list = (feats||[]).map(f=>f.attributes).filter(Boolean); if(!list.length) return null;
+  const fp = countyFips(county), printed = a => !/NOT PRINTED/i.test(a.PANEL_TYP||"");
+  return (fp && (list.find(a=>String(a.FIRM_PAN||"").startsWith(fp) && printed(a)) || list.find(a=>String(a.FIRM_PAN||"").startsWith(fp)))) || list.find(printed) || list[0]; }
+/* FEMA dates are UTC midnight: format them in UTC or they read a day early in Texas */
+const femaDate = v => v == null || v === "" ? null : new Date(v).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"});
+async function fetchFlood(envLL, ptLL, county){
   const base = CONFIG.fema + "/query?";
-  const firmP = getJSON(CONFIG.fema.replace(/\/\d+$/,"/3") + "/query?" + qs({geometry:ptLL.join(","), geometryType:"esriGeometryPoint", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"FIRM_PAN,EFF_DATE", returnGeometry:false, f:"json"}), {}, 10000).catch(()=>null);
-  const ptP = getJSON(base + qs({geometry:ptLL.join(","), geometryType:"esriGeometryPoint", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE,DFIRM_ID", returnGeometry:false, f:"json"}));
+  const firmP = getJSON(CONFIG.fema.replace(/\/\d+$/,"/3") + "/query?" + qs({geometry:ptLL.join(","), geometryType:"esriGeometryPoint", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP", returnGeometry:false, f:"json"}), {}, 10000).catch(()=>null);
+  const ptP = getJSON(base + qs({geometry:ptLL.join(","), geometryType:"esriGeometryPoint", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE,V_DATUM,DFIRM_ID", returnGeometry:false, f:"json"}));
   const [pt, g] = await Promise.all([ptP, getJSON(base + qs({geometry:envLL.join(","), geometryType:"esriGeometryEnvelope", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"FLD_ZONE,ZONE_SUBTY,SFHA_TF",
     returnGeometry:true, outSR:4326, geometryPrecision:6, maxAllowableOffset:0.000005, f:"json"}), {}, 15000)]);
   const feats = (g.features||[]).filter(f=>f.geometry && f.geometry.rings);
   const a = pt.features && pt.features[0] && pt.features[0].attributes;
   // FIRM panel and its effective date (layer 3), best effort: the zone read does not depend on it
   let firm = null; try { const fp = await firmP;
-    const fa = fp.features && fp.features[0] && fp.features[0].attributes; if(fa) firm = {no:fa.FIRM_PAN||null, effMs:fa.EFF_DATE||null, eff:fa.EFF_DATE ? new Date(fa.EFF_DATE).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"}) : null}; } catch(_){}
-  return { pointZone: a ? zoneName(a) : null, panel: a && a.DFIRM_ID, firm,
+    const fa = pickPanel(fp && fp.features, county); if(fa) firm = {no:fa.FIRM_PAN||null, effMs:fa.EFF_DATE||null, eff:femaDate(fa.EFF_DATE)}; } catch(_){}
+  // a static base flood elevation is published for some AE zones; -9999 means none
+  const bfe = a && a.STATIC_BFE != null && +a.STATIC_BFE > -9000 ? {ft:+a.STATIC_BFE, datum:a.V_DATUM && !/^\s*$/.test(a.V_DATUM) ? String(a.V_DATUM) : null} : null;
+  return { pointZone: a ? zoneName(a) : null, panel: a && a.DFIRM_ID, firm, bfe,
     polys: feats.map(f => ({zone:zoneName(f.attributes), sfha:f.attributes.SFHA_TF==="T", floodway:/FLOODWAY/i.test(f.attributes.ZONE_SUBTY||""), ringsLL:f.geometry.rings})) };
 }
 const floodOut = f => f.sfhaStrip ? "A narrow strip of mapped 1% floodplain touches the tract" : "Outside the mapped 1% annual-chance floodplain";
@@ -847,11 +874,11 @@ async function screenLayers(s, only){
   if(!s.sample && s._statesFrame !== fk && nearTxLine(s)){ s._statesFrame = fk; s.states = null;
     fetchStates(s).then(st=>{ if(st && s === current && s._statesFrame === fk){ s.states = st; drawSheet(s); } }).catch(()=>{}); }
   const tasks = [
-    job("flood", async()=>{ const f = await fetchFlood(env, [c.lng,c.lat]); const polys = f.polys.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length);
+    job("flood", async()=>{ const f = await fetchFlood(env, [c.lng,c.lat], s.county); const polys = f.polys.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length);
       // an empty answer means no FEMA map here, which is not the same as outside the floodplain
       const fs = floodStats(s, polys);
-      if((!polys.length || fs.cover < 0.02) && !f.pointZone) return {_status:"none", polys:[], noneText:"No FEMA flood map covers this area (unmapped, not cleared)", firm:f.firm};
-      return {polys, pointZone:f.pointZone, panel:f.panel, firm:f.firm, ...fs}; }),
+      if((!polys.length || fs.cover < 0.02) && !f.pointZone) return {_status:"none", polys:[], noneText:"No digital FEMA flood data here (unmapped, not cleared). Check the official map at FEMA's Map Service Center", firm:f.firm};
+      return {polys, pointZone:f.pointZone, panel:f.panel, firm:f.firm, bfe:f.bfe, ...fs}; }),
     job("wet", async()=>{ const [wx0,wy0,wx1,wy1] = bbox(s.rings), wp = 900, wa = s.P.i([wx0-wp,wy0-wp]), wb = s.P.i([wx1+wp,wy1+wp]);
       const w = await fetchWetlands([Math.min(wa[0],wb[0]), Math.min(wa[1],wb[1]), Math.max(wa[0],wb[0]), Math.max(wa[1],wb[1])]); const polys = w.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length); return {polys, ...wetStats(s, polys)}; }),
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
@@ -1055,18 +1082,15 @@ function fitFold(){
 function heroDemo(){
   const v = $("#heroDemo"); if(!v) return;
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
-  if(mm("(prefers-reduced-motion: reduce)") || conn.saveData) return; // poster only
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
   const file = mm("(max-width: 700px)") ? "site-screen-demo-m.mp4" : "site-screen-demo.mp4"; // phone cut has larger captions
-  let inView = false, loaded = false;
-  const play = () => { if(!inView || document.hidden || v.closest("[hidden]")) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  // the run waits on its poster until the visitor plays it: the hero keeps one moving picture, and no video loads unasked
+  let inView = true, loaded = false, wanted = false;
+  const play = () => { if(!wanted || !inView || document.hidden || v.closest("[hidden]")) return; if(!loaded){ loaded = true; v.preload = "auto"; v.src = BASE + "media/" + file; v.load(); } v.parentNode.classList.add("playing"); const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
   const pause = () => { if(loaded) v.pause(); };
-  const start = () => {
-    if("IntersectionObserver" in window){
-      new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
-    } else { inView = true; play(); }
-  };
-  if(document.readyState === "complete") setTimeout(start, 300); else window.addEventListener("load", () => setTimeout(start, 300), { once:true });
+  heroDemo.go = () => { wanted = true; play(); };
+  const pb = $("#drPlay"); if(pb) pb.addEventListener("click", () => { track("hero_run_play", {}); heroDemo.go(); });
+  if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
   document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
 function drawSheet(s, target){
@@ -1542,7 +1566,7 @@ async function screen(raw, {quiet=false}={}){
   const my = ++RUN, t0 = performance.now(); note(null); $("#noticePicks").hidden = true;
   const go = $("#go"), gl = go.querySelector("span"); go.disabled = true; gl.textContent = "Screening…";
   // the box and the address bar always name the site being screened, even if this screen fails
-  if(!/^sample:/.test(raw.trim())){ $("#loc").value = raw; safeReplace(null, "", location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
+  if(!/^sample:/.test(raw.trim())){ $("#loc").value = raw; safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
   resetMonitor(); relock();
   try {
     const sm = /^sample:(\w+)$/.exec(raw.trim());
@@ -1561,7 +1585,7 @@ async function screen(raw, {quiet=false}={}){
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
         guide(s.pin ? "No parcel at that pin. Results below are for the area around it." : "Results are below.", "ok"); } }
-    else { safeReplace(null, "", location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}) , stage:STAGE})); guide("Sample opened. It is illustrative, so try a real site next.", "ok"); }
+    else { safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}) , stage:STAGE})); guide("Sample opened. It is illustrative, so try a real site next.", "ok"); }
     return s;
   } catch(e){ try { console.warn("screen failed", e && String(e.stack).replace(/\n/g," | ")); } catch(_){}
     if(my !== RUN) return null;
@@ -1672,13 +1696,13 @@ async function rebuildAssemblage(s){
 
 /* ===== Share link ===== */
 function shareURL(s){ const base = location.origin + location.pathname;
-  if(s.sketch) return base + "?" + qs({sketch:s.sketchLL.map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";"), ...(TYPE?{type:TYPE}:{}), stage:STAGE});
+  if(s.sketch) return keepFlags(base + "?" + qs({sketch:s.sketchLL.map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";"), ...(TYPE?{type:TYPE}:{}), stage:STAGE}));
   const ip = p => { const P = proj(s.center), ll = P.i(interiorPoint(p.ringsLL.map(x=>x.map(P.f)))); return ll[1].toFixed(6)+","+ll[0].toFixed(6); };
   const moved = !s.sample && s.parcels && s.parcels.length && String(s.parcels[0].oid) !== String(s.oid);
   const loc = s.sample ? "sample:"+s.sampleId : moved ? ip(s.parcels[0]) : s.input && !/^sample:/.test(s.input) ? s.input : s.parcels && s.parcels.length ? ip(s.parcels[0]) : `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`;
   const add = !s.sample && s.parcels && s.parcels.length > 1 ? s.parcels.slice(1).map(p=>{ const P = proj(s.center), r = p.ringsLL.map(x=>x.map(P.f)), ll = P.i(interiorPoint(r)); return ll[1].toFixed(6)+","+ll[0].toFixed(6); }).join(";") : null;
   const ids = add ? s.parcels.map(p=>p.oid).join(",") : null;
-  return base + "?" + qs({loc, ...(add?{add, ids}:{}), ...(TYPE?{type:TYPE}:{}), stage:STAGE}); }
+  return keepFlags(base + "?" + qs({loc, ...(add?{add, ids}:{}), ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
 
 /* ===== Short list (this browser only) ===== */
 function loadList(){ try { return JSON.parse(localStorage.getItem("ascScreenList")||"[]"); } catch(e){ return []; } }
@@ -1740,7 +1764,7 @@ function geometryIntact(s, g){ try {
 /* ===== Packet request (the gate: contact details in, packet by email) ===== */
 function updPacketForm(){ updRec(); const n = LIST.length; $("#listOpt").hidden = !n; $("#listN").textContent = n; $("#pkListItem").hidden = !n; }
 /* the brief is always open; "unlocked" only lets the page print as the packet PDF */
-function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("unlocked", "owners-open"); try { localStorage.setItem("asc_open", "1"); } catch(_){}
+function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("unlocked", "owners-open"); try { sessionStorage.setItem("asc_open", "1"); localStorage.removeItem("asc_open"); } catch(_){} /* this tab session only: a shared computer doesn't keep names open */
   if(!was && typeof current !== "undefined" && current){ try { drawSheet(current); renderReadout(current); renderBrief(current); if(typeof renderChecks === "function") renderChecks(current); } catch(_){} } }
 /* Owner names from the appraisal roll stay pixelated until the visitor saves, exports or asks for something with an email.
    The real name is never put in the page while it's locked, so the blur can't be lifted. */
@@ -1794,6 +1818,7 @@ async function sendRequest(row){
   else await sleep(200); // GitHub preview: nothing is sent
   unlockBrief();
   try { sessionStorage.setItem("asc_contact", JSON.stringify({name:row.name, email:row.email, company:row.company||"", phone:row.phone||"", role:row.role||""})); } catch(_){}
+  prefillContact(); // the packet form picks up what the quote or watch form already asked for
   return dry;
 }
 const validEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v||"");
@@ -1882,10 +1907,12 @@ function quoteFindings(s){ if(!s || !s.layers) return []; const L = s.layers, ou
   const j = L.juris; if(j && j.status==="ok") out.push(j.name ? `inside ${j.name} city limits` : "outside mapped city limits");
   if(s.refs && s.refs.abstract && !s.refs.platted) out.push("unplatted abstract land per the appraisal record");
   if(s.added && s.added.length) out.push(`assemblage of ${s.parcels.length} appraisal parcels`);
-  const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name) out.push(`about ${fmt(g.etj.mi,1)} mi from ${g.etj.name} city limits (possible ETJ)`);
+  const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name && !(j && j.status==="ok" && j.name)) out.push(`about ${fmt(g.etj.mi,1)} mi from ${g.etj.name} city limits (possible ETJ)`);
   return out.slice(0,7); }
 function openQuote(from, need){ QFROM = from || "link"; const sec = $("#quote"); sec.hidden = false; $("#qForm").hidden = false; $("#qDone").hidden = true;
   fillQuote(need); qGo(1); sec.scrollIntoView({behavior:"smooth", block:"start"}); if(current) quoteHandoff();
+  // keyboard and screen-reader users land in the form that just opened
+  setTimeout(() => { const f = sec.querySelector('.q-step:not([hidden]) input:not([type=hidden]), .q-step:not([hidden]) select, .q-step:not([hidden]) textarea'); try { (f || sec).focus({preventScroll:true}); } catch(_){} }, 450);
   track("quote_open", {from:QFROM, county:current&&current.county||"none", acres_band:current&&!current.pin?acreBand(current.acres):"none"}); }
 function resetQuote(){ const sec = $("#quote"); if(!sec) return; sec.hidden = true; const f = $("#qForm"); if(f){ f.reset(); f.hidden = false; } $("#qDone").hidden = true; QSTEP = 1; }
 function fillQuote(need){ const s = current, f = $("#qForm");
@@ -2190,13 +2217,7 @@ function heroStage(){
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
   const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
-  // one clip spans both stepped sides: the right-hand steps play the same clip as the left, frame-locked, so the two read as one picture
-  const rv = $("#shRight"); let lv = null;
-  const right = k => { if(!rv) return; const m = media(k), v = m && m.querySelector("video"); if(!v){ return; }
-    rv.poster = BASE + "img/hero/" + k + ".jpg"; lv = v; if(reduce || save || !seen) return;
-    const src = BASE + "img/" + v.dataset.v; if(rv.getAttribute("src") !== src) rv.src = src;
-    try { rv.currentTime = v.currentTime || 0; } catch(_){} const p = rv.play(); if(p && p.catch) p.catch(()=>{}); };
-  walk.addEventListener("timeupdate", e => { if(!rv || e.target !== lv || rv.paused) return; if(Math.abs(rv.currentTime - lv.currentTime) > .12) try { rv.currentTime = lv.currentTime; } catch(_){} }, true);
+  // the right-hand steps hold a still of the survey-style sheet: the walkthrough on the left is the one moving picture
   const pick = (k, user) => {
     if(k === cur) return; const prev = cur; cur = k;
     tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
@@ -2204,7 +2225,7 @@ function heroStage(){
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
       const v = m.querySelector("video"); if(!v) return;
       if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
-      if(m.dataset.k === k) right(k); else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+      if(m.dataset.k !== k && v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
     document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
     if(user) track("hero_walk", {item:k});
     walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
@@ -2217,7 +2238,7 @@ function heroStage(){
   const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
   walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
   walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
-  const start = () => { seen = true; right(cur); const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
   if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
   const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };
@@ -2225,19 +2246,19 @@ function heroStage(){
   walk.addEventListener("click", e => { const g = e.target.closest(".wk-go"); if(!g) return; track("hero_walk_go", {item:cur}); $("#loc").value = ""; screen("sample:"+g.dataset.s); });
   // chapters under the run follow the video
   const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
-  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); try { dv.currentTime = +li.dataset.t + .2; const p = dv.play(); if(p && p.catch) p.catch(()=>{}); } catch(_){} }));
+  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); if(heroDemo.go) heroDemo.go(); const seek = () => { try { dv.currentTime = +li.dataset.t + .2; } catch(_){} }; if(dv.readyState >= 1) seek(); else dv.addEventListener("loadedmetadata", seek, {once:true}); }));
   if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
   // the run: a small closable player in the corner of the right-hand steps
   const pop = $("#drPop"), open = $("#drOpen");
   if(pop && open && dv){
     const shut = (keep) => { pop.hidden = true; open.hidden = false; dv.pause(); if(keep) try { sessionStorage.setItem("asc_run_closed", "1"); } catch(_){} };
-    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} const p = dv.play(); if(p && p.catch) p.catch(()=>{}); };
+    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} if(heroDemo.go) heroDemo.go(); };
     try { if(sessionStorage.getItem("asc_run_closed") === "1") shut(false); } catch(_){}
     $("#drClose").addEventListener("click", () => { track("hero_run_close", {}); shut(true); });
     open.addEventListener("click", () => { track("hero_run_open", {}); show(); });
     $("#drBig").addEventListener("click", () => { track("hero_run_full", {}); dv.controls = true; dv.muted = true;
       const fs = dv.requestFullscreen || dv.webkitRequestFullscreen || dv.webkitEnterFullscreen; if(fs) try { const r = fs.call(dv); if(r && r.catch) r.catch(()=>{}); } catch(_){}
-      const p = dv.play(); if(p && p.catch) p.catch(()=>{}); });
+      if(heroDemo.go) heroDemo.go(); });
     document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) dv.controls = false; });
   }
   pick("boundary");
@@ -2330,7 +2351,7 @@ function init(){
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
   initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
-  try { if(localStorage.getItem("asc_open") === "1") document.body.classList.add("owners-open"); } catch(_){}
+  try { localStorage.removeItem("asc_open"); if(sessionStorage.getItem("asc_open") === "1") document.body.classList.add("owners-open"); } catch(_){}
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });
@@ -2340,13 +2361,27 @@ function init(){
     const m = u.match(/size=(\d+)%2C(\d+)/); if(!m) return; im.dataset.retry = n+1;
     im.setAttribute("href", u.replace(m[0], `size=${Math.max(200,Math.round(m[1]/2))}%2C${Math.max(200,Math.round(m[2]/2))}`)); }, true);
   const hdr = $("#hdr"); if(hdr){ const onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll(); }
+  // phones: once the results scroll by, a slim quote bar stays in reach until the quote form itself is on screen
+  { const bar = $("#qBar"), res = $("#results"), q = $("#quote"); if(bar && res && q){ let qIn = false;
+    if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { qIn = e.isIntersecting; tick(); })).observe(q);
+    function tick(){ const small = matchMedia("(max-width: 720px)").matches, r = res.getBoundingClientRect();
+      bar.hidden = !(small && !res.hidden && r.top < -400 && r.bottom > innerHeight && !(qIn && !q.hidden)); }
+    addEventListener("scroll", tick, {passive:true}); addEventListener("resize", tick); } }
+  // phones: a placeholder that fits the box
+  if(matchMedia("(max-width: 560px)").matches){ const li = $("#loc"); if(li) li.placeholder = "Address, pin or map link"; }
+  // Back and Forward between screened sites re-run the site in the address bar; Back past the first returns to the hero
+  // (the same path as a deep link, so an assemblage's added parcels come back too)
+  const fromLoc = q => { const l = q.get("loc"); $("#loc").value = /^sample:/.test(l) ? "" : l;
+    const adds = (q.get("add")||"").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).slice(0,80), ids = (q.get("ids")||"").split(",").filter(Boolean);
+    return screen(l).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); };
+  addEventListener("popstate", () => { const q = new URLSearchParams(location.search), l = q.get("loc");
+    if(l) fromLoc(q);
+    else { const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);
   if(u.get("stage") && STAGES.some(s=>s[0]===u.get("stage"))) setStage(u.get("stage"));
-  if(u.get("loc")){ $("#loc").value = /^sample:/.test(u.get("loc")) ? "" : u.get("loc");
-    const adds = (u.get("add")||"").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).slice(0,80), ids = (u.get("ids")||"").split(",").filter(Boolean);
-    screen(u.get("loc")).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); }
+  if(u.get("loc")) fromLoc(u);
   else if(u.get("sketch")){ const pts = u.get("sketch").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).map(([la,lo])=>[lo,la]);
     if(pts.length>=3){ const c = {lat:pts.reduce((t,p)=>t+p[1],0)/pts.length, lng:pts.reduce((t,p)=>t+p[0],0)/pts.length}, P = proj(c);
       const base = {P, county:null, area:"Texas"}; const s = siteFromSketch(pts.map(P.f), base); current = s; renderSite(s); screenLayers(s).then(()=>{ if(s===current){ renderBrief(s); renderReadout(s); sinceLast(s); } }); } }

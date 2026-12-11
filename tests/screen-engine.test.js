@@ -147,3 +147,13 @@ test("owner names stay pixelated until save or export, and the real name never r
   assert.doesNotMatch(F.ownerTxt(name), /SMITH/);
   ctx.setOpen(true); assert.equal(F.ownerHTML(name), name); assert.equal(F.ownerTxt(name), name);
 });
+
+// Dec 11 Web Ops review: FEMA panel from the parcel's own county, dates in UTC
+test("FIRM panel is picked from the parcel's county and its date doesn't shift a day", () => {
+  const F = load(["TX_FIPS", "countyFips", "pickPanel", "femaDate"]);
+  const feats = [{attributes:{FIRM_PAN:"48497C0600D", EFF_DATE:1, PANEL_TYP:"Printed"}}, {attributes:{FIRM_PAN:"48439C0185L", EFF_DATE:2, PANEL_TYP:"Printed"}}];
+  assert.equal(F.pickPanel(feats, "TARRANT").FIRM_PAN, "48439C0185L");
+  assert.equal(F.pickPanel(feats, "Fort Bend").FIRM_PAN, "48497C0600D"); // no Fort Bend panel here: first printed
+  assert.equal(F.countyFips("Fort Bend"), "48157"); assert.equal(F.countyFips("Harris County"), "48201");
+  assert.equal(F.femaDate(Date.UTC(2019,7,15)), "Aug 15, 2019");
+});

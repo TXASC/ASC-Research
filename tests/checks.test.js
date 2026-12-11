@@ -62,7 +62,7 @@ test("live checks: providers, districts, wells and the nearest city from mocked 
   assert.equal(X.near.nearest, "Sampleville"); assert.ok(Math.abs(X.near.mi - 3) < 0.05);
   assert.equal(s.extra.gov.etj.name, "Sampleville");
   const dd = ctx.__.ddItems(s).map(x => x.t).join(" | ");
-  assert.match(dd, /will-serve letter/); assert.match(dd, /septic site evaluation/); assert.match(dd, /Sampleville whether the tract is in its ETJ/);
+  assert.match(dd, /will-serve letter/); assert.doesNotMatch(dd, /septic site evaluation/); // a MUD is mapped: it serves sewer, so no septic advice assert.match(dd, /Sampleville whether the tract is in its ETJ/);
   assert.match(dd, /legal access/); assert.match(dd, /plugging records/); assert.match(dd, /title commitment/);
 });
 test("a service that doesn't answer says so and nothing is assumed", async () => {
@@ -99,13 +99,13 @@ test("nearest city: measured to the boundary edge, not only its corners", async 
 test("no FEMA map reads as unmapped, not as an outage", () => {
   const F = load().__; const s = site({layers:{...site().layers, flood:{status:"none", polys:[]}}}); s._checks = {};
   const html = F.checksFor(s);
-  assert.match(html, /No FEMA flood map covers this tract/); assert.match(html, /not the same as outside the floodplain/);
+  assert.match(html, /No digital FEMA flood data here/); assert.match(html, /Map Service Center/); assert.match(html, /not the same as outside the floodplain/);
   assert.doesNotMatch(html, /FEMA flood map service didn't answer/);
 });
 test("a listed water district is named as the likely provider, not a private well", () => {
   const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:["Sample MUD 4, municipal utility district"]}};
   const html = F.checksFor(s);
-  assert.match(html, /water district below may serve it/); assert.doesNotMatch(html, /Expect a private well/); assert.doesNotMatch(html, /Expect an on-site septic/);
+  assert.match(html, /mapped on the tract and is likely the provider/); assert.doesNotMatch(html, /Expect a private well/); assert.doesNotMatch(html, /Expect an on-site septic/);
 });
 test("a septic rating that wasn't read says so", () => {
   const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:[]}, septic:{status:"fail", err:"HTTP 302"}};
@@ -114,4 +114,31 @@ test("a septic rating that wasn't read says so", () => {
 test("dirt: an unanswered lidar catalog asks for a rerun instead of saying there's no lidar", () => {
   const F = load().__; const d = F.dirtAnswer(site({layers:{...site().layers, terrain:{...site().layers.terrain, grid:{lidar:{unknown:true}}}}}));
   assert.equal(d.ok, false); assert.match(d.why, /didn't answer/); assert.doesNotMatch(d.why, /no public lidar/);
+});
+
+// Dec 11 Web Ops review fixes
+test("inside a city with no CCN: ask the city, no well, no septic, no septic-soil item", () => {
+  const F = load().__; const s = site({layers:{...site().layers, juris:{status:"ok", name:"DALLAS"}}});
+  s._checks = {water:{status:"ok", water:[], sewer:[], districts:[]}, septic:{status:"ok", rating:"Very limited", share:.8}};
+  const html = F.checksFor(s), dd = F.ddItems(s).map(x => x.t).join(" | ");
+  assert.match(html, /City of Dallas serves inside its limits/); assert.doesNotMatch(html, /private well|on-site septic/);
+  assert.match(html, /only matters if the tract can't connect to sewer/);
+  assert.doesNotMatch(dd, /Plan for a well|septic site evaluation|very limited for septic/); assert.match(dd, /Ask the City of Dallas where the nearest water and sewer lines are/);
+});
+test("a MUD on the tract is the provider and the tax question, not the drainage district", () => {
+  const F = load().__; const s = site();
+  s._checks = {water:{status:"ok", water:[], sewer:[], districts:["Harris County Flood Control (drainage district)", "Cinco Municipal Utility District 12"]}, septic:{status:"ok", rating:"Very limited", share:.8}};
+  const dd = F.ddItems(s).map(x => x.t).join(" | ");
+  assert.doesNotMatch(dd, /Plan for a well|septic/i); assert.match(dd, /Ask Cinco Municipal Utility District 12 for a will-serve letter/);
+  assert.match(dd, /sits in Cinco Municipal Utility District 12\. Ask for its tax rate/);
+});
+test("Houston has no zoning: no zoning-district question", () => {
+  const F = load().__; const s = site({layers:{...site().layers, juris:{status:"ok", name:"HOUSTON"}}}); s._checks = {};
+  const html = F.checksFor(s), dd = F.ddItems(s).map(x => x.t).join(" | ");
+  assert.match(html, /Houston has no zoning/); assert.doesNotMatch(html, /confirms the zoning district/);
+  assert.doesNotMatch(dd, /Confirm the zoning district/); assert.match(dd, /Houston has no zoning/);
+});
+test("a published base flood elevation is shown on the flood card", () => {
+  const F = load().__; const s = site({layers:{...site().layers, flood:{status:"ok", shareSFHA:1, cover:1, zonesOnTract:["AE"], bfe:{ft:11, datum:"NAVD88"}}}}); s._checks = {};
+  assert.match(F.checksFor(s), /FEMA lists a base flood elevation of 11 ft \(NAVD 88\)/);
 });
