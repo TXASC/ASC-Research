@@ -1082,18 +1082,15 @@ function fitFold(){
 function heroDemo(){
   const v = $("#heroDemo"); if(!v) return;
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
-  if(mm("(prefers-reduced-motion: reduce)") || conn.saveData) return; // poster only
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
   const file = mm("(max-width: 700px)") ? "site-screen-demo-m.mp4" : "site-screen-demo.mp4"; // phone cut has larger captions
-  let inView = false, loaded = false;
-  const play = () => { if(!inView || document.hidden || v.closest("[hidden]")) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  // the run waits on its poster until the visitor plays it: the hero keeps one moving picture, and no video loads unasked
+  let inView = true, loaded = false, wanted = false;
+  const play = () => { if(!wanted || !inView || document.hidden || v.closest("[hidden]")) return; if(!loaded){ loaded = true; v.preload = "auto"; v.src = BASE + "media/" + file; v.load(); } v.parentNode.classList.add("playing"); const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
   const pause = () => { if(loaded) v.pause(); };
-  const start = () => {
-    if("IntersectionObserver" in window){
-      new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
-    } else { inView = true; play(); }
-  };
-  if(document.readyState === "complete") setTimeout(start, 300); else window.addEventListener("load", () => setTimeout(start, 300), { once:true });
+  heroDemo.go = () => { wanted = true; play(); };
+  const pb = $("#drPlay"); if(pb) pb.addEventListener("click", () => { track("hero_run_play", {}); heroDemo.go(); });
+  if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
   document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
 function drawSheet(s, target){
@@ -2220,13 +2217,7 @@ function heroStage(){
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
   const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
-  // one clip spans both stepped sides: the right-hand steps play the same clip as the left, frame-locked, so the two read as one picture
-  const rv = $("#shRight"); let lv = null;
-  const right = k => { if(!rv) return; const m = media(k), v = m && m.querySelector("video"); if(!v){ return; }
-    rv.poster = BASE + "img/hero/" + k + ".jpg"; lv = v; if(reduce || save || !seen) return;
-    const src = BASE + "img/" + v.dataset.v; if(rv.getAttribute("src") !== src) rv.src = src;
-    try { rv.currentTime = v.currentTime || 0; } catch(_){} const p = rv.play(); if(p && p.catch) p.catch(()=>{}); };
-  walk.addEventListener("timeupdate", e => { if(!rv || e.target !== lv || rv.paused) return; if(Math.abs(rv.currentTime - lv.currentTime) > .12) try { rv.currentTime = lv.currentTime; } catch(_){} }, true);
+  // the right-hand steps hold a still of the survey-style sheet: the walkthrough on the left is the one moving picture
   const pick = (k, user) => {
     if(k === cur) return; const prev = cur; cur = k;
     tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
@@ -2234,7 +2225,7 @@ function heroStage(){
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
       const v = m.querySelector("video"); if(!v) return;
       if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
-      if(m.dataset.k === k) right(k); else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+      if(m.dataset.k !== k && v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
     document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
     if(user) track("hero_walk", {item:k});
     walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
@@ -2247,7 +2238,7 @@ function heroStage(){
   const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
   walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
   walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
-  const start = () => { seen = true; right(cur); const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
   if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
   const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };
@@ -2255,19 +2246,19 @@ function heroStage(){
   walk.addEventListener("click", e => { const g = e.target.closest(".wk-go"); if(!g) return; track("hero_walk_go", {item:cur}); $("#loc").value = ""; screen("sample:"+g.dataset.s); });
   // chapters under the run follow the video
   const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
-  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); try { dv.currentTime = +li.dataset.t + .2; const p = dv.play(); if(p && p.catch) p.catch(()=>{}); } catch(_){} }));
+  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); if(heroDemo.go) heroDemo.go(); const seek = () => { try { dv.currentTime = +li.dataset.t + .2; } catch(_){} }; if(dv.readyState >= 1) seek(); else dv.addEventListener("loadedmetadata", seek, {once:true}); }));
   if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
   // the run: a small closable player in the corner of the right-hand steps
   const pop = $("#drPop"), open = $("#drOpen");
   if(pop && open && dv){
     const shut = (keep) => { pop.hidden = true; open.hidden = false; dv.pause(); if(keep) try { sessionStorage.setItem("asc_run_closed", "1"); } catch(_){} };
-    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} const p = dv.play(); if(p && p.catch) p.catch(()=>{}); };
+    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} if(heroDemo.go) heroDemo.go(); };
     try { if(sessionStorage.getItem("asc_run_closed") === "1") shut(false); } catch(_){}
     $("#drClose").addEventListener("click", () => { track("hero_run_close", {}); shut(true); });
     open.addEventListener("click", () => { track("hero_run_open", {}); show(); });
     $("#drBig").addEventListener("click", () => { track("hero_run_full", {}); dv.controls = true; dv.muted = true;
       const fs = dv.requestFullscreen || dv.webkitRequestFullscreen || dv.webkitEnterFullscreen; if(fs) try { const r = fs.call(dv); if(r && r.catch) r.catch(()=>{}); } catch(_){}
-      const p = dv.play(); if(p && p.catch) p.catch(()=>{}); });
+      if(heroDemo.go) heroDemo.go(); });
     document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) dv.controls = false; });
   }
   pick("boundary");
@@ -2370,6 +2361,14 @@ function init(){
     const m = u.match(/size=(\d+)%2C(\d+)/); if(!m) return; im.dataset.retry = n+1;
     im.setAttribute("href", u.replace(m[0], `size=${Math.max(200,Math.round(m[1]/2))}%2C${Math.max(200,Math.round(m[2]/2))}`)); }, true);
   const hdr = $("#hdr"); if(hdr){ const onScroll = ()=>hdr.classList.toggle("is-scrolled", scrollY > 40); addEventListener("scroll", onScroll, {passive:true}); onScroll(); }
+  // phones: once the results scroll by, a slim quote bar stays in reach until the quote form itself is on screen
+  { const bar = $("#qBar"), res = $("#results"), q = $("#quote"); if(bar && res && q){ let qIn = false;
+    if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { qIn = e.isIntersecting; tick(); })).observe(q);
+    function tick(){ const small = matchMedia("(max-width: 720px)").matches, r = res.getBoundingClientRect();
+      bar.hidden = !(small && !res.hidden && r.top < -400 && r.bottom > innerHeight && !(qIn && !q.hidden)); }
+    addEventListener("scroll", tick, {passive:true}); addEventListener("resize", tick); } }
+  // phones: a placeholder that fits the box
+  if(matchMedia("(max-width: 560px)").matches){ const li = $("#loc"); if(li) li.placeholder = "Address, pin or map link"; }
   // Back and Forward between screened sites re-run the site in the address bar; Back past the first returns to the hero
   addEventListener("popstate", () => { const l = new URLSearchParams(location.search).get("loc");
     if(l && (!current || current.input !== l)){ $("#loc").value = /^sample:/.test(l) ? "" : l; screen(l); }
