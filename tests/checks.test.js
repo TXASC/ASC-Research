@@ -94,3 +94,24 @@ test("nearest city: measured to the boundary edge, not only its corners", async 
   const s = site(); ctx.current = s; await ctx.__.runChecks(s);
   assert.ok(s._checks.near.mi < 0.2, "edge 0.1 mi away, corners about 8 mi away: got " + s._checks.near.mi);
 });
+
+// Dec 11 live audit fixes
+test("no FEMA map reads as unmapped, not as an outage", () => {
+  const F = load().__; const s = site({layers:{...site().layers, flood:{status:"none", polys:[]}}}); s._checks = {};
+  const html = F.checksFor(s);
+  assert.match(html, /No FEMA flood map covers this tract/); assert.match(html, /not the same as outside the floodplain/);
+  assert.doesNotMatch(html, /FEMA flood map service didn't answer/);
+});
+test("a listed water district is named as the likely provider, not a private well", () => {
+  const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:["Sample MUD 4, municipal utility district"]}};
+  const html = F.checksFor(s);
+  assert.match(html, /water district below may serve it/); assert.doesNotMatch(html, /Expect a private well/); assert.doesNotMatch(html, /Expect an on-site septic/);
+});
+test("a septic rating that wasn't read says so", () => {
+  const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:[]}, septic:{status:"fail", err:"HTTP 302"}};
+  assert.match(F.checksFor(s), /septic rating wasn't read this time/);
+});
+test("dirt: an unanswered lidar catalog asks for a rerun instead of saying there's no lidar", () => {
+  const F = load().__; const d = F.dirtAnswer(site({layers:{...site().layers, terrain:{...site().layers.terrain, grid:{lidar:{unknown:true}}}}}));
+  assert.equal(d.ok, false); assert.match(d.why, /didn't answer/); assert.doesNotMatch(d.why, /no public lidar/);
+});

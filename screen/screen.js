@@ -20,7 +20,6 @@ const CONFIG = {
   nwi: "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0",
   sda: "https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest",
   dem: "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-  lidarIndex: "https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/8",
   lines: "https://services1.arcgis.com/Hp6G80Pky0om7QvQ/arcgis/rest/services/Electric_Power_Transmission_Lines/FeatureServer/0",
   imagery: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export",
   vicinity: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/export",
@@ -323,11 +322,17 @@ function parseTiff(buf){
 /* ===== Live lookups (each fails closed on its own) ===== */
 function fmtAddr(t){ const m = String(t).replace(/(\d{5})\d{4}\s*$/,"$1").replace(/[\s,]+0{5,}\s*$/,"").replace(/\s+(TX|TEXAS)\s*$/i,", TX").replace(/\s+(TX|TEXAS)\s+(\d{5})\s*$/i,", TX $2").split(/\s*,\s*/).filter(Boolean); if(!m.length) return null;
   return m.map(x=>/^(TX|TEXAS)(\s+\d{5})?$/i.test(x) ? x.toUpperCase().replace("TEXAS","TX") : titleCase(x)).join(", "); }
+/* appraisal ids sometimes arrive as "286998.00000000"; an address with no street ("0, TX") is no address */
+const normPropId = v => v == null ? null : String(v).trim().replace(/\.0+$/,"") || null;
+function cleanSitus(t){ const f = fmtAddr(t); if(!f) return null; const street = f.split(",")[0].replace(/^\s*0+\s*/,"").trim();
+  return /[A-Za-z]{2,}/.test(street) && !/^(TX|Texas)$/i.test(street) ? f : null; }
+/* the statewide feed carries a few placeholder shapes (negative ids, county-sized blocks) that are not real accounts */
+const realParcel = p => p && p.ringsLL && p.ringsLL.length && !(p.propId != null && /^-?\d+$/.test(p.propId) && +p.propId <= 0);
 function normParcel(r){
   const a = {}; for(const [k,v] of Object.entries(r.attributes||{})) a[k.toUpperCase()] = (v === "Null" || v === "") ? null : v;
   const rings = (r.geometry && r.geometry.rings) || [];
-  return { oid:a.OBJECTID, propId:a.PROP_ID, county:a.COUNTY, legal:a.LEGAL_DESC, legalAcres:+a.LEGAL_AREA || null,
-    owner:ownerName(a.OWNER_NAME), situs:a.SITUS_ADDR ? fmtAddr(a.SITUS_ADDR) : null, source:a.SOURCE, taxYear:a.TAX_YEAR, ringsLL:rings };
+  return { oid:a.OBJECTID, propId:normPropId(a.PROP_ID), county:a.COUNTY, legal:a.LEGAL_DESC, legalAcres:+a.LEGAL_AREA || null,
+    owner:ownerName(a.OWNER_NAME), situs:a.SITUS_ADDR ? cleanSitus(a.SITUS_ADDR) : null, source:a.SOURCE, taxYear:a.TAX_YEAR, ringsLL:rings };
 }
 /* county parcel layer used when the statewide feed has nothing at the point */
 const fallbackFor = p => (CONFIG.parcelFallback||[]).find(f => p.lng >= f.box[0] && p.lat >= f.box[1] && p.lng <= f.box[2] && p.lat <= f.box[3]);
@@ -347,10 +352,26 @@ async function fetchParcelAtTx(p){
   const d = 0.003, ext = [p.lng-d, p.lat-d, p.lng+d, p.lat+d].join(",");
   const j = await getJSON(CONFIG.parcels + "/identify?" + qs({geometry:p.lng+","+p.lat, geometryType:"esriGeometryPoint", sr:4326, layers:"all:0", tolerance:0,
     mapExtent:ext, imageDisplay:"600,600,96", returnGeometry:true, maxAllowableOffset:0.000002, f:"json"}));
-  const r = (j.results||[])[0]; if(r) return normParcel(r);
-  const fb = fallbackFor(p); if(!fb) return null;
-  try { return (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000))[0] || null; } catch(_){ return null; }
+  const hit = (j.results||[]).map(normParcel).find(realParcel); if(hit) return hit;
+  const fb = fallbackFor(p);
+  if(fb){ try { const c = (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000)).find(realParcel); if(c) return c; } catch(_){} }
+  return nearestParcel(p);
 }
+/* a pin on a road, a creek or a right-of-way sits between parcels: take the closest real parcel within a short walk */
+async function nearestParcel(p){ const P = proj(p);
+  for(const d of [0.0005, 0.0015]){
+    let list; try { list = (await fetchNeighborsRaw([p.lng-d, p.lat-d, p.lng+d, p.lat+d], null)).filter(realParcel); } catch(_){ continue; }
+    if(!list.length) continue;
+    let best = null, bd = Infinity; for(const q of list){ const dd = ringGap(q.ringsLL.map(r=>r.map(P.f))); if(dd < bd){ bd = dd; best = q; } }
+    // stop early only when nothing outside this box could be closer: the gap must fit inside its inscribed circle
+    const safe = d * 364000 * Math.min(1, Math.cos(p.lat*Math.PI/180));
+    if(best && bd <= 450 && (bd <= safe || d === 0.0015)) return {...best, snapFt:Math.round(bd)}; }
+  return null; }
+/* distance in feet from the origin (the pin) to the nearest edge of a parcel; 0 when the pin is inside */
+function ringGap(rings){ if(inRings(0,0,rings)) return 0; let m = Infinity;
+  for(const r of rings) for(let i=1;i<r.length;i++){ const [ax,ay] = r[i-1], [bx,by] = r[i], dx = bx-ax, dy = by-ay, L = dx*dx+dy*dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax*dx+ay*dy)/L)) : 0; m = Math.min(m, Math.hypot(ax+t*dx, ay+t*dy)); }
+  return m; }
 /* does the appraisal roll's situs address carry the house number and street the visitor typed? */
 const streetKey = t => String(t||"").toUpperCase().replace(/,.*$/,"").replace(/^\d+[A-Z]?\s+/,"").replace(/\b(N|S|E|W|NORTH|SOUTH|EAST|WEST|STREET|ST|ROAD|RD|DRIVE|DR|AVENUE|AVE|BOULEVARD|BLVD|PARKWAY|PKWY|LANE|LN|HIGHWAY|HWY|COURT|CT|CIRCLE|CIR|PLACE|PL|TRAIL|TRL|WAY)\b/g,"").replace(/[^A-Z0-9]/g,"");
 function situsMatches(situs, p){ if(!situs || !p.askNum) return false; const num = (String(situs).match(/^\s*(\d+)/) || [])[1];
@@ -429,19 +450,24 @@ async function fetchTerrain(site){
   const url = CONFIG.dem + "/exportImage?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:nx+","+ny, format:"tiff", pixelType:"F32", noData:-9999,
     interpolation:"RSP_BilinearInterpolation", compression:"None", f:"image"});
   let buf; const hit = await cacheGet(url); if(hit) buf = await hit.arrayBuffer();
-  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 30000 : 15000);
+  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 24000 : 15000);
     try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); }
     catch(e){ if(k) throw e; await sleep(800); } finally { clearTimeout(t); } }
   const tif = parseTiff(buf), z = new Float32Array(tif.W*tif.H);
   let valid = 0; for(let i=0;i<z.length;i++){ const v = tif.data[i]; z[i] = (v < -1000 || v > 9000 || v === 0) ? NaN : v*FT; if(!isNaN(z[i])) valid++; }
   if(valid < z.length*0.5) throw new Error("no elevation coverage here");
+  // which lidar project the surface comes from: the elevation service's own catalog at the center point
+  // (the separate 3DEP index's spatial query is out of order). 1 m items are lidar; 10 m and 30 m are the coarse national model.
   let lidar = null;
   try {
-    const c = site.center, j = await getJSON(CONFIG.lidarIndex + "/query?" + qs({geometry:c.lng+","+c.lat, geometryType:"esriGeometryPoint", inSR:4326, spatialRel:"esriSpatialRelIntersects",
-      outFields:"project,collect_start,collect_end,dem_gsd_meters,ql", returnGeometry:false, orderByFields:"collect_end DESC", f:"json"}), {}, 12000);
-    const f = j.features && j.features[0] && j.features[0].attributes;
-    if(f) lidar = {project:f.project, start:f.collect_start, end:f.collect_end, gsd:f.dem_gsd_meters, ql:f.ql};
-  } catch(e) {}
+    const c = site.center, j = await getJSON(CONFIG.dem + "/identify?" + qs({geometry:JSON.stringify({x:c.lng, y:c.lat, spatialReference:{wkid:4326}}), geometryType:"esriGeometryPoint",
+      returnGeometry:false, returnCatalogItems:true, f:"json"}), {}, 12000);
+    const items = ((j.catalogItems && j.catalogItems.features) || []).map(f=>f.attributes||{}).filter(a=>a.LowPS != null);
+    const fine = items.filter(a=>+a.LowPS <= 3).sort((m,n)=>(+n.AcquisitionDate||0)-(+m.AcquisitionDate||0))[0];
+    if(fine) lidar = {project:fine.Name || null, start:fine.AcquisitionDate || null, end:fine.AcquisitionDate || null, gsd:+fine.LowPS};
+    else if(items.length) lidar = {project:null, start:null, end:null, gsd:Math.min(...items.map(a=>+a.LowPS))};
+    else lidar = {unknown:true};
+  } catch(e) { lidar = {unknown:true}; }
   return {nx:tif.W, ny:tif.H, x0, ytop:y1, dx:w/tif.W, dy:h/tif.H, z, lidar};
 }
 async function fetchLines(c, mi){
@@ -761,7 +787,9 @@ async function runLive(raw, opts={}){
   const c2 = P.i(centroid(rings)); const center2 = {lat:c2[1], lng:c2[0]}, P2 = proj(center2);
   const s = newSite({sample:false, input:raw, kind:p.kind, label:p.label, geo:p.kind==="Address" ? {cityMismatch:p.cityMismatch, foundCity:p.foundCity, askCity:p.askCity, askNum:p.askNum, askStreet:p.askStreet} : null, center:center2, P:P2, rings:parcel.ringsLL.map(r=>r.map(P2.f)), county:parcel.county, legal:parcel.legal, propId:parcel.propId,
     situs:parcel.situs, source:parcel.source, taxYear:parcel.taxYear, legalAcres:parcel.legalAcres, oid:parcel.oid, parcels:[parcel]});
-  s.title = parcel.situs || (p.label && p.kind==="Address" ? p.label : (s.refs.addition ? s.refs.addition : "Parcel " + (parcel.propId||"")));
+  if(parcel.snapFt) s.snapFt = parcel.snapFt;
+  // a roll address with no house number ("W 11 St") is weaker than the address the visitor typed
+  s.title = (parcel.situs && (/^\d/.test(parcel.situs) || p.kind !== "Address" || !p.label) ? parcel.situs : null) || (p.label && p.kind==="Address" ? p.label : (s.refs.addition ? s.refs.addition : "Parcel " + (parcel.propId||"")));
   s.area = (parcel.county ? titleCase(parcel.county) + " County" : "Texas");
   return s;
 }
@@ -796,7 +824,7 @@ function siteFromSketch(ringFt, base){
 const yrs = (a,b) => { const y1 = a ? new Date(a).getUTCFullYear() : null, y2 = new Date(b).getUTCFullYear(); return y1 && y1 !== y2 ? y1 + "–" + y2 : String(y2); };
 const titleCase = t => String(t||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\b(Cad|Txdot|Fema|Llc|Lp)\b/g, w=>w.toUpperCase());
 
-const JOB_BUDGET = 18000;
+const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000}; // the elevation image and road frontage are the slow reads
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
 let REFRESH_T = 0;
 function refreshAfterLayer(s){ clearTimeout(REFRESH_T); REFRESH_T = setTimeout(()=>{ if(s !== current) return; renderBrief(s); renderMatch(s); renderStatus(s); if(s.pin) renderListBtn(s); }, 120); }
@@ -806,11 +834,11 @@ async function screenLayers(s, only){
   const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]), env = [a[0],a[1],b[0],b[1]];
   const c = s.center, toFt = rr => rr.map(r=>r.map(s.P.f));
   // each layer gets a fixed time budget: up to two quick retries, then "Not read this time". A slow layer never holds up the rest.
-  const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; renderReadout(s); const t0 = performance.now();
-    for(let n = 0; ; n++){ try { const left = JOB_BUDGET - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
+  const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; renderReadout(s); const t0 = performance.now(), BUD = JOB_BUDGETS[key] || JOB_BUDGET;
+    for(let n = 0; ; n++){ try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok"}; break; }
       catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg);
-        if(final || n >= 2 || s !== current || performance.now()-t0 > JOB_BUDGET-2500){ L[key] = {status:"fail", err:msg}; break; }
+        if(final || n >= 2 || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
         await sleep(400 + Math.random()*300); } }
     if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
@@ -1488,7 +1516,8 @@ function renderMatch(s){
   else if(s.parcels.length > 1) matched = `<b>${s.parcels.length} appraisal parcels combined, about ${acTxt(s.acres)} acres.</b> IDs ${esc(s.parcels.map(p=>p.propId).filter(Boolean).join(", "))}${s.county?`, ${esc(titleCase(s.county))} County`:""}`;
   else { matched = `<b>${esc(s.situs || "No address on the appraisal roll")}</b>, Appraisal ID ${esc(s.propId||"–")}${s.county?`, ${esc(titleCase(s.county))} County`:""}${s.legal?`<br><span class="opt">${esc(String(s.legal).slice(0,140))}</span>`:""}`;
     const g = s.geo || {};
-    if(g.cityMismatch) note = `We found this address in ${titleCase(g.foundCity)}, not ${titleCase(g.askCity)}. If that's not the place, choose "Not this one" or add the ZIP code.`;
+    if(s.snapFt) note = `Your pin landed on a road, creek or right-of-way, not inside a parcel. We used the closest one on the appraisal roll, about ${fmt(Math.max(10, Math.round(s.snapFt/10)*10),0)} ft away. If that's not it, choose "Not this one" or pick a parcel on the sheet.`;
+    else if(g.cityMismatch) note = `We found this address in ${titleCase(g.foundCity)}, not ${titleCase(g.askCity)}. If that's not the place, choose "Not this one" or add the ZIP code.`;
     else if(s.kind === "Address" && g.askNum && s.situs && !situsMatches(s.situs, g)) note = `The appraisal roll lists this parcel as ${titleCase(s.situs)}, not the address you typed. Check that it's the right one.`;
     else if(s.kind === "Address" && s.situs && normAddr(s.situs) !== normAddr(s.input)) note = `The appraisal roll lists this parcel as ${titleCase(s.situs)}.`; }
   const a = acreage(s), acr = a.rows.length ? `<div class="m-acres">${a.rows.map(([l,v])=>`<span><i>${esc(l)}</i><b>${acTxt(v)} ac</b></span>`).join("")}</div>${a.gap?`<p class="m-gap">${esc(a.gap)}</p>`:""}` : "";
