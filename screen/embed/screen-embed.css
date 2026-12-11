@@ -1141,6 +1141,31 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen .dl-media .wk-soil{right:3%;top:330px;width:54%;height:250px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.7))}
 @media (max-width:980px){#asc-screen .dl-media .wk-soil{top:70px;height:200px;right:6%;width:88%}}
 @media (max-width:980px){#asc-screen .sh-dl .wk-list{top:0;width:auto}}
+/* round 4: no blur. The run fills the whole right stair; text stands on its own */
+#asc-screen .dr-screen{top:calc(100% - 800px);bottom:0;right:0;width:calc(500%/12.6);aspect-ratio:auto;border-radius:0;border:0;box-shadow:none;-webkit-mask-image:none;mask-image:none;transform:none;clip-path:polygon(100% 0,80% 0,80% 70px,60% 70px,60% 150px,40% 150px,40% 280px,20% 280px,20% 370px,0 370px,0 100%,100% 100%);z-index:1;pointer-events:none}
+#asc-screen .dr-screen video{object-position:28% 50%;transform:none}
+#asc-screen .dr-scrim{position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,7,5,.94),rgba(9,7,5,.62) 22%,rgba(9,7,5,0) 44%)}
+#asc-screen .dr-card{position:absolute;z-index:4;right:24px;bottom:30px;width:calc(500%/12.6 - 48px);text-align:right;pointer-events:auto;opacity:0;animation:sh-in .8s ease 1.5s forwards}
+#asc-screen .dr-card h3{margin:0 0 6px;font:500 26px/1.12 var(--hd)!important;color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
+#asc-screen .dr-card p{margin:0 0 0 auto;max-width:460px;font-size:13.5px;line-height:1.45;color:rgba(255,248,236,.9);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#asc-screen .dr-card .wk-src{margin:0 0 8px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-l);display:flex;justify-content:flex-end;align-items:center;gap:10px}
+#asc-screen .dr-card .sh-live{display:inline-flex;align-items:center;gap:6px;margin:0;color:#fff}
+/* stronger text over the left graphics too, and no frosted panels anywhere in the hero */
+#asc-screen .sh-dl .wk-c h3{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
+#asc-screen .sh-dl .wk-c p{color:rgba(255,248,236,.9);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#asc-screen .sh-dl .wk-list button{text-shadow:0 1px 6px rgba(0,0,0,.95)}
+#asc-screen .sh-dl .wk-list button[aria-selected="true"]{color:#fff!important}
+#asc-screen .sh .sh-search,#asc-screen .sh-feed,#asc-screen .sh-screen,#asc-screen .sh-back{backdrop-filter:none}
+#asc-screen .dr-fill{display:none}
+@media (max-width:1200px){#asc-screen .dr-card h3{font-size:21px!important}}
+@media (max-width:980px){
+  #asc-screen .dr-screen{position:relative;top:auto;width:auto;clip-path:none;aspect-ratio:16/9;border-radius:14px;border:1px solid rgba(239,228,207,.14)}
+  #asc-screen .dr-scrim{display:none}
+  #asc-screen .dr-card{position:relative;right:auto;bottom:auto;width:auto;text-align:left;margin-top:12px;opacity:1;animation:none}
+  #asc-screen .dr-card .wk-src{justify-content:flex-start}#asc-screen .dr-card p{margin:0}#asc-screen .dr-card h3{font-size:21px!important}
+}
+@media (prefers-reduced-motion:reduce){#asc-screen .dr-card{animation:none;opacity:1}}
+#asc-screen .dr-scrim{background:linear-gradient(0deg,#090705,rgba(9,7,5,.96) 24%,rgba(9,7,5,.5) 36%,rgba(9,7,5,0) 50%)}
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
