@@ -1295,6 +1295,32 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen .sh .dr-scrim{background:linear-gradient(0deg,#090705,rgba(9,7,5,.85) 16%,rgba(9,7,5,0) 40%),linear-gradient(90deg,rgba(9,7,5,.35),rgba(9,7,5,0) 18%)}
 #asc-screen .sh .dr-card h3{font-size:22px!important}
 @media (max-width:980px){#asc-screen .sh .dr-card{width:auto}#asc-screen .sh .dr-pop,#asc-screen .sh .dr-open{margin-left:0}#asc-screen .sh .dr-pop .dr-steps button{font-size:10px!important;padding:5px 8px 6px}}
+/* ===== The sheet is the star: its own stage right under the answer ===== */
+#asc-screen .stage{margin:26px 0 34px;padding:22px 22px 20px;border-radius:16px;background:linear-gradient(180deg,#1b1611,#120e0b);border:1px solid rgba(239,228,207,.14);box-shadow:0 30px 70px -36px rgba(0,0,0,.9)}
+#asc-screen .stage-head{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px}
+#asc-screen .stage-head .kicker{margin:0 0 6px!important}
+#asc-screen .stage-head h2{margin:0;font:500 clamp(24px,2.6vw,34px)/1.1 var(--hd)!important;color:#fff!important}
+#asc-screen .stage-lede{margin:8px 0 0;max-width:640px;font-size:14px;line-height:1.5;color:rgba(239,228,207,.78)}
+#asc-screen .stage-acts{display:flex;gap:10px;flex-wrap:wrap}
+#asc-screen .stage .res-grid{grid-template-columns:minmax(0,1fr) 320px}
+#asc-screen .stage .sheet-wrap{border-radius:10px;overflow:hidden;box-shadow:0 22px 50px -22px rgba(0,0,0,.85),0 0 0 1px rgba(239,228,207,.12)}
+#asc-screen .stage:fullscreen{overflow:auto;margin:0;border-radius:0;padding:20px 26px}
+#asc-screen .stage:fullscreen .res-grid{grid-template-columns:minmax(0,1fr) 340px}
+/* a site check points at its layers on the sheet */
+#asc-screen #sheet [data-l]{transition:opacity .3s ease,filter .3s ease}
+#asc-screen #sheet.focus [data-l]:not(.hot){opacity:.14!important}
+#asc-screen #sheet.focus [data-l].hot{filter:drop-shadow(0 0 3px rgba(240,170,60,.9))}
+#asc-screen #sheet.pulse [data-l].hot{animation:lyr-pulse .65s ease-in-out 3}
+@keyframes lyr-pulse{50%{filter:drop-shadow(0 0 7px rgba(240,170,60,1)) brightness(1.15)}}
+#asc-screen .chk-show{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:0;border:0;background:none;font:500 12.5px var(--bd,inherit);color:var(--brass-l,#e8be78);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#asc-screen .chk-show::before{content:"";width:12px;height:9px;border:1.5px solid currentColor;border-radius:2px}
+#asc-screen .chk-show:hover{color:#fff}
+#asc-screen .chk[data-k]{transition:border-color .2s ease,transform .2s ease}
+#asc-screen .chk[data-k]:hover{border-color:rgba(232,190,120,.45)}
+@media (max-width:980px){#asc-screen .stage{padding:16px 14px;margin:18px -6px 26px}#asc-screen .stage .res-grid{grid-template-columns:1fr}#asc-screen .stage-acts{width:100%}#asc-screen .stage-acts .btn{flex:1;text-align:center}}
+@media (prefers-reduced-motion:reduce){#asc-screen #sheet.pulse [data-l].hot{animation:none}}
+@media print{#asc-screen .stage{background:none;border:0;box-shadow:none;padding:0;margin:0}#asc-screen .stage-head,#asc-screen .chk-show{display:none!important}#asc-screen .stage .sheet-wrap{box-shadow:none}}
+#asc-screen .stage .viewbar button[aria-selected="true"]{color:#120d09!important}
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}

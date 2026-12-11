@@ -106,37 +106,12 @@
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
     <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
-    <div class="insights" id="insights" aria-live="polite"></div>
-    <section class="checks" id="checks" aria-labelledby="chkH">
-      <div class="checks-head">
-        <p class="kicker">Site checks</p>
-        <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
-        <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so.</p>
+    <section class="stage" id="sheetStage" aria-labelledby="stageH">
+      <div class="stage-head">
+        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it. Each site check below can light up its layer here.</p></div>
+        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf">Get the full-size sheet (PDF)</a></div>
       </div>
-      <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
-      <div class="dd-wrap">
-        <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
-        <div id="ddList"></div>
-      </div>
-      <div class="chk-share">
-        <button type="button" class="btn btn-line" id="btnCard">Make a "Site screened" card</button>
-        <button type="button" class="btn btn-line" id="btnWatch">Watch this site</button>
-        <span class="chk-share-note">For brokers: a one-page card you can send with a listing. It names the public records behind each line.</span>
-      </div>
-      <div class="watch" id="watchBox" hidden>
-        <form id="watchForm" novalidate>
-          <p class="pf-h">Watch this site</p>
-          <p class="q-hint">Preview. We'll email you if FEMA, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
-          <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
-          <p class="notice" id="watchErr" role="alert" hidden></p>
-          <button class="btn btn-red" type="submit">Watch it</button>
-        </form>
-        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the list for this site.</p>
-      </div>
-    </section>
-    <details class="more" id="more">
-      <summary><span class="more-h">More</span><span class="more-sub">The survey-style sheet, the terrain model and the public record panel, layer by layer</span></summary>
-    <div class="res-grid">
+      <div class="res-grid">
       <div class="sheet-col">
         <div class="viewbar" role="tablist" aria-label="Exhibit view">
           <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
@@ -178,6 +153,37 @@
         </div>
       </aside>
     </div>
+    </section>
+    <div class="insights" id="insights" aria-live="polite"></div>
+    <section class="checks" id="checks" aria-labelledby="chkH">
+      <div class="checks-head">
+        <p class="kicker">Site checks</p>
+        <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
+        <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so.</p>
+      </div>
+      <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+      <div class="dd-wrap">
+        <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
+        <div id="ddList"></div>
+      </div>
+      <div class="chk-share">
+        <button type="button" class="btn btn-line" id="btnCard">Make a "Site screened" card</button>
+        <button type="button" class="btn btn-line" id="btnWatch">Watch this site</button>
+        <span class="chk-share-note">For brokers: a one-page card you can send with a listing. It names the public records behind each line.</span>
+      </div>
+      <div class="watch" id="watchBox" hidden>
+        <form id="watchForm" novalidate>
+          <p class="pf-h">Watch this site</p>
+          <p class="q-hint">Preview. We'll email you if FEMA, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
+          <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
+          <p class="notice" id="watchErr" role="alert" hidden></p>
+          <button class="btn btn-red" type="submit">Watch it</button>
+        </form>
+        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the list for this site.</p>
+      </div>
+    </section>
+    <details class="more" id="more">
+      <summary><span class="more-h">More</span><span class="more-sub">The public record notes behind the sheet, layer by layer</span></summary>
     <div class="brief more-brief" id="briefWrap">
       <div class="brief-in" id="brief"></div>
     </div>

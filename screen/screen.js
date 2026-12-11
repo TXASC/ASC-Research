@@ -1072,7 +1072,7 @@ function heroDemo(){
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
-  const fx = k => { if(target) return ` data-l="${k}"`; if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
+  const fx = k => { if(target || seen.has(k)) return ` data-l="${k}"`; seen.add(k); return ` data-l="${k}" class="fx"`; };
   o.push(`<defs><filter id="fGhost"><feColorMatrix type="saturate" values="0.15"/></filter>
     <clipPath id="cpDraw"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath>
     <clipPath id="cpVic"><rect x="${NX+150}" y="${DY+4}" width="${NW-152}" height="112"/></clipPath>
