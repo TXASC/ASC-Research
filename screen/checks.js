@@ -122,7 +122,7 @@ function dirtAnswer(s){
 }
 
 /* ===== Rendering ===== */
-const CHK_SHOW = {flood:1, water:1, access:1, dirt:1};
+const CHK_SHOW = {flood:1, access:1, dirt:1};
 const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
 const waitBody = `<p class="chk-wait">Reading public records…</p>`;
 const failBody = what => `<p class="chk-fail">The ${what} service didn't answer this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
@@ -322,7 +322,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
 /* The sheet is the star: a site check points at its layers on the sheet (hover or focus a card), "Show on the sheet" scrolls up
    and pulses them, and the stage can go full screen. */
 (function sheetLinks(){
-  const LYR = {flood:["flood"], water:["water","wet"], governs:["adj"], access:["road","adj"], dirt:["contours"]};
+  const LYR = {flood:["flood"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
   const svg = () => document.getElementById("sheet");
   const focus = k => { const el = svg(); if(!el) return; const ls = LYR[k];
     el.querySelectorAll("[data-l]").forEach(g => g.classList.toggle("hot", !!ls && ls.includes(g.dataset.l)));
@@ -342,7 +342,12 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
   const full = () => { const b = document.getElementById("btnStageFull"), st = document.getElementById("sheetStage"); if(!b || !st || b._wired) return; b._wired = true;
     const fs = st.requestFullscreen || st.webkitRequestFullscreen; if(!fs){ b.hidden = true; return; }
     b.addEventListener("click", () => { if(document.fullscreenElement) document.exitFullscreen(); else { const r = fs.call(st); if(r && r.catch) r.catch(()=>{}); if(typeof track === "function") track("sheet_full", {}); } });
-    document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement === st ? "Exit full screen" : "Full screen"; }); };
+    document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement === st ? "Exit full screen" : "Full screen"; });
+    // the PDF link goes to the packet form outside the stage: leave full screen first so the form can show
+    const pdf = document.getElementById("btnStagePdf");
+    if(pdf) pdf.addEventListener("click", e => { if(!document.fullscreenElement) return; e.preventDefault();
+      const done = () => { const t = document.getElementById("packet"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); };
+      const r = document.exitFullscreen(); if(r && r.then) r.then(done, done); else done(); }); };
   const go = () => { wire(); full(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
