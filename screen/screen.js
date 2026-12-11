@@ -2147,9 +2147,9 @@ const daysAgo = d => { const t = Date.parse(d+"T12:00:00"); return isFinite(t) ?
 function heroStage(){
   const walk = $("#shWalk"); if(!walk) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, save = (navigator.connection||{}).saveData;
-  const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","topo","soils"], DUR = 7000;
+  const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","water","governs","access","topo","dirt","soils"], DUR = 7000;
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
-  const PLATE = {boundary:"parcel", flood:"flood", topo:"terrain", soils:"soils"};
+  const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
   const pick = (k, user) => {
     if(k === cur) return; const prev = cur; cur = k;
