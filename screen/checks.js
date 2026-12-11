@@ -252,7 +252,9 @@ function ddItems(s){
 }
 function renderDD(s){
   const box = document.getElementById("ddList"); if(!box) return; const items = ddItems(s);
-  box.innerHTML = `<ol class="dd">${items.map(x=>`<li><label><input type="checkbox"> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
+  // a re-render (a layer arriving, owner names opening) keeps the boxes the visitor already ticked
+  const ticked = new Set([...box.querySelectorAll("input:checked")].map(i => i.closest("label").textContent.trim()));
+  box.innerHTML = `<ol class="dd">${items.map(x=>`<li><label><input type="checkbox"${ticked.has(String(x.t).trim()) ? " checked" : ""}> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
     + `<p class="dd-foot">Built ${today()} by fixed Site Screen rules from the public records above (rules v${CHECK_VER}). It's a list of questions to ask, not answers to them.</p>`;
 }
 

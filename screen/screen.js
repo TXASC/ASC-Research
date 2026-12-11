@@ -1740,11 +1740,11 @@ function geometryIntact(s, g){ try {
 /* ===== Packet request (the gate: contact details in, packet by email) ===== */
 function updPacketForm(){ updRec(); const n = LIST.length; $("#listOpt").hidden = !n; $("#listN").textContent = n; $("#pkListItem").hidden = !n; }
 /* the brief is always open; "unlocked" only lets the page print as the packet PDF */
-function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("unlocked"); try { localStorage.setItem("asc_open", "1"); } catch(_){}
+function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("unlocked", "owners-open"); try { localStorage.setItem("asc_open", "1"); } catch(_){}
   if(!was && typeof current !== "undefined" && current){ try { drawSheet(current); renderReadout(current); renderBrief(current); if(typeof renderChecks === "function") renderChecks(current); } catch(_){} } }
 /* Owner names from the appraisal roll stay pixelated until the visitor saves, exports or asks for something with an email.
    The real name is never put in the page while it's locked, so the blur can't be lifted. */
-const ownersOpen = () => document.body.classList.contains("unlocked");
+const ownersOpen = () => document.body.classList.contains("owners-open"); // kept across sites and visits; "unlocked" is the per-site packet
 const maskWord = w => w.replace(/[A-Za-z0-9]/g, (c, i) => "ABCDEFGHJKLMNPRSTUVWXYZ"[(i * 13 + 5) % 23]);
 const ownerMask = name => String(name).split(/\s+/).map(w => "█".repeat(Math.min(w.length, 9))).join(" ");
 function ownerHTML(name){ if(!name) return ""; if(ownersOpen()) return esc(name);
@@ -2309,7 +2309,7 @@ function init(){
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
   initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
-  try { if(localStorage.getItem("asc_open") === "1") document.body.classList.add("unlocked"); } catch(_){}
+  try { if(localStorage.getItem("asc_open") === "1") document.body.classList.add("owners-open"); } catch(_){}
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });
