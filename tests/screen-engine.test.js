@@ -138,3 +138,12 @@ test("a pin beside a parcel measures the gap to its nearest edge", () => {
   assert.equal(Math.round(F.ringGap(sq)), 10);
   assert.equal(F.ringGap([[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]]), 0);
 });
+test("owner names stay pixelated until save or export, and the real name never reaches the page", () => {
+  const pre = 'let OPEN = false; const ownersOpen = () => OPEN; const esc = s => String(s); this.setOpen = v => { OPEN = v; };';
+  const ctx = { console, String, Math, Number, Object, Array, JSON }; vm.createContext(ctx);
+  vm.runInContext(pre + "\n" + ["maskWord", "ownerMask", "ownerHTML", "ownerTxt"].map(cut).join("\n") + "\nthis.__ = {ownerHTML, ownerTxt};", ctx);
+  const F = ctx.__, name = "SMITH FAMILY TRUST";
+  assert.doesNotMatch(F.ownerHTML(name), /SMITH|FAMILY|TRUST/); assert.match(F.ownerHTML(name), /own-lock/);
+  assert.doesNotMatch(F.ownerTxt(name), /SMITH/);
+  ctx.setOpen(true); assert.equal(F.ownerHTML(name), name); assert.equal(F.ownerTxt(name), name);
+});

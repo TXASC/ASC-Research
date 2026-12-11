@@ -588,7 +588,7 @@ async function enrichDeeds(s, list){
 /* "INST. NO. 2019… O.P.R.D.C.T." prints as two lines on the sheet, the record abbreviation under the number */
 const splitRecord = t => { const m = String(t).match(/^(.*?)\s+((?:O\.P|D|M|P)\.R\.[A-Z.]*C\.T\.)$/); return m ? [m[1], m[2]] : [t]; };
 function recordLines(p, county){ const r = parseLegal(p.legal), out = [];
-  if(p.owner) out.push(p.owner);
+  if(p.owner) out.push(ownerTxt(p.owner));
   if(r.lot && r.block) out.push(`LOT ${r.lot}, BLOCK ${r.block}`); else if(p.legalAcres) out.push(`CALLED ${p.legalAcres.toFixed(p.legalAcres < 10 ? 3 : 2)} ACRES`);
   if(r.lot && r.block && r.addition) out.push(r.addition + (/ADDITION|ESTATES|SUBDIVISION|PHASE|PARK|HEIGHTS|VILLAGE/.test(r.addition) ? "" : " ADDITION"));
   const d = deedRef(p, county); if(d) out.push(d);
@@ -936,7 +936,7 @@ function renderReadout(s){
   RO_S = s; const L = s.layers, rows = [], P = t => pinWords(s, t), row = (k, label, v, sub, st) => rows.push(readoutRow(k, label, P(v), P(sub), st));
   const val = (k, okText) => { const l = L[k]; return l && l.status==="ok" ? okText(l) : esc(failText(l)); };
   const subFail = k => L[k] && L[k].status==="fail" && !s.sample ? `<button type="button" class="linkbtn small" data-retry="${k}">Retry</button>` : "";
-  const parcelSub = s.sample ? "Illustrative sample, not a real parcel" : s.pin ? "Pick a nearby parcel or outline your tract for a full screen." : s.sketch ? (s.parent ? `Your outline, part of appraisal parcel ${esc(s.parent.propId||"")}` : "Your outline") : `${s.parcels && s.parcels.length === 1 && s.parcels[0].owner ? esc(s.parcels[0].owner) + " &middot; " : ""}Appraisal ID ${esc(s.propId||"–")} &middot; ${esc(titleCase(s.source||""))}${s.taxYear?(" "+esc(s.taxYear)):""}`;
+  const parcelSub = s.sample ? "Illustrative sample, not a real parcel" : s.pin ? "Pick a nearby parcel or outline your tract for a full screen." : s.sketch ? (s.parent ? `Your outline, part of appraisal parcel ${esc(s.parent.propId||"")}` : "Your outline") : `${s.parcels && s.parcels.length === 1 && s.parcels[0].owner ? ownerHTML(s.parcels[0].owner) + " &middot; " : ""}Appraisal ID ${esc(s.propId||"–")} &middot; ${esc(titleCase(s.source||""))}${s.taxYear?(" "+esc(s.taxYear)):""}`;
   row("parcel", s.pin ? "Near this pin" : s.added.length ? "Assemblage" : "Parcel", s.pin ? `No parcel at the pin; layers read for ${PIN_R} ft around it` : `${acTxt(s.acres)} acres <span class="opt">(drawn, approx.)</span>`, parcelSub, s.pin ? "off" : "ok");
   const f = L.flood; row("flood","FEMA floodplain", val("flood", f => f.shareSFHA>0.005 ? `About ${fmt(f.shareSFHA*100,0)}% in the mapped 1% annual-chance floodplain <span class="opt">(approx.)</span>` : floodOut(f)),
     f && f.status==="ok" ? [f.shareFloodway>0.005 ? `About ${fmt(f.shareFloodway*100,0)}% in mapped floodway.` : "", f.firm && f.firm.eff && !s.sample ? `Map effective ${f.firm.eff}.` : ""].filter(Boolean).join(" ") + floodFlags(f).map(x=>`<span class="ro-gap">${esc(x)}</span>`).join("") : subFail("flood"), stateOf(s,"flood"));
@@ -1147,7 +1147,7 @@ function drawSheet(s, target){
   { const [cx,cy] = interiorPoint(s.rings), lc = aerialOn ? "#fff" : ink, ls = aerialOn ? "#111" : halo;
   // lettered as on ASC's sheets: record lines first, then the acreage one step larger
   const rec = [], r = s.refs || {};
-  if(!s.pin && !s.sample && !s.sketch && s.parcels && s.parcels.length === 1){ const p0 = s.parcels[0]; if(p0.owner) rec.push(p0.owner.length > 40 ? p0.owner.slice(0,39)+"…" : p0.owner); }
+  if(!s.pin && !s.sample && !s.sketch && s.parcels && s.parcels.length === 1){ const p0 = s.parcels[0]; if(p0.owner){ const o = ownerTxt(p0.owner); rec.push(o.length > 40 ? o.slice(0,39)+"…" : o); } }
   if(r.lot || r.block) rec.push([r.lot&&"LOT "+r.lot, r.block&&"BLOCK "+r.block].filter(Boolean).join(", "));
   if(!s.pin && !s.sample && !s.sketch && s.parcels && s.parcels.length === 1){ const d = deedRef(s.parcels[0], s.county); if(d) rec.push(...splitRecord(d)); }
   const lbl = s.pin ? [["AREA READ AROUND YOUR PIN", LS.tractSub], [`${PIN_R}-FT RADIUS - NOT A PARCEL`, LS.rec]]
@@ -1413,7 +1413,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
   const L = s.layers, rec = recommend(s), rows = [];
   const row = (k, finding, limit, src, st) => rows.push(`<tr><td class="k">${k}</td><td>${st==="ok"?pinWords(s,finding):`<span class="na">${st==="wait"?"Loading.":st==="none"?"Nothing mapped.":"Not read this time."}</span> ${st==="none"?esc(failText(L[KEYOF[k]])):""}`}<div class="limit">${limit}</div></td><td class="src">${src}</td></tr>`);
   const st = k => L[k] ? L[k].status : "wait";
-  row("Parcel", s.pin ? `No appraisal parcel at the pin (${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}). The layers below were read for ${PIN_R} ft around it; they describe that circle, not a tract.` : `${s.sample?acTxt(s.acres)+" acres (illustrative)":esc(acreLine(s))}.${acreage(s).gap?` <b>${esc(acreage(s).gap)}</b>`:""} ${s.legal?esc(s.legal):""}${!s.sketch && s.parcels && s.parcels.length ? " Owner of record: " + esc(s.parcels.map(p=>p.owner||"not listed").join("; ")) + "." : ""}${!s.sketch && s.parcels && s.parcels.length === 1 ? esc(deedLine(s)) : ""}${s.plat ? " " + esc(platLine(s.plat)) : ""}${s.parent?` Outline is part of appraisal parcel ${esc(s.parent.propId||"")}.`:""}`, "An appraisal map, drawn for taxes. Lines can be off by tens of feet. Not a boundary. Acreage by source.", s.sample?"Illustrative sample":esc(s.pin?"TxGIO StratMap Land Parcels (no match)":s.parcels && s.parcels[0] && s.parcels[0].via ? s.parcels[0].via + (s.parcels[0].deed ? "; deed reference from the same record" : "") : `${deedSourceText(s)}${s.plat ? "City of Dallas plat parcels (reference only); " : ""}${s.parcels && s.parcels.some(p=>p.deed) ? "outline from " : ""}TxGIO StratMap Land Parcels, from ${titleCase(s.source||"county appraisal district")}${s.taxYear?", tax year "+s.taxYear:""}`), "ok");
+  row("Parcel", s.pin ? `No appraisal parcel at the pin (${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}). The layers below were read for ${PIN_R} ft around it; they describe that circle, not a tract.` : `${s.sample?acTxt(s.acres)+" acres (illustrative)":esc(acreLine(s))}.${acreage(s).gap?` <b>${esc(acreage(s).gap)}</b>`:""} ${s.legal?esc(s.legal):""}${!s.sketch && s.parcels && s.parcels.length ? " Owner of record: " + s.parcels.map(p=>p.owner ? ownerHTML(p.owner) : "not listed").join("; ") + "." : ""}${!s.sketch && s.parcels && s.parcels.length === 1 ? esc(deedLine(s)) : ""}${s.plat ? " " + esc(platLine(s.plat)) : ""}${s.parent?` Outline is part of appraisal parcel ${esc(s.parent.propId||"")}.`:""}`, "An appraisal map, drawn for taxes. Lines can be off by tens of feet. Not a boundary. Acreage by source.", s.sample?"Illustrative sample":esc(s.pin?"TxGIO StratMap Land Parcels (no match)":s.parcels && s.parcels[0] && s.parcels[0].via ? s.parcels[0].via + (s.parcels[0].deed ? "; deed reference from the same record" : "") : `${deedSourceText(s)}${s.plat ? "City of Dallas plat parcels (reference only); " : ""}${s.parcels && s.parcels.some(p=>p.deed) ? "outline from " : ""}TxGIO StratMap Land Parcels, from ${titleCase(s.source||"county appraisal district")}${s.taxYear?", tax year "+s.taxYear:""}`), "ok");
   if(!s.pin && !s.sample){ const adj = adjoinersOf(s), st0 = L.adj ? (L.adj.status==="ok" ? "ok" : L.adj.status) : "wait";
     row("Adjoiners", adj.length ? `<ul class="adj-list">${adj.slice(0,20).map(n=>`<li>${esc(recordLines(n, s.county).join(", ") || "Owner not listed")}${n.propId?` <span class="opt">(ID ${esc(n.propId)})</span>`:""}</li>`).join("")}</ul>` : "No neighboring appraisal parcel shares a mapped line with the tract.",
       "Parcels whose appraisal-map lines run along the tract's line for 20 ft or more. Owner and record from the appraisal roll; deed references from the county appraisal district record where it publishes them, otherwise from the legal description. A survey confirms the actual adjoiners from the deeds.", "TxGIO StratMap Land Parcels (county appraisal rolls)", st0==="none"?"ok":st0); }
@@ -1740,7 +1740,16 @@ function geometryIntact(s, g){ try {
 /* ===== Packet request (the gate: contact details in, packet by email) ===== */
 function updPacketForm(){ updRec(); const n = LIST.length; $("#listOpt").hidden = !n; $("#listN").textContent = n; $("#pkListItem").hidden = !n; }
 /* the brief is always open; "unlocked" only lets the page print as the packet PDF */
-function unlockBrief(){ document.body.classList.add("unlocked"); }
+function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("unlocked", "owners-open"); try { localStorage.setItem("asc_open", "1"); } catch(_){}
+  if(!was && typeof current !== "undefined" && current){ try { drawSheet(current); renderReadout(current); renderBrief(current); if(typeof renderChecks === "function") renderChecks(current); } catch(_){} } }
+/* Owner names from the appraisal roll stay pixelated until the visitor saves, exports or asks for something with an email.
+   The real name is never put in the page while it's locked, so the blur can't be lifted. */
+const ownersOpen = () => document.body.classList.contains("owners-open"); // kept across sites and visits; "unlocked" is the per-site packet
+const maskWord = w => w.replace(/[A-Za-z0-9]/g, (c, i) => "ABCDEFGHJKLMNPRSTUVWXYZ"[(i * 13 + 5) % 23]);
+const ownerMask = name => String(name).split(/\s+/).map(w => "█".repeat(Math.min(w.length, 9))).join(" ");
+function ownerHTML(name){ if(!name) return ""; if(ownersOpen()) return esc(name);
+  return `<span class="own-lock" title="Save or export this site to see the owner of record"><span aria-hidden="true">${esc(maskWord(String(name)))}</span><span class="vh">Owner name shows once you save or export</span></span>`; }
+const ownerTxt = name => !name ? name : ownersOpen() ? name : ownerMask(name);
 /* one request row for both the packet (PDF) and the survey quote; d = the visitor's answers */
 function buildRequest(d, mode){
   const s = current, rec = s ? recommend(s) : null, L = s ? s.layers : {};
@@ -1783,6 +1792,7 @@ async function sendRequest(row){
   else if(wf) await sendWebflow(wf, requestFields(row, current));
   else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
   else await sleep(200); // GitHub preview: nothing is sent
+  unlockBrief();
   try { sessionStorage.setItem("asc_contact", JSON.stringify({name:row.name, email:row.email, company:row.company||"", phone:row.phone||"", role:row.role||""})); } catch(_){}
   return dry;
 }
@@ -2299,6 +2309,7 @@ function init(){
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
   initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
+  try { if(localStorage.getItem("asc_open") === "1") document.body.classList.add("owners-open"); } catch(_){}
   $("#loc").addEventListener("input", e=>{ const m = guessKind(e.target.value); if(m) guide(m); });
   $("#sheet").addEventListener("mousemove", sheetHover); $("#sheet").addEventListener("mouseleave", ()=>{ $("#cursorHud").hidden = true; });
   $("#sheetWrap").addEventListener("contextmenu", e=>{ if(!staff) e.preventDefault(); });

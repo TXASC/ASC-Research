@@ -182,7 +182,7 @@ function checksFor(s){
   { const rd = L.road, p0 = s.parcels && s.parcels.length === 1 ? s.parcels[0] : null, rc = X.rrc; let b = "";
     if(!rd || rd.status === "wait") b = waitBody;
     else { b = `<ul class="chk-list"><li><b>Road:</b> ${rd.status === "ok" ? (rd.touches ? `A mapped public road touches the tract${rd.names && rd.names.length ? ` (${esc(rd.names.slice(0,2).join(", "))})` : ""}. Frontage on a map isn't legal access by itself; the deed and plat show it.` : esc(roadWords(rd))) : "not read this time"}</li>`
-        + (p0 && p0.owner ? `<li><b>Owner of record:</b> ${esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
+        + (p0 && p0.owner ? `<li><b>Owner of record:</b> ${typeof ownerHTML === "function" ? ownerHTML(p0.owner) : esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
         + `<li><b>Ag valuation:</b> not in the statewide parcel feed. The county appraisal district's record shows it. If ag-valued land changes use, a rollback tax for the prior three years plus interest comes due; <a href="${CHK.link.rollback}" target="_blank" rel="noopener">Tax Code 23.55</a>.</li>`
         + (rc && rc.status === "ok" ? `<li><b>Oil and gas:</b> ${rc.wells ? `${rc.wells} Railroad Commission well location${rc.wells>1?"s":""} on or within about 500 ft of the tract${rc.orphan ? `, ${rc.orphan} listed as orphaned` : ""}.` : "No Railroad Commission well locations on or within about 500 ft."} ${rc.pipes == null ? "Pipeline routes not read this time." : rc.pipes ? `${rc.pipes} pipeline operator${rc.pipes>1?"s":""} mapped within about 300 ft${rc.ops && rc.ops.length ? ` (${esc(rc.ops.join(", "))})` : ""}. Pipeline routes on this map are approximate.` : "No pipeline routes mapped within about 300 ft."}</li>` : rc && rc.status === "wait" ? `<li class="muted">Reading Railroad Commission wells and pipelines…</li>` : "")
         + `</ul>`; }
@@ -252,7 +252,9 @@ function ddItems(s){
 }
 function renderDD(s){
   const box = document.getElementById("ddList"); if(!box) return; const items = ddItems(s);
-  box.innerHTML = `<ol class="dd">${items.map(x=>`<li><label><input type="checkbox"> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
+  // a re-render (a layer arriving, owner names opening) keeps the boxes the visitor already ticked
+  const ticked = new Set([...box.querySelectorAll("input:checked")].map(i => i.closest("label").textContent.trim()));
+  box.innerHTML = `<ol class="dd">${items.map(x=>`<li><label><input type="checkbox"${ticked.has(String(x.t).trim()) ? " checked" : ""}> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
     + `<p class="dd-foot">Built ${today()} by fixed Site Screen rules from the public records above (rules v${CHECK_VER}). It's a list of questions to ask, not answers to them.</p>`;
 }
 

@@ -1263,6 +1263,12 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 }
 #asc-screen .wk-tag{right:auto;left:46%}
 #asc-screen .wk-tag.t3{top:36%}#asc-screen .wk-tag.t2{top:44.5%}#asc-screen .wk-tag.t1{top:56.5%}
+/* Owner of record: pixelated until the visitor saves or exports (the page holds a stand-in, not the name) */
+#asc-screen .own-lock{display:inline-block;filter:blur(3.5px);user-select:none;letter-spacing:.04em;cursor:help;vertical-align:baseline}
+#asc-screen .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* the run is cut 4:5 now: on phones and tablets show it whole instead of cropping to 16:9 */
+@media (max-width:980px){#asc-screen .sh .dr-screen{aspect-ratio:4/5;max-width:560px;margin-left:auto;margin-right:auto}#asc-screen .sh .dr-screen video{object-position:50% 50%}}
+#asc-screen .sh .dr-screen video{object-position:50% 50%}
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
