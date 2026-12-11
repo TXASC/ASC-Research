@@ -94,3 +94,10 @@ test("nearest city: measured to the boundary edge, not only its corners", async 
   const s = site(); ctx.current = s; await ctx.__.runChecks(s);
   assert.ok(s._checks.near.mi < 0.2, "edge 0.1 mi away, corners about 8 mi away: got " + s._checks.near.mi);
 });
+test("a failed nearest-city lookup doesn't read as 'no ETJ'", async () => {
+  const ctx = load({}); const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.near.status, "fail");
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | ");
+  assert.doesNotMatch(html, /no city ETJ is likely/); assert.match(html, /isn't ruled out/);
+  assert.match(dd, /whether the tract is in a city ETJ/);
+});
