@@ -1411,6 +1411,10 @@ if(shared) restoreShare(shared);
 /* ?ll=lat,lng opens straight to a place (handy for demos) */
 const q0 = new URLSearchParams(location.search), ll = q0.get("ll");
 if(ll && !shared){ const p = parseCoords(ll); if(p){ $("#q").value = ll; if(inTexas(p.lat, p.lng)){ $("#findMsg").textContent = p.label; goTo(p); } else findSay(OUTSIDE); } }
+/* ?outline=lat,lng;lat,lng;… opens with that outline drawn (Site Screen hands its parcel over this way) */
+const ol = q0.get("outline");
+if(ol && !shared){ const ring = ol.split(";").map(t => t.split(",").map(Number)).filter(p => p.length === 2 && p.every(isFinite) && inTexas(p[0], p[1])).slice(0, 200).map(([la, lo]) => [lo, la]);
+  if(ring.length >= 3){ setDrawing(false); clearOutline(); setOutline(ring); } }
 if(q0.get("test") === "1"){ // hooks for automated tests only
   window.__grade = S;
   window.__gradeOutline = ring => { setDrawing(false); clearOutline(); setOutline(ring.slice()); };

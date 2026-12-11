@@ -1240,21 +1240,20 @@ function notesColumn(s, T){
     y += 2; para([s.propId && "Appraisal ID " + s.propId, s.county && titleCase(s.county) + " County", s.taxYear && "Tax year " + s.taxYear].filter(Boolean).join(" · ")); }
   if(!s.sample && !s.pin){ const a = acreage(s); y += 2; para("ACREAGE BY SOURCE: " + a.rows.map(([l,v])=>`${l} ${acTxt(v)} ac`).join("; ") + "; county appraisal record not read."); if(a.gap){ y += 1; para("NOTE: " + a.gap); } }
   y += 6; widen();
-  head("GENERAL NOTES"); widen();
+  head("SOURCES AND DATES"); widen();
   const lid = t && t.grid && t.grid.lidar;
   const gn = [
-    "This is not a boundary survey and should not be used as such.",
-    "This sheet assembles public data. No field work was performed and nothing shown was located on the ground.",
-    "Tract lines come from county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet.",
-    t && t.status==="ok" ? `Contours are generated from USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""} at a ${s._contourIv||"–"}-ft interval and are approximate.` : t && t.status==="wait" ? "Public lidar was still loading when this sheet was drawn." : "Public lidar was not available for this sheet.",
-    "Positions are geographic (WGS 84) from public map services. No survey datum, coordinate system or survey basis is established.",
-    "Transmission lines (HIFLD) show proximity only. They say nothing about capacity, service, cost or timing."];
-  gn.forEach((g,i)=>{ num(i+1, g); widen(); });
+    "Prepared from public data on " + today() + ". No field work; nothing shown was located on the ground.",
+    "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. A boundary survey sets the lines.",
+    t && t.status==="ok" ? `Contours: USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
+    "Positions: WGS 84 from public map services. No survey datum or coordinate system is established.",
+    "Transmission lines: HIFLD public dataset (last edited 2023). Proximity only; says nothing about capacity or service."];
+  gn.forEach(g=>{ para(g); y += 1.5*K; widen(); });
   y += 4; widen();
-  head("FLOOD STATEMENT");
+  head("FLOOD (FEMA)");
   if(f && f.status==="ok"){ const pin = f.shareSFHA, zones = f.zonesOnTract.length ? f.zonesOnTract.join(", ") : "X (minimal)";
-    para(`According to the FEMA National Flood Hazard Layer${f.panel&&!s.sample?` (study ${f.panel}${f.firm&&f.firm.no?`, FIRM panel ${f.firm.no}`:""}${f.firm&&f.firm.eff?`, effective ${f.firm.eff}`:""})`:""}, queried ${today()}, ${f.sfhaStrip?"a narrow strip of the mapped 1% annual-chance floodplain touches this tract, covering under 1% of it":pin>0.005?`approximately ${fmt(pin*100,0)}% of this tract lies within the mapped 1% annual-chance floodplain and approximately ${fmt((1-pin)*100,0)}% lies outside mapped floodplain`:`this tract lies outside the mapped 1% annual-chance floodplain`}. Zones touching the tract: ${zones}.${f.shareFloodway>0.005?` About ${fmt(f.shareFloodway*100,0)}% is in mapped floodway.`:""} Percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey. This statement does not imply that the property will or will not be free from flooding.`); for(const x of floodFlags(f)) para(x); }
-  else para(f && f.status==="none" ? "FEMA has no flood map for this area. Unmapped is not the same as outside the floodplain; no flood statement is made." : f && f.status==="fail" ? "The FEMA service did not answer, so no flood statement is made." : "FEMA flood data was still loading when this sheet was drawn; no flood statement is made.");
+    para(`FEMA National Flood Hazard Layer${f.panel&&!s.sample?`, study ${f.panel}${f.firm&&f.firm.no?`, FIRM panel ${f.firm.no}`:""}${f.firm&&f.firm.eff?`, effective ${f.firm.eff}`:""}`:""}, read ${today()}. ${f.sfhaStrip?"A narrow strip of the mapped 1% annual-chance floodplain touches the tract, under 1% of it":pin>0.005?`About ${fmt(pin*100,0)}% of the tract is in the mapped 1% annual-chance floodplain and about ${fmt((1-pin)*100,0)}% is outside it`:`The tract is outside the mapped 1% annual-chance floodplain`}. Zones touching the tract: ${zones}.${f.shareFloodway>0.005?` About ${fmt(f.shareFloodway*100,0)}% is in mapped floodway.`:""} Shares are measured from the FEMA map overlay; an elevation certificate sets ground and floor elevations.`); for(const x of floodFlags(f)) para(x); }
+  else para(f && f.status==="none" ? "FEMA has no flood map for this area. Unmapped is not the same as outside the floodplain." : f && f.status==="fail" ? "The FEMA service did not answer, so flood is not shown on this sheet." : "FEMA flood data was still loading when this sheet was drawn.");
   y += 6; widen();
   head("SITE DATA (APPROXIMATE, PUBLIC SOURCES)");
   const sd = [];
@@ -1404,7 +1403,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
   const pw = L.power; row("Transmission", pw&&pw.status==="ok"?(pw.nearest?lineDistText(pw.nearest.d)+(pw.nearest.kv?`, ${fmt(pw.nearest.kv,0)} kV class.`:"."):`None mapped within ${s.powerMi||CONFIG.powerRadiusMi} miles.`):"",
     "Proximity from a national public map. It says nothing about available capacity, service, cost or timing.", s.sample?"Illustrative sample":"HIFLD Electric Power Transmission Lines (public dataset, last edited 2023)", st("power"));
   const j = L.juris; row("Jurisdiction", j&&j.status==="ok"?(j.text?esc(j.text):j.name?`Inside mapped city limits of ${esc(j.name)}. Zoning, platting and permits run through the city. <a href="https://www.google.com/search?q=${encodeURIComponent("City of "+j.name+" Texas zoning map")}" target="_blank" rel="noopener">Find the city's zoning map</a>.`:"Outside mapped city limits. A city's extraterritorial jurisdiction may still control platting; county rules apply to roads and drainage."):"",
-    "A mapped city limit, not a zoning determination or a city verification letter.", s.sample?"Illustrative sample":`TxGIO / Comptroller city boundaries${j&&j.edited?`, edited ${esc(String(j.edited).split(" ")[0])}`:""}`, st("juris"));
+    "A mapped city limit only. The city confirms zoning.", s.sample?"Illustrative sample":`TxGIO / Comptroller city boundaries${j&&j.edited?`, edited ${esc(String(j.edited).split(" ")[0])}`:""}`, st("juris"));
   const rd = L.road; row("Road access", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
   const refs = s.refs || {}, refList = [refs.addition&&`Addition: ${refs.addition}`, refs.lot&&`Lot ${refs.lot}`, refs.block&&`Block ${refs.block}`, refs.abstract&&`Abstract ${refs.abstract}`, refs.instrument&&`Instrument ${refs.instrument}`, refs.volPage, refs.plat&&`Plat ${refs.plat}`].filter(Boolean);
   const still = ["Where the boundary lines and corners actually are, and whether the deeds close and agree with the neighbors'",
@@ -1425,14 +1424,14 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
         ${rec.notes.length?`<ul class="ticks">${rec.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
         <p class="opt" style="margin-top:10px">A recommendation from the screen, not a requirement. Your lender, title company or engineer may ask for something different.</p></div>
       ${powerContextHTML(s)}
-      <div class="b-card navy"><h3>If you keep this site</h3><p>The boundary or ALTA, the design topography, and later the construction control and progress flights can come from one licensed Texas crew. ASC flies the site while the crew ties the boundary, on the same visit.</p><p><a href="#packet">Request a survey quote for this site</a> or call <a href="tel:+14693170250">(469) 317-0250</a>.</p></div>
+      <div class="b-card navy"><h3>If you keep this site</h3><p>The boundary or ALTA, the design topography, and later the construction control and progress flights can come from one licensed Texas crew. ASC flies the site while the crew ties the boundary, on the same visit.</p><p><a href="#quote" data-from="brief">Request a survey quote for this site</a> or call <a href="tel:+14693170250">(469) 317-0250</a>.</p></div>
     </div>`;
   $("#altLink").href = CONFIG.quoteUrl + "?" + qs({type:FOR ? FOR_MAP[FOR][0] : rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key, loc:s.sample ? "" : (s.situs || `${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}`)}) + "#quote";
   // proposal context
   $("#pfSite").textContent = s.pin ? `Pin at ${s.center.lat.toFixed(5)}, ${s.center.lng.toFixed(5)}: no parcel matched. Pick a parcel or sketch the tract above for a full screen, or describe it in the note.`
     : `${s.sample?"Sample site":"Site"}: ${s.title}, ${s.area}${s.propId&&!s.sketch?`, Appraisal ID ${s.propId}`:""}, ${s.sample?acTxt(s.acres)+" ac (illustrative)":acreLine(s)}`;
   const gp = $("#pfGap"); if(gp){ const g = acreage(s).gap; gp.hidden = !g; gp.textContent = g ? "Acreage check: " + g : ""; }
-  $("#tractSet").hidden = !!s.sample;
+  const ts = $("#tractSet"); if(ts) ts.hidden = !!s.sample;
 }
 
 /* ===== Render a whole site ===== */
@@ -1534,7 +1533,7 @@ async function screen(raw, {quiet=false}={}){
         guide(s.pin ? "No parcel at that pin. Results below are for the area around it." : "Results are below.", "ok"); } }
     else { safeReplace(null, "", location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}) , stage:STAGE})); guide("Sample opened. It is illustrative, so try a real site next.", "ok"); }
     return s;
-  } catch(e){ try { console.warn("screen failed", e && e.stack); } catch(_){}
+  } catch(e){ try { console.warn("screen failed", e && String(e.stack).replace(/\n/g," | ")); } catch(_){}
     if(my !== RUN) return null;
     // fail closed: no stale exhibit from another site stays on screen
     current = null; $("#results").hidden = true; $("#sheetWrap").classList.remove("scanning"); resetMonitor();
@@ -1553,7 +1552,7 @@ async function noticePicks(center, my){ const P = proj(center), d = 900, a = P.i
   let nb; try { nb = await fetchNeighbors([a[0],a[1],b[0],b[1]], null); } catch(_){ return; } if(my !== RUN) return;
   const html = pickItems(nb, P); if(!html) return; const box = $("#noticePicks"); box.innerHTML = `<p>Closest parcels to that point:</p>${html}`; box.hidden = false; }
 function prefillContact(){ try { const c = JSON.parse(sessionStorage.getItem("asc_contact")||"null"); if(!c) return; const f = $("#reqForm"); for(const [k,v] of Object.entries(c)) if(f.elements[k] && !f.elements[k].value) f.elements[k].value = v; } catch(_){} }
-function relock(){ if(document.body.classList.contains("staff")) return; document.body.classList.remove("unlocked"); $("#briefWrap").classList.add("locked"); $("#reqForm").hidden = false; $("#reqDone").hidden = true; prefillContact(); }
+function relock(){ if(document.body.classList.contains("staff")) return; document.body.classList.remove("unlocked"); $("#reqForm").hidden = false; $("#reqDone").hidden = true; prefillContact(); resetQuote(); }
 function note(msg){ const n = $("#notice"); if(msg){ n.textContent = msg; n.hidden = false; } else n.hidden = true; }
 /* ===== Sketch mode ===== */
 function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LAYER_ON.aerial = true; $("#sheetWrap").classList.add("sketching"); $("#sketchBar").hidden = false; setView("sheet"); updSketch(); }
@@ -1709,54 +1708,69 @@ function geometryIntact(s, g){ try {
 
 /* ===== Packet request (the gate: contact details in, packet by email) ===== */
 function updPacketForm(){ updRec(); const n = LIST.length; $("#listOpt").hidden = !n; $("#listN").textContent = n; $("#pkListItem").hidden = !n; }
-function unlockBrief(){ $("#briefWrap").classList.remove("locked"); document.body.classList.add("unlocked"); }
-async function submitRequest(e){
-  e.preventDefault(); const f = e.target, err = $("#reqErr"); err.hidden = true;
-  const d = Object.fromEntries(new FormData(f).entries());
-  if(!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||"") || !d.role || !d.timing){ err.textContent = "Please add your name, a valid email, your role and timing. Company and phone are optional."; err.hidden = false; return; }
-  if(current && !current.sample && !d.tract){ err.textContent = "Please tell us whether this is the tract you mean, so nobody scopes the wrong land."; err.hidden = false; $("#tractSet").scrollIntoView({behavior:"smooth", block:"center"}); return; }
-  d.proposal = d.want === "proposal";
+/* the brief is always open; "unlocked" only lets the page print as the packet PDF */
+function unlockBrief(){ document.body.classList.add("unlocked"); }
+/* one request row for both the packet (PDF) and the survey quote; d = the visitor's answers */
+function buildRequest(d, mode){
   const s = current, rec = s ? recommend(s) : null, L = s ? s.layers : {};
   const clip = (v,n) => v == null || v === "" ? null : String(v).slice(0,n);
   const siteRef = s ? (s.sample ? "sample:"+s.sampleId : s.pin ? `pin (no parcel): ${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}` : s.sketch ? `outline drawn on the screen, ${s.sketchLL.length} corners` : (s.situs || s.input)) : null;
   // the estimator reopens exactly what the client screened: every corner of an outline, every selected parcel
   const geometry = s && !s.sample ? tractGeometry(s) : null;
-  if(geometry && !geometryIntact(s, geometry)){ err.textContent = "The outline didn't save completely. Please draw it again, then send the request."; err.hidden = false; return; }
+  if(geometry && !geometryIntact(s, geometry)) return {error:"The outline didn't save completely. Please draw it again, then send the request."};
   const list = d.withList && LIST.length ? LIST.slice(-30).map(x=>({title:String(x.title).slice(0,120), url:String(x.url).slice(0,600), acres:x.acres})) : [];
   const p0 = s && s.parcels && s.parcels.length === 1 ? s.parcels[0] : null;
   const record = p0 && !s.sketch ? { legal: clip(s.legal, 300), deed: deedRef(p0, s.county), deed_date: p0.deed && p0.deed.date || null, deed_source: p0.deed && p0.deed.src || null,
     appraisal_year: p0.deed && p0.deed.yr || null, plat: s.plat ? clip(platLine(s.plat), 300) : null } : null;
-  const packet = { v:2, page:"screen", record, link: s ? shareURL(s) : null, geometry, screen_no: s ? screenNo(s) : null, title: s ? String(s.title).slice(0,160) : null, stage:STAGE, type:TYPE, list,
+  const t = L.terrain && L.terrain.status==="ok" ? L.terrain : null, dirt = t ? dirtAnswer(s) : null;
+  const packet = { v:3, page:"screen", mode, record, link: s ? shareURL(s) : null, geometry, screen_no: s ? screenNo(s) : null, title: s ? String(s.title).slice(0,160) : null, stage:STAGE, type:TYPE, list,
     failed_layers: s && !s.sample ? Object.keys(L).filter(k=>L[k] && L[k].status==="fail") : [], unmapped_layers: s && !s.sample ? Object.keys(L).filter(k=>L[k] && L[k].status==="none") : [],
     fema_effective: L.flood && L.flood.firm ? L.flood.firm.eff : null,
-    entered: s ? clip(s.input, 300) : null, matched: s ? clip(s.pin ? "no parcel at pin" : s.sketch ? "sketched outline" : s.situs || s.title, 300) : null, tract_confirm: d.tract || null,
+    entered: s ? clip(s.input, 300) : null, matched: s ? clip(s.pin ? "no parcel at pin" : s.sketch ? "sketched outline" : s.situs || s.title, 300) : null, tract_confirm: d.tract || (s && s.confirm) || null,
     parent: s && s.parent ? {prop_id:s.parent.propId, acres:+s.parent.acres.toFixed(2)} : null,
     acreage: s ? acreage(s).rows.map(([l,v])=>({source:l, acres:+v.toFixed(3)})) : [], acreage_gap: s ? acreage(s).gap : null,
     road_touch: L.road && L.road.status==="ok" ? L.road.touches : null, access_verified: false,
     owner: s && s.parcels && s.parcels.length ? s.parcels.map(p=>p.owner||null) : null,
     adjoiners: s && !s.pin && !s.sample ? adjoinersOf(s).slice(0,40).map(n=>({prop_id:n.propId||null, owner:n.owner||null, legal:clip(n.legal,300), deed:deedRef(n, s.county), shared_ft:Math.round(n.adjoins)})) : [],
-    roads: s && s._roadLabels ? s._roadLabels : [] };
-  const row = { kind:"request", goal:(d.proposal?"packet+proposal:":"packet:")+STAGE, site_type:TYPE || (s&&s.sample?s.type:null), survey: rec ? (rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key) : null,
+    roads: s && s._roadLabels ? s._roadLabels : [],
+    dirt: dirt && dirt.ok ? {cut_cy:Math.round(dirt.cut), fill_cy:Math.round(dirt.fill), band_cy:dirt.band, loads:dirt.loads, relief_ft:+t.relief.toFixed(1), cell_ft:t.cellFt} : null,
+    findings: s ? quoteFindings(s) : [], source: {came_from: FOR || "direct", first_tool: "site_screen", page: ON_SITE ? location.pathname : "preview"} };
+  const suggested = rec ? (rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key) : null;
+  return { kind:"request", mode, goal:(mode==="quote"?"quote:":mode==="watch"?"watch:":"packet:")+STAGE, site_type:TYPE || (s&&s.sample?s.type:null), survey: mode==="quote" && d.need ? d.need : suggested,
     location: clip(siteRef, 400), lat: s ? +s.center.lat.toFixed(6) : null, lng: s ? +s.center.lng.toFixed(6) : null, acres: s && !s.pin ? +s.acres.toFixed(2) : null,
     flood_zones: L.flood && L.flood.status==="ok" ? clip(L.flood.zonesOnTract.join(", ") || "X", 200) : null, pct_outside_floodplain: L.flood && L.flood.status==="ok" ? +((1-L.flood.shareSFHA)*100).toFixed(1) : null,
     county: s ? clip(s.county,80) : null, legal: s ? clip(s.legal,1000) : null, prop_id: s ? clip(s.propId,80) : null, is_sample: !!(s && s.sample),
     name: d.name.slice(0,200), email: d.email.slice(0,320), phone: clip(d.phone,40), company: clip(d.company,200), note: clip(d.note,1000),
-    role: clip(d.role,60), timing: clip(d.timing,60), wants_records: !!d.records, wants_proposal: !!d.proposal, packet };
-  const dry = DRY || /^TEST\b/i.test(d.name);
+    role: clip(d.role,60), timing: clip(d.timing,60), wants_records: !!d.records, wants_proposal: mode==="quote", packet,
+    table_a: d.table_a && d.table_a.length ? d.table_a.slice(0,30) : null, prior_survey: clip(d.prior,20) };
+}
+/* send a row the way the page is set up: Webflow's hidden form on txasc.com, nothing off the site or in test mode */
+async function sendRequest(row){
+  const dry = DRY || /^TEST\b/i.test(row.name);
+  const wf = webflowForm();
+  if(dry) await sleep(500);
+  else if(wf) await sendWebflow(wf, requestFields(row, current));
+  else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
+  else await sleep(200); // GitHub preview: nothing is sent
+  try { sessionStorage.setItem("asc_contact", JSON.stringify({name:row.name, email:row.email, company:row.company||"", phone:row.phone||"", role:row.role||""})); } catch(_){}
+  return dry;
+}
+const validEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v||"");
+async function submitRequest(e){
+  e.preventDefault(); const f = e.target, err = $("#reqErr"); err.hidden = true;
+  const d = Object.fromEntries(new FormData(f).entries());
+  if(!d.name || !validEmail(d.email)){ err.textContent = "Please add your name and a valid email. The rest is optional."; err.hidden = false; return; }
+  const s = current, row = buildRequest(d, "packet");
+  if(row.error){ err.textContent = row.error; err.hidden = false; return; }
   const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Opening…";
   try {
-    const wf = webflowForm();
-    if(dry) await sleep(500);
-    else if(wf) await sendWebflow(wf, requestFields(row, s));
-    else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
-    else await sleep(200); // GitHub preview: nothing is sent, the packet opens locally
-    track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none", proposal:!!row.wants_proposal});
-    try { sessionStorage.setItem("asc_contact", JSON.stringify({name:d.name, email:d.email, company:d.company||"", phone:d.phone||"", role:d.role, timing:d.timing})); } catch(_){}
+    const dry = await sendRequest(row);
+    track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none"});
     f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is ready to download.` : "Your request is in.";
     $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet ready to download.");
   } catch(ex){
     err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Site Screen packet: "+(s?s.title:"site"))}&body=${encodeURIComponent((s?shareURL(s)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false;
-  } finally { btn.disabled = false; updWant(); }
+  } finally { btn.disabled = false; btn.textContent = "Download the packet"; }
 }
 
 /* The page on txasc.com carries a hidden native Webflow form ("Site Screen request").
@@ -1775,9 +1789,14 @@ function requestFields(row, s){
   if(P.fema_effective) lines.push("FEMA map effective: " + P.fema_effective);
   if(P.failed_layers && P.failed_layers.length) lines.push("Layers that did not load: " + P.failed_layers.join(", "));
   if(P.tract_confirm) lines.push("Tract check: " + P.tract_confirm);
+  if(P.dirt) lines.push("Dirt estimate (public lidar, one plane on the natural fall): about " + P.dirt.cut_cy + " CY cut and " + P.dirt.fill_cy + " CY fill, about " + P.dirt.loads + " truckloads");
+  if(P.findings && P.findings.length) lines.push("From the screen: " + P.findings.join("; "));
+  if(row.table_a) lines.push("Table A items asked for: " + row.table_a.join(", "));
+  if(row.prior_survey) lines.push("Earlier survey: " + ({yes:"client has a copy", seller:"seller may have one", no:"no or not sure"}[row.prior_survey] || row.prior_survey));
+  if(row.mode === "watch") lines.push("Asked to watch this site for public-record changes (preview; no alerts are sent yet)");
   return {
     "Name": row.name, "Email": row.email, "Phone": row.phone || "", "Company": row.company || "",
-    "Role": row.role || "", "Timing": row.timing || "", "Wants": row.wants_proposal ? "Packet and a proposal" : "Packet",
+    "Role": row.role || "", "Timing": row.timing || "", "Wants": row.wants_proposal ? "Survey quote: " + (NEED_NAME[row.survey] || row.survey || "not sure") : row.mode === "watch" ? "Watch this site" : "Packet",
     "Wants-Records": yn(row.wants_records), "Note": row.note || "",
     "Site": row.location || "", "Screen-No": P.screen_no || "", "County": tc(row.county), "Acres": row.acres == null ? "" : String(row.acres),
     "Coordinates": row.lat == null ? "" : row.lat + ", " + row.lng, "Appraisal-ID": row.prop_id || "",
@@ -1808,7 +1827,77 @@ function quoteHandoff(){ const s = current; if(!s) return;
   try { sessionStorage.setItem("asc_screen", JSON.stringify(h)); } catch(_){}
   track("quote_click", {county:h.county||"none", acres_band:acreBand(h.acres), survey:h.survey});
 }
-function updWant(){ const f = $("#reqForm"), w = f && f.elements.want ? f.elements.want.value : "packet"; const b = $("#reqGo"); if(b) b.textContent = w === "proposal" ? "Download the packet and request a proposal" : "Download the packet"; }
+/* ===== Survey quote: four short steps, pre-filled from the screen ===== */
+const NEEDS = [["boundary","Boundary survey"],["alta","ALTA/NSPS land title survey"],["topo","Topographic survey"],["construction","Construction staking"],["elevation","Elevation certificate"],["plat","Platting or an ETJ release description"],["unsure","Not sure, tell me what fits"]];
+const NEED_NAME = Object.fromEntries(NEEDS);
+let QSTEP = 1, QFROM = "link";
+function suggestedNeed(s){ if(FOR) return FOR_MAP[FOR][0]; if(!s) return "unsure"; const r = recommend(s); return r.pri===SURVEYS.none ? (r.add ? r.add.key : "unsure") : r.pri.key; }
+/* the few findings an estimator wants first, worded as plain facts */
+function quoteFindings(s){ if(!s || !s.layers) return []; const L = s.layers, out = [];
+  const f = L.flood; if(f && f.status==="ok"){ if(f.shareSFHA > 0.005) out.push(`mapped floodplain on about ${fmt(f.shareSFHA*100,0)}% (FEMA)`); else if(f.unstudied) out.push("FEMA map unstudied here"); }
+  const w = L.wet; if(w && w.status==="ok" && w.share > 0.002) out.push(`mapped wetland on about ${fmt(w.share*100,1)}% (NWI)`);
+  const t = L.terrain; if(t && t.status==="ok" && t.relief >= 10) out.push(`about ${fmt(t.relief,0)} ft of relief (public lidar)`);
+  const r = L.road; if(r && r.status==="ok" && !r.touches) out.push("no mapped road touches the tract");
+  const j = L.juris; if(j && j.status==="ok") out.push(j.name ? `inside ${j.name} city limits` : "outside mapped city limits");
+  if(s.refs && s.refs.abstract && !s.refs.platted) out.push("unplatted abstract land per the appraisal record");
+  if(s.added && s.added.length) out.push(`assemblage of ${s.parcels.length} appraisal parcels`);
+  const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name) out.push(`about ${fmt(g.etj.mi,1)} mi from ${g.etj.name} city limits (possible ETJ)`);
+  return out.slice(0,7); }
+function openQuote(from, need){ QFROM = from || "link"; const sec = $("#quote"); sec.hidden = false; $("#qForm").hidden = false; $("#qDone").hidden = true;
+  fillQuote(need); qGo(1); sec.scrollIntoView({behavior:"smooth", block:"start"}); if(current) quoteHandoff();
+  track("quote_open", {from:QFROM, county:current&&current.county||"none", acres_band:current&&!current.pin?acreBand(current.acres):"none"}); }
+function resetQuote(){ const sec = $("#quote"); if(!sec) return; sec.hidden = true; const f = $("#qForm"); if(f){ f.reset(); f.hidden = false; } $("#qDone").hidden = true; QSTEP = 1; }
+function fillQuote(need){ const s = current, f = $("#qForm");
+  $("#qFor").innerHTML = s ? `For: <b>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</b>${!s.pin?` · ${esc(s.sample?acTxt(s.acres)+" ac":acreLine(s))}`:""}${s.county?` · ${esc(titleCase(s.county))} County`:""} <a href="#console" class="q-edit">Screen a different site</a>` : `No site screened yet. <a href="#console" class="q-edit">Screen one first</a>, or describe it in step 3.`;
+  const fs = s ? quoteFindings(s) : []; $("#qFrom").hidden = !fs.length; $("#qFrom").textContent = fs.length ? "From your screen: " + fs.join(" · ") : "";
+  const sug = need || suggestedNeed(s);
+  $("#qNeed").innerHTML = NEEDS.map(([k,l])=>`<label class="q-opt"><input type="radio" name="need" value="${k}"${k===sug?" checked":""}><span>${esc(l)}${k===sug && !need?` <i>suggested from your screen</i>`:""}</span></label>`).join(""); updAlta();
+  $("#qStages").innerHTML = STAGES.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join("");
+  const showTract = !!(s && !s.sample && !s.pin); $("#qTractH").hidden = !showTract; $("#qTract").hidden = !showTract;
+  if(showTract && s.confirm){ const r = f.querySelector(`input[name="tract"][value="${s.confirm}"]`); if(r) r.checked = true; }
+  try { const c = JSON.parse(sessionStorage.getItem("asc_contact")||"null"); if(c) ["name","email","phone","company"].forEach(k=>{ if(c[k] && !f.elements[k].value) f.elements[k].value = c[k]; }); } catch(_){} }
+function qGo(n){ QSTEP = n; document.querySelectorAll("#qForm .q-step").forEach(x=>{ x.hidden = +x.dataset.step !== n; });
+  $("#qCount").textContent = `Step ${n} of 4`; $("#qBack").hidden = n===1; $("#qNext").hidden = n===4; $("#qSend").hidden = n!==4; $("#qErr").hidden = true;
+  if(n===4) $("#qReview").innerHTML = qReviewHTML(); track("quote_step", {step:n}); }
+const TABLE_A = [["1","Monuments set or found at the corners"],["2","Street address"],["3","Flood zone from the FEMA map"],["4","Gross land area"],["6","Zoning information the lender supplies"],["7a","Building outside dimensions"],["7b1","Building square footage"],["7c","Building height"],["8","Visible features (signs, paving, fences)"],["9","Parking spaces and striping"],["11a","Utilities from plans and surface marks"],["11b","Utilities with a locate request"],["13","Adjoining owners' names"],["14","Distance to the nearest intersecting street"],["16","Signs of recent earth moving"],["17","Proposed street right-of-way changes"],["18","Wetland flags placed by a consultant"],["19","Off-site easements"]];
+function qData(){ const fd = new FormData($("#qForm")), d = Object.fromEntries(fd.entries()); d.records = !!d.records; d.table_a = fd.getAll("ta"); delete d.ta; return d; }
+function updAlta(){ const v = ($("#qForm").querySelector('input[name="need"]:checked')||{}).value, box = $("#qAlta"); if(box) box.hidden = v !== "alta"; }
+function qReviewHTML(){ const d = qData(), s = current, fs = s ? quoteFindings(s) : [];
+  const row = (k,v) => v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : "";
+  return row("Site", s ? esc(s.sample ? s.title+" (sample)" : headTitle(s)) + (s.pin ? "" : " · " + esc(s.sample?acTxt(s.acres)+" ac":acreLine(s))) : "Described in your note")
+    + row("Survey", esc(NEED_NAME[d.need]||"Not sure") + (d.records ? ", with deed and plat research" : ""))
+    + row("Table A", d.need==="alta" && d.table_a.length ? esc(d.table_a.join(", ")) : "")
+    + row("Earlier survey", d.need==="alta" && d.prior ? esc({yes:"Yes, they have a copy", seller:"The seller may have one", no:"No or not sure"}[d.prior]) : "")
+    + row("Stage", esc((STAGES.find(x=>x[0]===STAGE)||["",""])[1]))
+    + row("Tract", d.tract ? esc({whole:"The whole parcel", more:"More than this parcel", part:"Only part of it", unsure:"Not sure yet"}[d.tract]) : "")
+    + row("From the screen", fs.length ? esc(fs.join("; ")) : "")
+    + row("Contact", esc([d.name, d.email, d.phone, d.company].filter(Boolean).join(" · ")))
+    + row("Note", d.note ? esc(d.note) : ""); }
+function qCheck(n){ const d = qData(), err = $("#qErr"), say = m => { err.textContent = m; err.hidden = false; return false; };
+  if(n===1 && !d.need) return say("Pick the survey you need, or Not sure.");
+  if(n===2 && current && !current.sample && !current.pin && !d.tract) return say("Please tell us whether this is the tract you mean, so nobody scopes the wrong land.");
+  if(n===3 && (!d.name || !validEmail(d.email))) return say("Please add your name and a valid email. Phone is optional.");
+  return true; }
+async function sendQuote(e){ e.preventDefault(); if(QSTEP !== 4) return; const d = qData(), err = $("#qErr"); err.hidden = true;
+  if(current && d.tract) current.confirm = d.tract;
+  const row = buildRequest(d, "quote"); if(row.error){ err.textContent = row.error; err.hidden = false; return; }
+  const btn = $("#qSend"); btn.disabled = true; btn.textContent = "Sending…";
+  try { const dry = await sendRequest(row);
+    track("quote_sent", {need:d.need, from:QFROM, county:row.county||"none", acres_band:acreBand(row.acres)});
+    $("#qDoneReview").innerHTML = qReviewHTML(); $("#qDoneEmail").textContent = d.email; $("#qDoneH").textContent = current ? `Your request for ${current.sample?current.title:headTitle(current)} is in.` : "Your request is in.";
+    $("#qForm").hidden = true; $("#qDone").hidden = false; $("#qDone").focus(); toast(dry ? "Test mode: nothing was sent." : "Request sent.");
+  } catch(ex){ err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Survey quote: "+(current?current.title:"site"))}&body=${encodeURIComponent((current?shareURL(current)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false; }
+  finally { btn.disabled = false; btn.textContent = "Send the request"; } }
+function initQuote(){ const f = $("#qForm"); if(!f) return;
+  $("#qNext").addEventListener("click", ()=>{ if(qCheck(QSTEP)) qGo(QSTEP+1); });
+  $("#qBack").addEventListener("click", ()=>qGo(Math.max(1, QSTEP-1)));
+  $("#qStages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; setStage(b.dataset.k); document.querySelectorAll("#qStages .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===STAGE))); });
+  f.addEventListener("submit", sendQuote);
+  $("#qTableA").innerHTML = TABLE_A.map(([k,l])=>`<label class="check"><input type="checkbox" name="ta" value="${k}"> <b>${k}</b> ${esc(l)}</label>`).join("");
+  $("#qNeed").addEventListener("change", updAlta);
+  f.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.tagName==="INPUT" && QSTEP<4){ e.preventDefault(); $("#qNext").click(); } });
+  $("#qAgain").addEventListener("click", ()=>{ resetQuote(); $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); }); }
+
 /* ===== Bulk ===== */
 async function runBulk(){
   const lines = $("#bulkText").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,30); if(!lines.length) return;
@@ -1841,7 +1930,7 @@ function updRec(){ const el = $("#pfRec"), hd = $("#resRec"); if(!el) return; if
   el.innerHTML = r.pri===SURVEYS.none ? `<b>Our read:</b> the public record is enough to compare sites at this stage; this screen cannot tell you what a survey would find. ${esc(r.why)}${add?` When it moves forward, plan on ${art(add)} ${esc(add)}.`:""}`
     : `<b>Our read:</b> start with ${art(r.pri.name)} ${esc(r.pri.name)}${add?`, then ${art(add)} ${esc(add)}`:""}. ${esc(r.why)}`;
   if(hd){ hd.hidden = false; hd.innerHTML = (r.pri===SURVEYS.none ? `<b>Our read:</b> fine for comparing sites${add?`; plan on ${art(add)} ${esc(add)} when it moves forward`:""}.`
-    : `<b>Our read:</b> start with ${art(r.pri.name)} ${esc(r.pri.name)}${add?`, then ${art(add)} ${esc(add)}`:""}.`) + ` <a href="#packet">Ask us what to verify next</a>`; } }
+    : `<b>Our read:</b> start with ${art(r.pri.name)} ${esc(r.pri.name)}${add?`, then ${art(add)} ${esc(add)}`:""}.`) + ` <a href="#quote" data-from="our_read">Ask us what to verify next</a>`; } }
 function setType(k, silent){ TYPE = TYPE===k && !silent ? null : k; document.querySelectorAll("#types .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===TYPE))); if(current && !silent) renderBrief(current); updRec(); }
 function setStage(k){ STAGE = k; document.querySelectorAll("#stages .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===STAGE))); if(current) renderBrief(current); updRec(); }
 
@@ -1996,6 +2085,7 @@ function renderInsights(s){
     d.appendChild(insMedia(th)); const body = document.createElement("div"); body.className = "ins-body"; body.innerHTML = `<b>${esc(x.h)}</b><p>${esc(x.p)}</p>`; d.appendChild(body);
     if(el) box.replaceChild(d, el); else box.appendChild(d); });
   while(box.children.length > list.length) box.lastChild.remove();
+  if(typeof renderChecks === "function") renderChecks(s);
 }
 /* hero reel: project-showcase aerials, played through slowly and cross-faded, one after another */
 const HERO_REEL = ["img/reel/1.mp4","img/reel/2.mp4","img/reel/3.mp4"].map(u=>BASE+u);
@@ -2060,9 +2150,8 @@ function init(){
   });
   document.addEventListener("click", e=>{ const b = e.target.closest(".pick"); if(!b) return; if(SKETCH) endSketch(); b.classList.add("on"); toast("Opening that parcel…"); screen(b.dataset.ll); });
   $("#matchBox").addEventListener("click", e=>{ const b = e.target.closest("[data-m]"); if(b) onMatch(b.dataset.m); });
-  const askQuote = ()=>{ const r = $('#reqForm input[name="want"][value="proposal"]'); if(r){ r.checked = true; updWant(); } };
-  $("#btnProposal").addEventListener("click", askQuote);
-  $("#reqForm").addEventListener("change", e=>{ if(e.target.name === "want") updWant(); if(e.target.name === "tract" && current){ current.confirm = e.target.value; renderMatch(current); } });
+  document.addEventListener("click", e=>{ const a = e.target.closest('a[href="#quote"]'); if(!a) return; e.preventDefault(); openQuote(a.id === "btnProposal" ? "result_head" : a.dataset.from || "link"); });
+  initQuote();
   if(DRY) document.body.classList.add("dry");
   $("#reqForm").addEventListener("submit", submitRequest);
   $("#altLink").addEventListener("click", quoteHandoff);
