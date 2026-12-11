@@ -1851,7 +1851,7 @@ function fillQuote(need){ const s = current, f = $("#qForm");
   $("#qFor").innerHTML = s ? `For: <b>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</b>${!s.pin?` · ${esc(s.sample?acTxt(s.acres)+" ac":acreLine(s))}`:""}${s.county?` · ${esc(titleCase(s.county))} County`:""} <a href="#console" class="q-edit">Screen a different site</a>` : `No site screened yet. <a href="#console" class="q-edit">Screen one first</a>, or describe it in step 3.`;
   const fs = s ? quoteFindings(s) : []; $("#qFrom").hidden = !fs.length; $("#qFrom").textContent = fs.length ? "From your screen: " + fs.join(" · ") : "";
   const sug = need || suggestedNeed(s);
-  $("#qNeed").innerHTML = NEEDS.map(([k,l])=>`<label class="q-opt"><input type="radio" name="need" value="${k}"${k===sug?" checked":""}><span>${esc(l)}${k===sug && !need?` <i>suggested from your screen</i>`:""}</span></label>`).join("");
+  $("#qNeed").innerHTML = NEEDS.map(([k,l])=>`<label class="q-opt"><input type="radio" name="need" value="${k}"${k===sug?" checked":""}><span>${esc(l)}${k===sug && !need?` <i>suggested from your screen</i>`:""}</span></label>`).join(""); updAlta();
   $("#qStages").innerHTML = STAGES.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join("");
   const showTract = !!(s && !s.sample && !s.pin); $("#qTractH").hidden = !showTract; $("#qTract").hidden = !showTract;
   if(showTract && s.confirm){ const r = f.querySelector(`input[name="tract"][value="${s.confirm}"]`); if(r) r.checked = true; }
