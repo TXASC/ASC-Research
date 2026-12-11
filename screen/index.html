@@ -232,12 +232,12 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
       <div class="watch" id="watchBox" hidden>
         <form id="watchForm" novalidate>
           <p class="pf-h">Watch this site</p>
-          <p class="q-hint">Preview. We'll email you if FEMA, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
+          <p class="q-hint">Watch list (alerts coming). Change alerts aren't sent yet. When they start, we'll email you if the FEMA map, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
           <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
           <p class="notice" id="watchErr" role="alert" hidden></p>
           <button class="btn btn-red" type="submit">Watch it</button>
         </form>
-        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the list for this site.</p>
+        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the watch list for this site. We'll email you when change alerts start.</p>
       </div>
     </section>
 
@@ -256,7 +256,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <h2>Download the complete screen.</h2>
         <p>Everything above is free and open. The PDF of the sheet and the layer-by-layer brief is what you forward to a partner, a lender or your engineer: add your name and email and download it here.</p>
         <ul class="pk-list" id="pkList">
-          <li><b>Full-size 24 × 36 sheet</b> to send with your survey quote request</li>
+          <li><b>Full-size 17 × 11 sheet</b> to send with your survey quote request</li>
           <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
           <li><b>Record references</b> read from the appraisal description</li>
           <li><b>Terrain and rough earthwork</b> from public lidar, with 3D model views</li>
@@ -313,7 +313,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   </div>
 </section>
 
-<section class="quote" id="quote" hidden aria-labelledby="qH">
+<section class="quote" id="quote" hidden aria-labelledby="qH" tabindex="-1">
   <div class="wrap quote-in">
     <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2><p class="q-count" id="qCount">Step 1 of 4</p></div>
     <p class="q-for" id="qFor"></p>

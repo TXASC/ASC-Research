@@ -1353,3 +1353,11 @@ button.fc{cursor:pointer}
 @media (max-width:980px){.sh-run{position:relative;order:2;margin:6px 20px 26px}.sh .sh-run .dr-pop .dr-steps button{font-size:10px;padding:5px 8px 6px}}
 @media (max-width:980px){.sh-dl{order:3}.sh-dr{order:4}.sh-cols{order:5}}
 @media (prefers-reduced-motion:reduce){.sh-run{animation:none;opacity:1}}
+
+/* Web Ops review: the address-mismatch and acreage notes must read (dark ink on the pale note, 9:1+) */
+.match .m-note,.match .m-gap{color:#3b2a12}
+.match .m-note b,.match .m-gap b{color:#2a1c08}
+/* the packet prints what the visitor confirmed, not the buttons that asked */
+@media print{.match .m-q,.match .picks{display:none!important}}
+/* the test-mode badge stays out of the way of labels */
+body.dry::after{font-size:10px;padding:4px 8px;opacity:.6;left:8px;bottom:8px}
