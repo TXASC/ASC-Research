@@ -2178,6 +2178,7 @@ function heroStage(){
   walk.addEventListener("click", e => { const g = e.target.closest(".wk-go"); if(!g) return; track("hero_walk_go", {item:cur}); $("#loc").value = ""; screen("sample:"+g.dataset.s); });
   // chapters under the run follow the video
   const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
+  steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); try { dv.currentTime = +li.dataset.t + .2; const p = dv.play(); if(p && p.catch) p.catch(()=>{}); } catch(_){} }));
   if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
   pick("boundary");
   const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("mine", true); walk.scrollIntoView({block:"center", behavior:"smooth"}); });

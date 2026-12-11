@@ -22,7 +22,7 @@ Answer (the insight cards) → Site checks (four questions, dirt, checklist, car
 
 ## Funnel events (gtag)
 
-`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `hero_walk_go`, `since_view` (with `changes`), `since_keep`. Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
+`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `hero_walk_go`, `hero_chapter`, `since_view` (with `changes`), `since_keep`. Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
 
 ## Hero and return visits
 
