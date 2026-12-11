@@ -738,12 +738,7 @@ h3,.adj-h{font-family:var(--bd);font-stretch:normal;font-weight:600;letter-spaci
   :root{--char:#111;--char-muted:#444;--text:#111;--muted:#444;--line:#ccc;--line2:#ddd;--card:#fff;--card2:#f4f4f4;--warm:#fff}
   .checks,.close-cta,.quote,.crumb,.more>summary{display:none!important}
   .more{border:0;background:none}
-  body.print-card:not(.p1):not(.p2):not(.p3)>*{display:none!important}
-  body.print-card:not(.p1):not(.p2):not(.p3)>main{display:block!important;padding:0}
-  body.print-card main>*:not(.sscard-dlg){display:none!important}
-  body.print-card .sscard-dlg{display:block!important;position:static;max-width:none}
-  body.print-card .sscard-act{display:none!important}
-  body.print-card .sscard{border-top-width:4px}
+  .sscard-dlg{display:none!important}
   .sscard-dlg::backdrop{background:none}
   .b-card,.b-card *{background:#fff!important;color:#111!important}
 }

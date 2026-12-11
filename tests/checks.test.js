@@ -78,3 +78,19 @@ test("public copy rules hold on every check, card line and checklist item", asyn
     assert.doesNotMatch(text.replace(/no flood determination|Nothing here is a professional opinion/gi, ""), w);
   assert.doesNotMatch(ctx.__.checksFor(s), /determination/i);
 });
+
+test("outages never read as findings: failed CCN, pipeline and LOMR lookups stay 'not read'", async () => {
+  const ctx = load({ "PUCT_Water_CCN": {features:[{attributes:{UTILITY:"SAMPLE WSC"}}]}, "NFHL/MapServer/3": {features:[]}, "Srvs/MapServer/1/query": {features:[]} });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.water.sewer, null); assert.equal(s._checks.rrc.pipes, null); assert.equal(s._checks.flood2.lomr, null);
+  const dd = ctx.__.ddItems(s).map(x => x.t).join(" | "), html = ctx.__.checksFor(s), card = JSON.stringify(ctx.__.cardLines(s));
+  assert.doesNotMatch(dd, /No sewer provider mapped|Pipelines are mapped/);
+  assert.match(html, /Pipeline routes not read this time/); assert.match(html, /Map revisions \(LOMR\) not read this time/);
+  assert.match(card, /"Sewer","v":"Not read this time"/);
+});
+test("nearest city: measured to the boundary edge, not only its corners", async () => {
+  const lat0 = 32.6 + 0.1/69.17;
+  const ctx = load({ "City_Boundaries": {features:[{attributes:{CITY_NAME:"LONGVILLE"}, geometry:{rings:[[[-96.95, lat0], [-96.65, lat0], [-96.65, 32.9], [-96.95, 32.9]]]}}]} });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.ok(s._checks.near.mi < 0.2, "edge 0.1 mi away, corners about 8 mi away: got " + s._checks.near.mi);
+});

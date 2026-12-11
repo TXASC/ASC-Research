@@ -65,11 +65,11 @@ async function runChecks(s){
       const nm = f => f ? uniq(f.map(x=>tcU(x.attributes.UTILITY) + (x.attributes.CCN_NO ? ` (CCN ${x.attributes.CCN_NO})` : ""))) : null;
       return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
     septic: async()=>septicRating(s),
-    flood2: async()=>{ const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>[])]);
-      const p = pan[0] && pan[0].attributes; return {panel:p ? p.FIRM_PAN : null, eff:p ? dateTxt(p.EFF_DATE) : null, unmapped:p && /NOT PRINTED|UNMAPPED/i.test(p.PANEL_TYP||""), lomr:lo.length, lomrs:lo.slice(0,3).map(x=>({c:x.attributes.CASE_NO, d:dateTxt(x.attributes.EFF_DATE)}))}; },
+    flood2: async()=>{ const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>null)]);
+      const p = pan[0] && pan[0].attributes; return {panel:p ? p.FIRM_PAN : null, eff:p ? dateTxt(p.EFF_DATE) : null, unmapped:p && /NOT PRINTED|UNMAPPED/i.test(p.PANEL_TYP||""), lomr:lo ? lo.length : null, lomrs:(lo||[]).slice(0,3).map(x=>({c:x.attributes.CASE_NO, d:dateTxt(x.attributes.EFF_DATE)}))}; },
     rrc: async()=>{ const g = {...tractGeomS(s), distance:150, units:"esriSRUnit_Meter"};
-      const [w, o, pl] = await Promise.all([chkQuery(CHK.rrc + "/1", g, {outFields:"API"}), chkQuery(CHK.rrc + "/2", g, {outFields:"*"}).catch(()=>[]), chkQuery(CHK.rrc + "/13", {...tractGeomS(s), distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,COMMODITY_DESCRIPTION"}).catch(()=>[])]);
-      return {wells:w.length + o.length, orphan:o.length, pipes:uniq(pl.map(x=>x.attributes.OPERATOR)).length, ops:uniq(pl.map(x=>tcU(x.attributes.OPERATOR))).slice(0,3)}; },
+      const [w, o, pl] = await Promise.all([chkQuery(CHK.rrc + "/1", g, {outFields:"API"}), chkQuery(CHK.rrc + "/2", g, {outFields:"*"}).catch(()=>null), chkQuery(CHK.rrc + "/13", {...tractGeomS(s), distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,COMMODITY_DESCRIPTION"}).catch(()=>null)]);
+      return {wells:w.length + (o ? o.length : 0), orphan:o ? o.length : 0, pipes:pl ? uniq(pl.map(x=>x.attributes.OPERATOR)).length : null, ops:pl ? uniq(pl.map(x=>tcU(x.attributes.OPERATOR))).slice(0,3) : []}; },
     near: async()=>{ const j = s.layers.juris; if(j && j.status==="ok" && j.name) return {inside:j.name};
       const f = await chkQuery(CHK.cities, {...ptGeomS(s), distance:8047, units:"esriSRUnit_Meter"}, {outFields:"CITY_NAME", returnGeometry:true, outSR:4326, maxAllowableOffset:0.0005});
       let best = null; for(const x of f){ const d = minDistMi(s, x.geometry && x.geometry.rings || []); if(d != null && (!best || d < best.mi)) best = {nearest:titleCase(x.attributes.CITY_NAME || x.attributes.city_name), mi:d}; }
@@ -82,8 +82,12 @@ async function runChecks(s){
   const nr = X.near; s.extra.gov = {etj: nr && nr.status==="ok" && !nr.inside && nr.nearest && nr.mi <= 5 ? {status:"ok", name:nr.nearest, mi:nr.mi} : {status:"ok", name:null}};
   if(s === current){ renderChecks(s); track("findings_view", {checks:Object.values(X).filter(v=>v&&v.status==="ok").length}); }
 }
+// distance in miles from the site center to the nearest point on any ring edge (not just the vertices)
 function minDistMi(s, ringsLL){ let best = null; const c = s.center, kx = Math.cos(c.lat*Math.PI/180)*69.17, ky = 69.17;
-  for(const r of ringsLL) for(const [lng,lat] of r){ const d = Math.hypot((lng-c.lng)*kx, (lat-c.lat)*ky); if(best == null || d < best) best = d; } return best; }
+  const xy = ([lng,lat]) => [(lng-c.lng)*kx, (lat-c.lat)*ky];
+  for(const r of ringsLL) for(let i=0;i<r.length;i++){ const a = xy(r[i]), b = xy(r[(i+1)%r.length]), dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx+dy*dy;
+    const t = L2 ? Math.max(0, Math.min(1, -(a[0]*dx+a[1]*dy)/L2)) : 0, d = Math.hypot(a[0]+t*dx, a[1]+t*dy); if(best == null || d < best) best = d; }
+  return best; }
 
 /* NRCS soil survey: the "ENG - Septic Tank Absorption Fields" rating of the major components on the tract */
 async function septicRating(s){
@@ -129,7 +133,7 @@ function checksFor(s){
     else { const share = f.shareSFHA || 0, zones = (f.zonesOnTract||[]).join(", ");
       b = `<p class="chk-big">${share ? "About " + fmt(share*100,0) + "% in the mapped 1% floodplain" : "No mapped 1% floodplain on the tract"}</p><ul class="chk-list">`
         + (zones ? `<li>FEMA zones on the tract: ${esc(zones)}</li>` : "")
-        + (f2 && f2.status === "ok" ? `<li>${f2.panel ? `FIRM panel ${esc(f2.panel)}${f2.eff ? `, effective ${esc(f2.eff)}` : ""}` : "No FIRM panel found at the center point"}</li><li>${f2.lomr ? `${f2.lomr} map revision${f2.lomr>1?"s":""} (LOMR) inside this frame${f2.lomrs && f2.lomrs[0] && f2.lomrs[0].c ? `: case ${esc(f2.lomrs[0].c)}` : ""}` : "No map revisions (LOMR) inside this frame"}</li>` : f2 && f2.status === "wait" ? `<li class="muted">Reading the FIRM panel and map revisions…</li>` : "")
+        + (f2 && f2.status === "ok" ? `<li>${f2.panel ? `FIRM panel ${esc(f2.panel)}${f2.eff ? `, effective ${esc(f2.eff)}` : ""}` : "No FIRM panel found at the center point"}</li><li>${f2.lomr == null ? "Map revisions (LOMR) not read this time" : f2.lomr ? `${f2.lomr} map revision${f2.lomr>1?"s":""} (LOMR) inside this frame${f2.lomrs && f2.lomrs[0] && f2.lomrs[0].c ? `: case ${esc(f2.lomrs[0].c)}` : ""}` : "No map revisions (LOMR) inside this frame"}</li>` : f2 && f2.status === "wait" ? `<li class="muted">Reading the FIRM panel and map revisions…</li>` : "")
         + (!s.sample && f.cover != null && f.cover >= 0.02 && f.cover < 0.95 ? `<li>FEMA has no flood study for about ${fmt((1-f.cover)*100,0)}% of the tract. That part is unstudied, not cleared.</li>` : "")
         + `<li>The FEMA line is the 1% event as of the panel date. Many Texas cities and counties regulate to newer rainfall (NOAA Atlas 14) and their own drainage studies.</li></ul>`
         + `<p class="chk-next">Look further: <a href="${CHK.link.estBfe}" target="_blank" rel="noopener">estimated flood heights where FEMA has none</a>, <a href="${CHK.link.fmcv}" target="_blank" rel="noopener">pending FEMA map changes</a>, <a href="${CHK.link.msc}" target="_blank" rel="noopener">the official panel</a>.</p>`; }
@@ -172,7 +176,7 @@ function checksFor(s){
     else { b = `<ul class="chk-list"><li><b>Road:</b> ${rd.status === "ok" ? (rd.touches ? `A mapped public road touches the tract${rd.names && rd.names.length ? ` (${esc(rd.names.slice(0,2).join(", "))})` : ""}. Frontage on a map isn't legal access by itself; the deed and plat show it.` : esc(roadWords(rd))) : "not read this time"}</li>`
         + (p0 && p0.owner ? `<li><b>Owner of record:</b> ${esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
         + `<li><b>Ag valuation:</b> not in the statewide parcel feed. The county appraisal district's record shows it. If ag-valued land changes use, a rollback tax for the prior three years plus interest comes due; <a href="${CHK.link.rollback}" target="_blank" rel="noopener">Tax Code 23.55</a>.</li>`
-        + (rc && rc.status === "ok" ? `<li><b>Oil and gas:</b> ${rc.wells ? `${rc.wells} Railroad Commission well location${rc.wells>1?"s":""} on or within about 500 ft of the tract${rc.orphan ? `, ${rc.orphan} listed as orphaned` : ""}.` : "No Railroad Commission well locations on or within about 500 ft."} ${rc.pipes ? `${rc.pipes} pipeline operator${rc.pipes>1?"s":""} mapped within about 300 ft${rc.ops && rc.ops.length ? ` (${esc(rc.ops.join(", "))})` : ""}. Pipeline routes on this map are approximate.` : "No pipeline routes mapped within about 300 ft."}</li>` : rc && rc.status === "wait" ? `<li class="muted">Reading Railroad Commission wells and pipelines…</li>` : "")
+        + (rc && rc.status === "ok" ? `<li><b>Oil and gas:</b> ${rc.wells ? `${rc.wells} Railroad Commission well location${rc.wells>1?"s":""} on or within about 500 ft of the tract${rc.orphan ? `, ${rc.orphan} listed as orphaned` : ""}.` : "No Railroad Commission well locations on or within about 500 ft."} ${rc.pipes == null ? "Pipeline routes not read this time." : rc.pipes ? `${rc.pipes} pipeline operator${rc.pipes>1?"s":""} mapped within about 300 ft${rc.ops && rc.ops.length ? ` (${esc(rc.ops.join(", "))})` : ""}. Pipeline routes on this map are approximate.` : "No pipeline routes mapped within about 300 ft."}</li>` : rc && rc.status === "wait" ? `<li class="muted">Reading Railroad Commission wells and pipelines…</li>` : "")
         + `</ul>`; }
     cards.push(CHK_CARD("access", "Access, owner and tax status", b, `TxDOT roadway inventory, county appraisal roll via TxGIO StratMap, Railroad Commission of Texas public GIS, read ${today()}.`,
       {tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="access" data-need="boundary">Boundary survey quote</a>`})); }
@@ -224,15 +228,15 @@ function ddItems(s){
     if(!s.sample && f.cover != null && f.cover >= 0.02 && f.cover < 0.95) add("Part of the tract has no FEMA flood study. Ask the city or county drainage office what they regulate to.", "The local floodplain administrator", "FEMA NFHL panel coverage"); }
   const w = L.wet; if(w && w.status === "ok" && w.share > 0) add("Mapped wetlands touch the tract. Map lines are not a delineation.", "A wetland delineation by an environmental consultant", "USFWS National Wetlands Inventory");
   const wa = L.water; if(wa && wa.status === "ok" && wa.crossing) add("A mapped stream crosses the tract. Crossings and fill near it may need a federal permit.", "An environmental consultant; the US Army Corps of Engineers district", "USGS National Hydrography Dataset");
-  const ww = X.water; if(ww && ww.status === "ok"){ if(ww.water && ww.water.length) add(`Ask ${ww.water[0].replace(/ \(CCN.*$/,"")} for a will-serve letter and where the nearest line is.`, "The water provider", "PUC water CCN map"); else add("No water provider mapped. Plan for a well, and check spacing and permits.", "The groundwater conservation district", "PUC water CCN map");
-    if(!(ww.sewer && ww.sewer.length)) add("No sewer provider mapped. Get a septic site evaluation before you set a lot layout.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
+  const ww = X.water; if(ww && ww.status === "ok"){ if(ww.water && ww.water.length) add(`Ask ${ww.water[0].replace(/ \(CCN.*$/,"")} for a will-serve letter and where the nearest line is.`, "The water provider", "PUC water CCN map"); else if(ww.water) add("No water provider mapped. Plan for a well, and check spacing and permits.", "The groundwater conservation district", "PUC water CCN map");
+    if(ww.sewer && !ww.sewer.length) add("No sewer provider mapped. Get a septic site evaluation before you set a lot layout.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
     if(ww.districts && ww.districts.length) add(`The tract sits in ${ww.districts[0]}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
   const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name || (s.sample && j.text && !/outside/i.test(j.text))) add(`Confirm the zoning district and allowed uses with the ${j.name ? "City of " + titleCase(j.name) : "city"}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
     else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(`Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
   const legal = s.legal || ""; if(legal && !/\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD)\b/i.test(legal)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
   const rd = L.road; if(rd && rd.status === "ok" && !rd.touches) add("No mapped public road touches the tract. Confirm legal access in the deed chain.", "A title company; a boundary survey shows easements of record", "TxDOT roadway inventory");
-  const rc = X.rrc; if(rc && rc.status === "ok"){ if(rc.wells) add("Railroad Commission well locations are on or near the tract. Check plugging records and setbacks.", "Railroad Commission records; an environmental consultant", "RRC public GIS"); if(rc.pipes) add("Pipelines are mapped nearby. Locate them and their easements before design.", "811 before digging; the operator; a survey of easements of record", "RRC pipeline map"); }
+  const rc = X.rrc; if(rc && rc.status === "ok"){ if(rc.wells) add("Railroad Commission well locations are on or near the tract. Check plugging records and setbacks.", "Railroad Commission records; an environmental consultant", "RRC public GIS"); if(rc.pipes > 0) add("Pipelines are mapped nearby. Locate them and their easements before design.", "811 before digging; the operator; a survey of easements of record", "RRC pipeline map"); }
   const pw = L.power; if(pw && pw.status === "ok" && pw.nearest && pw.nearest.d <= 60) add("A mapped transmission line crosses the tract. Its easement limits what goes under it.", "The utility; a survey of easements of record", "HIFLD transmission lines");
   const sp = X.septic; if(sp && sp.status === "ok" && /very limited/i.test(sp.rating||"")) add("Soils rate very limited for septic absorption fields. A conventional field may not fit; ask early.", "A licensed site evaluator", "NRCS soil survey");
   add("Order a title commitment to see recorded easements, restrictions and liens.", "A title company", "County clerk real property records");
@@ -260,7 +264,7 @@ document.addEventListener("toggle", e=>{ if(e.target && e.target.id === "more" &
 function cardLines(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (k, v, src) => out.push({k, v, src});
   const f = L.flood; if(f && f.status === "ok") add("Flood", f.shareSFHA ? `About ${fmt(f.shareSFHA*100,0)}% in the mapped 1% floodplain` : "No mapped 1% floodplain on the tract", "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
-  const w = X.water; if(w && w.status === "ok"){ add("Water", w.water && w.water.length ? w.water.join("; ") : "No certificated provider mapped", "PUC CCN map"); add("Sewer", w.sewer && w.sewer.length ? w.sewer.join("; ") : "No certificated provider mapped", "PUC CCN map"); }
+  const w = X.water; if(w && w.status === "ok"){ const u = v => !v ? "Not read this time" : v.length ? v.join("; ") : "No certificated provider mapped"; add("Water", u(w.water), "PUC CCN map"); add("Sewer", u(w.sewer), "PUC CCN map"); }
   const j = L.juris; if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : j.text || "Outside mapped city limits", "TxGIO city boundaries");
   const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract", "TxDOT roadway inventory");
   const t = L.terrain; if(t && t.status === "ok") add("Terrain", `About ${fmt(t.relief,0)} ft of relief, average slope about ${fmt(t.meanSlope,1)}%`, "USGS 3DEP lidar");
@@ -280,7 +284,14 @@ function initChecksUI(){
   const on = (id, ev, fn) => { const el = document.getElementById(id); if(el) el.addEventListener(ev, fn); };
   on("btnCard", "click", openCard);
   on("cardClose", "click", ()=>document.getElementById("cardDlg").close());
-  on("cardPrint", "click", ()=>{ document.body.classList.add("print-card"); track("card_print", {}); window.print(); setTimeout(()=>document.body.classList.remove("print-card"), 500); });
+  // the card prints from its own small window, so the page's print rules (packet PDF, Webflow theme) never touch it
+  on("cardPrint", "click", ()=>{ track("card_print", {}); const card = document.getElementById("ssCard"), w = window.open("", "_blank", "width=820,height=900"); if(!w){ toast("Allow pop-ups to print the card."); return; }
+    const css = `body{margin:0;padding:32px;font:15px/1.5 Inter,system-ui,sans-serif;color:#1b1510;background:#fff}.sscard{max-width:700px;margin:0 auto;border-top:6px solid #a01c22;padding:28px 0 0}
+      .sscard-k{font:600 11px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#a01c22;margin:0 0 8px}h2{font:500 30px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 4px}
+      .sscard-sub{color:#5b4f42;margin:0 0 16px}dl{display:grid;grid-template-columns:120px 1fr;gap:10px 16px;margin:0 0 18px}dt{font:600 12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#7a6a58;padding-top:2px}
+      dd{margin:0}dd small{display:block;font:11.5px ui-monospace,monospace;color:#8a7a65}.sscard-foot{font-size:12px;color:#5b4f42;border-top:1px solid #e2d9c9;padding-top:12px;word-break:break-all}`;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Site screened</title><style>${css}</style></head><body><div class="sscard">${card.innerHTML}</div></body></html>`);
+    w.document.close(); w.focus(); setTimeout(()=>{ w.print(); }, 300); });
   on("cardCopy", "click", async ()=>{ if(!current) return; try { await navigator.clipboard.writeText(shareURL(current)); toast("Link copied."); } catch(_){ prompt("Copy this link", shareURL(current)); } });
   on("btnWatch", "click", ()=>{ const b = document.getElementById("watchBox"); b.hidden = !b.hidden; if(!b.hidden){ track("watch_open", {}); b.querySelector("input").focus(); } });
   on("watchForm", "submit", async e=>{ e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f).entries()), err = document.getElementById("watchErr"); err.hidden = true;
@@ -292,7 +303,7 @@ function initChecksUI(){
   const more = document.getElementById("more"), openMore = () => { if(more && !more.open) more.open = true; };
   ["btnSketch","btnSavePdf"].forEach(id=>on(id, "click", openMore));
   if(/[?&]sketch=/.test(location.search)) openMore();
-  addEventListener("beforeprint", ()=>{ if(!document.body.classList.contains("print-card")) openMore(); });
+  addEventListener("beforeprint", openMore);
   document.addEventListener("click", e=>{ if(e.target.closest("#matchBox [data-m], .adjp")) openMore(); }, true);
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initChecksUI); else initChecksUI();

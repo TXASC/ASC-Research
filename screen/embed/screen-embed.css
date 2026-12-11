@@ -721,12 +721,7 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
   #asc-screen{--char:#111;--char-muted:#444;--text:#111;--muted:#444;--line:#ccc;--line2:#ddd;--card:#fff;--card2:#f4f4f4;--warm:#fff}
   #asc-screen .checks,#asc-screen .close-cta,#asc-screen .quote,#asc-screen .crumb,#asc-screen .more>summary{display:none!important}
   #asc-screen .more{border:0;background:none}
-  body.print-card:not(.p1):not(.p2):not(.p3) #asc-screen >*{display:none!important}
-  body.print-card:not(.p1):not(.p2):not(.p3) #asc-screen >main{display:block!important;padding:0}
-  body.print-card #asc-screen main>*:not(.sscard-dlg){display:none!important}
-  body.print-card #asc-screen .sscard-dlg{display:block!important;position:static;max-width:none}
-  body.print-card #asc-screen .sscard-act{display:none!important}
-  body.print-card #asc-screen .sscard{border-top-width:4px}
+  #asc-screen .sscard-dlg{display:none!important}
   #asc-screen .sscard-dlg::backdrop{background:none}
   #asc-screen .b-card,#asc-screen .b-card *{background:#fff!important;color:#111!important}
 }
