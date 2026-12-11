@@ -94,3 +94,37 @@ test("nearest city: measured to the boundary edge, not only its corners", async 
   const s = site(); ctx.current = s; await ctx.__.runChecks(s);
   assert.ok(s._checks.near.mi < 0.2, "edge 0.1 mi away, corners about 8 mi away: got " + s._checks.near.mi);
 });
+test("a failed nearest-city lookup doesn't read as 'no ETJ'", async () => {
+  const ctx = load({}); const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.near.status, "fail");
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | ");
+  assert.doesNotMatch(html, /no city ETJ is likely/); assert.match(html, /isn't ruled out/);
+  assert.match(dd, /whether the tract is in a city ETJ/);
+});
+
+test("no FEMA study reads as unstudied, not as a service outage, and still makes a checklist item and a card line", async () => {
+  const ctx = load({}); const s = site(); s.layers.flood = {status:"none", cover:0}; ctx.current = s; await ctx.__.runChecks(s);
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | "), card = JSON.stringify(ctx.__.cardLines(s));
+  assert.match(html, /No FEMA flood study here/); assert.match(html, /unstudied, not cleared/);
+  assert.match(dd, /FEMA has no flood study/);
+  assert.match(card, /"Flood","v":"No FEMA flood study here/);
+});
+test("the broker card keeps lines it couldn't read and carries the not-a-survey line", async () => {
+  const ctx = load({}); const s = site(); s.layers.flood = {status:"fail"}; s.layers.road = {status:"fail"}; ctx.current = s; await ctx.__.runChecks(s);
+  const card = JSON.stringify(ctx.__.cardLines(s));
+  assert.match(card, /"Flood","v":"Not read this time/); assert.match(card, /"Road","v":"Not read this time/);
+  assert.match(card, /"Water and sewer","v":"Not read this time/);
+  assert.match(SRC, /Not a survey, a flood determination or a title report/);
+});
+test("ETJ: every city within 5 miles is named, and the card says the tract may be in one", async () => {
+  const ring = (lat) => [[[-96.8, lat], [-96.79, lat], [-96.79, lat + 0.05]]];
+  const ctx = load({ "City_Boundaries": {features:[
+    {attributes:{CITY_NAME:"SMALLTOWN"}, geometry:{rings:ring(32.6 + 1/69.17)}},
+    {attributes:{CITY_NAME:"BIG CITY"}, geometry:{rings:ring(32.6 - 4/69.17 - 0.05)}}]} });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.near.nearest, "Smalltown"); assert.equal(s._checks.near.others[0].name, "Big City");
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | "), card = JSON.stringify(ctx.__.cardLines(s));
+  assert.match(html, /Also within 5 miles: Big City/);
+  assert.match(dd, /Ask Smalltown and Big City whether/);
+  assert.match(card, /from Smalltown, so it may be in a city ETJ/);
+});

@@ -20,7 +20,7 @@ QUESTIONS = [
     src=[("Local Government Code ch. 232 (county platting)","https://statutes.capitol.texas.gov/Docs/LG/htm/LG.232.htm"),("Local Government Code ch. 42 (ETJ)","https://statutes.capitol.texas.gov/Docs/LG/htm/LG.42.htm")],
     check="Who governs this land", cta=("Platting or ETJ release survey","plat")),
   dict(slug="is-my-land-in-a-texas-etj", q="Is my land in a city's ETJ?",
-    a="Texas cities hold an extraterritorial jurisdiction from half a mile to five miles past their limits, depending on population. Inside it, the city's platting rules can apply even though there is no city zoning. Owners can petition to leave an ETJ; the petition needs a metes and bounds description of the land. The city's own ETJ map is the record that settles it.",
+    a="Texas cities hold an extraterritorial jurisdiction from half a mile to five miles past their limits, depending on population. Inside it, the city's platting rules can apply even though there is no city zoning. Owners can petition to leave an ETJ; the petition needs a map and a description of the land (lot and block if platted, otherwise metes and bounds). The city's own ETJ map is the record that settles it.",
     src=[("Local Government Code ch. 42","https://statutes.capitol.texas.gov/Docs/LG/htm/LG.42.htm")],
     check="Who governs this land", cta=("ETJ release survey","plat")),
   dict(slug="is-my-texas-land-in-a-floodplain", q="Is my Texas land in a floodplain?",
@@ -64,7 +64,7 @@ def page(title, desc, crumb, body):
 {body}
 </div>
 <div class="wrap"><div class="close">
-  <div><h2>Every screen ends at a survey you can build on.</h2><p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
+  <div><h2>Every screen ends at a survey you can build on.</h2><p>The screen reads the public record. A survey locates the lines on the ground, shows the easements of record and maps the ground your plans start from.</p></div>
   <div class="acts"><a class="btn btn-red" href="https://www.txasc.com/contact#quote">Request a survey quote</a><a class="btn btn-line" href="tel:+14693170250">Call (469) 317-0250</a></div>
 </div></div>
 </main>

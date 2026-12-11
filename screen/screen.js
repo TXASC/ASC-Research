@@ -1243,8 +1243,9 @@ function notesColumn(s, T){
   head("SOURCES AND DATES"); widen();
   const lid = t && t.grid && t.grid.lidar;
   const gn = [
+    "This is not a boundary survey and should not be used as such.",
     "Prepared from public data on " + today() + ". No field work; nothing shown was located on the ground.",
-    "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. A boundary survey sets the lines.",
+    "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. Only a boundary survey locates the lines on the ground.",
     t && t.status==="ok" ? `Contours: USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
     "Positions: WGS 84 from public map services. No survey datum or coordinate system is established.",
     "Transmission lines: HIFLD public dataset (last edited 2023). Proximity only; says nothing about capacity or service."];
