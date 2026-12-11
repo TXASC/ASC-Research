@@ -604,6 +604,12 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen .shortlist{background:var(--warm)}
 #asc-screen .sheet-note{border-left-color:var(--brass)}
 
+#asc-screen .ctable thead th,#asc-screen .sl-table thead th{background:var(--card2);color:var(--muted)}
+#asc-screen .refs{background:var(--card2);color:var(--muted)}
+#asc-screen .lock-veil span{background:var(--card)}
+#asc-screen .more-brief{padding:0 20px 20px}
+#asc-screen .more-brief .brief-in{max-width:1100px}
+
 /* Site checks */
 #asc-screen .checks{margin:34px 0 10px;scroll-margin-top:110px}
 #asc-screen .checks-head{max-width:760px;margin-bottom:18px}
@@ -721,6 +727,8 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
   body.print-card #asc-screen .sscard-dlg{display:block!important;position:static;max-width:none}
   body.print-card #asc-screen .sscard-act{display:none!important}
   body.print-card #asc-screen .sscard{border-top-width:4px}
+  #asc-screen .sscard-dlg::backdrop{background:none}
+  #asc-screen .b-card,#asc-screen .b-card *{background:#fff!important;color:#111!important}
 }
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */

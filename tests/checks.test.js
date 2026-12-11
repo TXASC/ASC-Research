@@ -1,0 +1,80 @@
+// Site checks (screen/checks.js): the dirt answer's limits, the live lookups with mocked agency answers,
+// the due diligence rules, and the public copy rules on everything the checks print.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const SRC = fs.readFileSync(path.join(__dirname, "..", "screen", "checks.js"), "utf8");
+
+function load(answers = {}){
+  const ctx = { console, Math, String, Number, Object, Array, Set, Map, Promise, JSON, Date, isNaN, isFinite, setTimeout, clearTimeout,
+    document: { readyState: "complete", addEventListener(){}, getElementById(){ return null; }, querySelector(){ return null; } },
+    addEventListener(){}, location: { search: "" }, ON_SITE: false, BASE: "",
+    esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
+    qs: o => Object.entries(o).map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&"),
+    fmt: (n, d=0) => n == null || !isFinite(n) ? "–" : Number(n).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:d}),
+    titleCase: t => String(t||"").toLowerCase().replace(/\b\w/g, c => c.toUpperCase()),
+    acTxt: a => String(a), today: () => "Dec 11, 2026", track(){}, withTimeout: p => p, inTract: () => true,
+    roadText: r => r.touches ? "A mapped public road runs along the tract" : "No mapped public road touches the tract",
+    getJSON: async url => { for(const [k, v] of Object.entries(answers)) if(url.includes(k)) return typeof v === "function" ? v(url) : v; throw new Error("no answer for " + url); } };
+  vm.createContext(ctx); vm.runInContext(SRC + "\nthis.__ = {dirtAnswer, runChecks, ddItems, checksFor, cardLines};", ctx);
+  ctx.current = null; return ctx;
+}
+const P = { i: ([x, y]) => [-96.8 + x/300000, 32.6 + y/364000] };
+function site(o = {}){
+  return { center:{lat:32.6, lng:-96.8}, P, rings:[[[-500,-500],[500,-500],[500,500],[-500,500]]], frame:[-1000,-1000,1000,1000], acres:22.9, legal:"ABST 12 TR 3 ACS 22.9",
+    parcels:[{owner:"SAMPLE OWNER LLC"}], layers:{
+      terrain:{status:"ok", ok:true, relief:9, p90:4, planeSlope:0.8, fallDir:"west", balanceCY:4200, cellFt:20, meanSlope:1.1, grid:{lidar:{gsd:1}}},
+      flood:{status:"ok", shareSFHA:0.12, cover:1, zonesOnTract:["AE","X"]}, juris:{status:"ok", name:null}, road:{status:"ok", touches:false, names:[]},
+      wet:{status:"ok", share:0}, water:{status:"ok", crossing:false}, power:{status:"ok", nearest:{d:4000}} }, ...o };
+}
+
+test("dirt: sized from lidar, as a range, balanced on site", () => {
+  const F = load().__; const d = F.dirtAnswer(site());
+  assert.equal(d.ok, true); assert.equal(d.net, 0); assert.ok(d.band[0] < 4200 && d.band[1] > 4200); assert.equal(d.loads, Math.ceil(4200*1.25/14));
+});
+test("dirt: declines where public data can't size it", () => {
+  const F = load().__;
+  assert.equal(F.dirtAnswer(site({layers:{...site().layers, terrain:{...site().layers.terrain, grid:{lidar:{gsd:10}}}}})).ok, false, "10 m national model only");
+  assert.equal(F.dirtAnswer(site({acres:640})).ok, false, "very large tract");
+  assert.equal(F.dirtAnswer(site({layers:{...site().layers, terrain:{...site().layers.terrain, relief:300}}})).ok, false, "steep, broken ground");
+  assert.equal(F.dirtAnswer(site({pin:true})).ok, false, "no parcel at a pin");
+});
+test("live checks: providers, districts, wells and the nearest city from mocked agency answers", async () => {
+  const ctx = load({
+    "PUCT_Water_CCN": {features:[{attributes:{UTILITY:"NORTH SAMPLE WSC", CCN_NO:"10001"}}]},
+    "PUC_CCN_SEWER": {features:[]},
+    "TCEQ_Water_Districts": {features:[{attributes:{NAME:"SAMPLE COUNTY MUD 4", TYPE_DESCRIPTION:"Municipal Utility District", STATUS_DESCRIPTION:"Active"}}]},
+    "SDMDataAccess": {Table:[["mukey","a","r","why"],["1","0.7","Very limited","Slow water movement"],["2","0.3","Somewhat limited",null]]},
+    "NFHL/MapServer/3": {features:[{attributes:{FIRM_PAN:"48113C0465K", EFF_DATE:Date.UTC(2014,6,7), PANEL_TYP:"Printed"}}]},
+    "NFHL/MapServer/1": {features:[]},
+    "MapServer/1/query": {features:[{attributes:{API:"1"}}]}, "MapServer/2/query": {features:[]}, "MapServer/13/query": {features:[{attributes:{OPERATOR:"SAMPLE PIPELINE CO"}}]},
+    "City_Boundaries": {features:[{attributes:{CITY_NAME:"SAMPLEVILLE"}, geometry:{rings:[[[-96.8, 32.6 + 3/69.17], [-96.79, 32.6 + 3/69.17], [-96.79, 32.7]]]}}]}
+  });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  const X = s._checks;
+  assert.deepEqual([...X.water.water], ["North Sample WSC (CCN 10001)"]); assert.deepEqual([...X.water.sewer], []);
+  assert.match(X.water.districts[0], /Sample County MUD 4/);
+  assert.equal(X.septic.rating, "Very limited");
+  assert.equal(X.flood2.panel, "48113C0465K");
+  assert.equal(X.rrc.wells, 1); assert.equal(X.rrc.pipes, 1);
+  assert.equal(X.near.nearest, "Sampleville"); assert.ok(Math.abs(X.near.mi - 3) < 0.05);
+  assert.equal(s.extra.gov.etj.name, "Sampleville");
+  const dd = ctx.__.ddItems(s).map(x => x.t).join(" | ");
+  assert.match(dd, /will-serve letter/); assert.match(dd, /septic site evaluation/); assert.match(dd, /Sampleville whether the tract is in its ETJ/);
+  assert.match(dd, /legal access/); assert.match(dd, /plugging records/); assert.match(dd, /title commitment/);
+});
+test("a service that doesn't answer says so and nothing is assumed", async () => {
+  const ctx = load({}); const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.water.status, "fail"); assert.equal(s.extra.gov.etj.name, null);
+  assert.match(ctx.__.checksFor(s), /didn't answer this time/);
+});
+test("public copy rules hold on every check, card line and checklist item", async () => {
+  const ctx = load({ "PUCT_Water_CCN": {features:[]}, "PUC_CCN_SEWER": {features:[]}, "TCEQ_Water_Districts": {features:[]} });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  const text = ctx.__.checksFor(s) + JSON.stringify(ctx.__.ddItems(s)) + JSON.stringify(ctx.__.cardLines(s)) + SRC.replace(/\/\*[\s\S]*?\*\//g, "");
+  for(const w of [/buildable/i, /\bcertif(y|ied)\b/i, /\bcompliant\b/i, /\$\s?\d/, /\bbusiness days?\b/i])
+    assert.doesNotMatch(text.replace(/no flood determination|Nothing here is a professional opinion/gi, ""), w);
+  assert.doesNotMatch(ctx.__.checksFor(s), /determination/i);
+});

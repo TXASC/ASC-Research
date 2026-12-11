@@ -1841,7 +1841,7 @@ function quoteFindings(s){ if(!s || !s.layers) return []; const L = s.layers, ou
   const j = L.juris; if(j && j.status==="ok") out.push(j.name ? `inside ${j.name} city limits` : "outside mapped city limits");
   if(s.refs && s.refs.abstract && !s.refs.platted) out.push("unplatted abstract land per the appraisal record");
   if(s.added && s.added.length) out.push(`assemblage of ${s.parcels.length} appraisal parcels`);
-  const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name) out.push(`in the ${g.etj.name} ETJ (mapped)`);
+  const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name) out.push(`about ${fmt(g.etj.mi,1)} mi from ${g.etj.name} city limits (possible ETJ)`);
   return out.slice(0,7); }
 function openQuote(from, need){ QFROM = from || "link"; const sec = $("#quote"); sec.hidden = false; $("#qForm").hidden = false; $("#qDone").hidden = true;
   fillQuote(need); qGo(1); sec.scrollIntoView({behavior:"smooth", block:"start"}); if(current) quoteHandoff();

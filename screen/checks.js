@@ -39,6 +39,8 @@ async function chkQuery(url, geom, extra={}, ms=12000){
   if(j && j.error) throw new Error(j.error.message || "query failed"); return j.features || []; }
 const dateTxt = v => { if(v == null || v === "") return null; const d = new Date(typeof v === "number" ? v : String(v)); return isNaN(d) ? String(v) : d.toLocaleDateString("en-US", {year:"numeric", month:"short", day:"numeric"}); };
 const uniq = a => [...new Set(a.filter(Boolean))];
+// utility and district names keep their usual capitals (MUD, WSC, SUD…)
+const tcU = t => titleCase(t).replace(/\b(Mud|Wsc|Sud|Fwsd|Wcid|Mwd|Pud|Swsc|Llc|Lp|Ii|Iii|Iv)\b/g, w => w.toUpperCase());
 
 /* ===== Sample answers (illustrative sites; no lookups) ===== */
 const SAMPLE_CHECKS = {
@@ -60,14 +62,14 @@ async function runChecks(s){
         chkQuery(CHK.sewerCcn, ptGeomS(s), {outFields:"UTILITY,CCN_NO"}).catch(()=>null),
         chkQuery(CHK.waterDistricts, ptGeomS(s), {outFields:"NAME,TYPE_DESCRIPTION,STATUS_DESCRIPTION"}).catch(()=>null)]);
       if(!w && !sw && !d) throw new Error("no service answered");
-      const nm = f => f ? uniq(f.map(x=>titleCase(x.attributes.UTILITY) + (x.attributes.CCN_NO ? ` (CCN ${x.attributes.CCN_NO})` : ""))) : null;
-      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return titleCase(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
+      const nm = f => f ? uniq(f.map(x=>tcU(x.attributes.UTILITY) + (x.attributes.CCN_NO ? ` (CCN ${x.attributes.CCN_NO})` : ""))) : null;
+      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
     septic: async()=>septicRating(s),
     flood2: async()=>{ const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>[])]);
       const p = pan[0] && pan[0].attributes; return {panel:p ? p.FIRM_PAN : null, eff:p ? dateTxt(p.EFF_DATE) : null, unmapped:p && /NOT PRINTED|UNMAPPED/i.test(p.PANEL_TYP||""), lomr:lo.length, lomrs:lo.slice(0,3).map(x=>({c:x.attributes.CASE_NO, d:dateTxt(x.attributes.EFF_DATE)}))}; },
     rrc: async()=>{ const g = {...tractGeomS(s), distance:150, units:"esriSRUnit_Meter"};
       const [w, o, pl] = await Promise.all([chkQuery(CHK.rrc + "/1", g, {outFields:"API"}), chkQuery(CHK.rrc + "/2", g, {outFields:"*"}).catch(()=>[]), chkQuery(CHK.rrc + "/13", {...tractGeomS(s), distance:100, units:"esriSRUnit_Meter"}, {outFields:"OPERATOR,COMMODITY_DESCRIPTION"}).catch(()=>[])]);
-      return {wells:w.length + o.length, orphan:o.length, pipes:uniq(pl.map(x=>x.attributes.OPERATOR)).length, ops:uniq(pl.map(x=>titleCase(x.attributes.OPERATOR))).slice(0,3)}; },
+      return {wells:w.length + o.length, orphan:o.length, pipes:uniq(pl.map(x=>x.attributes.OPERATOR)).length, ops:uniq(pl.map(x=>tcU(x.attributes.OPERATOR))).slice(0,3)}; },
     near: async()=>{ const j = s.layers.juris; if(j && j.status==="ok" && j.name) return {inside:j.name};
       const f = await chkQuery(CHK.cities, {...ptGeomS(s), distance:8047, units:"esriSRUnit_Meter"}, {outFields:"CITY_NAME", returnGeometry:true, outSR:4326, maxAllowableOffset:0.0005});
       let best = null; for(const x of f){ const d = minDistMi(s, x.geometry && x.geometry.rings || []); if(d != null && (!best || d < best.mi)) best = {nearest:titleCase(x.attributes.CITY_NAME || x.attributes.city_name), mi:d}; }
@@ -105,7 +107,8 @@ from mupolygon P where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey`;
 function dirtAnswer(s){
   const t = s && s.layers && s.layers.terrain; if(!t || t.status !== "ok" || !t.ok) return {ok:false, why:"Public lidar for this tract hasn't loaded."};
   if(s.pin) return {ok:false, why:"There's no parcel at this pin, so there's no pad area to size."};
-  if(t.cellFt >= 25) return {ok:false, why:"The public elevation model here is coarse (about " + fmt(t.cellFt,0) + " ft cells). Public data can't size this one. A topographic survey can."};
+  const gsd = t.grid && t.grid.lidar && t.grid.lidar.gsd;
+  if(!s.sample && (!gsd || gsd >= 5)) return {ok:false, why:"There's no public lidar here, only the coarse national elevation model. Public data can't size this one. A topographic survey can."};
   if(s.acres > 200) return {ok:false, why:"At " + acTxt(s.acres) + " acres the whole-tract number isn't useful. Draw the pad you have in mind instead."};
   if(t.relief > 120 || (t.p90 || 0) > 25) return {ok:false, why:"The ground is steep or broken enough that a single-plane estimate would mislead. Public data can't size this one. A survey can."};
   const cut = t.balanceCY, swell = 1.25, loadCY = 14, loads = Math.ceil(cut*swell/loadCY), perAc = cut / Math.max(s.acres, .01);
@@ -123,15 +126,15 @@ function checksFor(s){
   { const f = L.flood, f2 = X.flood2, ok = f && f.status === "ok"; let b = "";
     if(!f || f.status === "wait") b = waitBody;
     else if(!ok) b = failBody("FEMA flood map");
-    else { const share = f.share != null ? f.share : null, zones = (f.zonesOnTract||[]).join(", ");
+    else { const share = f.shareSFHA || 0, zones = (f.zonesOnTract||[]).join(", ");
       b = `<p class="chk-big">${share ? "About " + fmt(share*100,0) + "% in the mapped 1% floodplain" : "No mapped 1% floodplain on the tract"}</p><ul class="chk-list">`
         + (zones ? `<li>FEMA zones on the tract: ${esc(zones)}</li>` : "")
         + (f2 && f2.status === "ok" ? `<li>${f2.panel ? `FIRM panel ${esc(f2.panel)}${f2.eff ? `, effective ${esc(f2.eff)}` : ""}` : "No FIRM panel found at the center point"}</li><li>${f2.lomr ? `${f2.lomr} map revision${f2.lomr>1?"s":""} (LOMR) inside this frame${f2.lomrs && f2.lomrs[0] && f2.lomrs[0].c ? `: case ${esc(f2.lomrs[0].c)}` : ""}` : "No map revisions (LOMR) inside this frame"}</li>` : f2 && f2.status === "wait" ? `<li class="muted">Reading the FIRM panel and map revisions…</li>` : "")
-        + (f.cover != null && f.cover < 0.95 ? `<li>FEMA has no flood study for about ${fmt((1-f.cover)*100,0)}% of the tract. That part is unstudied, not cleared.</li>` : "")
+        + (!s.sample && f.cover != null && f.cover >= 0.02 && f.cover < 0.95 ? `<li>FEMA has no flood study for about ${fmt((1-f.cover)*100,0)}% of the tract. That part is unstudied, not cleared.</li>` : "")
         + `<li>The FEMA line is the 1% event as of the panel date. Many Texas cities and counties regulate to newer rainfall (NOAA Atlas 14) and their own drainage studies.</li></ul>`
         + `<p class="chk-next">Look further: <a href="${CHK.link.estBfe}" target="_blank" rel="noopener">estimated flood heights where FEMA has none</a>, <a href="${CHK.link.fmcv}" target="_blank" rel="noopener">pending FEMA map changes</a>, <a href="${CHK.link.msc}" target="_blank" rel="noopener">the official panel</a>.</p>`; }
     cards.push(CHK_CARD("flood", "Flood, beyond the FEMA line", b, `FEMA National Flood Hazard Layer, read ${today()}${f2 && f2.eff ? `; panel effective ${esc(f2.eff)}` : ""}. An elevation certificate sets ground and floor elevations.`,
-      {flag: ok && (f.share > 0 || (f.cover != null && f.cover < 0.95)), tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="flood" data-need="elevation">Elevation certificate quote</a>`})); }
+      {flag: ok && f.shareSFHA > 0, tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="flood" data-need="elevation">Elevation certificate quote</a>`})); }
   // 2. Water, sewer and septic
   { const w = X.water, sp = X.septic; let b = "";
     if(!w || w.status === "wait") b = waitBody;
@@ -181,13 +184,14 @@ function roadWords(rd){ try { return roadText(rd, false); } catch(_){ return rd.
 function dirtCard(s){
   const t = s.layers.terrain; if(!t || t.status === "wait") return CHK_CARD("dirt", "Dirt: rough cut and fill", waitBody, "USGS 3D Elevation Program lidar.", {tag:"Estimate"});
   const d = dirtAnswer(s);
-  if(!d.ok) return CHK_CARD("dirt", "Dirt: rough cut and fill", `<p class="chk-big">Not sized</p><p>${esc(d.why)}</p>`, `USGS 3D Elevation Program${t.cellFt ? `, about ${fmt(t.cellFt,0)} ft cells` : ""}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
-  const b = `<div class="dirt-nums"><div><b>${fmt(d.band[0])}–${fmt(d.band[1])}</b><span>CY cut</span></div><div><b>${fmt(d.band[0])}–${fmt(d.band[1])}</b><span>CY fill</span></div><div><b>about 0</b><span>net, balanced on site</span></div><div><b>${fmt(d.loadBand[0])}–${fmt(d.loadBand[1])}</b><span>truck loads if hauled</span></div></div>`
+  if(!d.ok) return CHK_CARD("dirt", "Dirt: rough cut and fill", `<p class="chk-big">Not sized</p><p>${esc(d.why)}</p>`, `USGS 3D Elevation Program, read ${today()}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
+  const small = d.cut < 100, cy = small ? "Under 100" : `${fmt(d.band[0])}–${fmt(d.band[1])}`, ld = small ? "A few" : `${fmt(d.loadBand[0])}–${fmt(d.loadBand[1])}`;
+  const b = `<div class="dirt-nums"><div><b>${cy}</b><span>CY cut</span></div><div><b>${cy}</b><span>CY fill</span></div><div><b>about 0</b><span>net, balanced on site</span></div><div><b>${ld}</b><span>truck loads if hauled</span></div></div>`
     + `<canvas class="dirt-pic" width="560" height="200" aria-label="Where the ground sits above and below a best-fit plane, estimate"></canvas>`
     + `<p>To bring the whole tract to one smooth best-fit plane${d.fall ? ` (falling about ${fmt(d.slope,1)}% to the ${esc(d.fall)})` : ""}, about this much dirt moves from the high spots to the low spots. Loads assume 14 CY trucks and 25% swell.</p>`
     + `<p class="chk-sub">An estimate from public lidar, for sizing a conversation. A pad, drainage and a real grading plan change it; a topographic survey sets the ground it starts from.</p>`;
   const gu = gradeLink(s);
-  return CHK_CARD("dirt", "Dirt: rough cut and fill", b, `USGS 3D Elevation Program lidar, about ${fmt(d.cell,0)} ft cells, read ${today()}. Estimate.`,
+  return CHK_CARD("dirt", "Dirt: rough cut and fill", b, `USGS 3D Elevation Program lidar, sampled about every ${fmt(d.cell,0)} ft, read ${today()}. Estimate.`,
     {tag:"Estimate", cta:`${gu ? `<a class="chk-cta" href="${esc(gu)}" target="_blank" rel="noopener" data-grade="1">Draw your pad on this parcel</a>` : ""}<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
 }
 function gradeLink(s){
@@ -216,14 +220,14 @@ function drawDirtPic(s){
 /* ===== Cited due diligence checklist: rules, not an AI opinion ===== */
 function ddItems(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (t, v, src) => out.push({t, v, src});
-  const f = L.flood; if(f && f.status === "ok"){ if(f.share > 0) add("Floodplain on the tract: set finished floor and pad elevations against the base flood elevation.", "Elevation certificate or topographic survey; the floodplain administrator", "FEMA NFHL");
-    if(f.cover != null && f.cover < 0.95) add("Part of the tract has no FEMA flood study. Ask the city or county drainage office what they regulate to.", "The local floodplain administrator", "FEMA NFHL panel coverage"); }
+  const f = L.flood; if(f && f.status === "ok"){ if(f.shareSFHA > 0) add("Floodplain on the tract: set finished floor and pad elevations against the base flood elevation.", "Elevation certificate or topographic survey; the floodplain administrator", "FEMA NFHL");
+    if(!s.sample && f.cover != null && f.cover >= 0.02 && f.cover < 0.95) add("Part of the tract has no FEMA flood study. Ask the city or county drainage office what they regulate to.", "The local floodplain administrator", "FEMA NFHL panel coverage"); }
   const w = L.wet; if(w && w.status === "ok" && w.share > 0) add("Mapped wetlands touch the tract. Map lines are not a delineation.", "A wetland delineation by an environmental consultant", "USFWS National Wetlands Inventory");
   const wa = L.water; if(wa && wa.status === "ok" && wa.crossing) add("A mapped stream crosses the tract. Crossings and fill near it may need a federal permit.", "An environmental consultant; the US Army Corps of Engineers district", "USGS National Hydrography Dataset");
   const ww = X.water; if(ww && ww.status === "ok"){ if(ww.water && ww.water.length) add(`Ask ${ww.water[0].replace(/ \(CCN.*$/,"")} for a will-serve letter and where the nearest line is.`, "The water provider", "PUC water CCN map"); else add("No water provider mapped. Plan for a well, and check spacing and permits.", "The groundwater conservation district", "PUC water CCN map");
     if(!(ww.sewer && ww.sewer.length)) add("No sewer provider mapped. Get a septic site evaluation before you set a lot layout.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
     if(ww.districts && ww.districts.length) add(`The tract sits in ${ww.districts[0]}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
-  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name) add(`Confirm the zoning district and allowed uses with the City of ${titleCase(j.name)}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
+  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name || (s.sample && j.text && !/outside/i.test(j.text))) add(`Confirm the zoning district and allowed uses with the ${j.name ? "City of " + titleCase(j.name) : "city"}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
     else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(`Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
   const legal = s.legal || ""; if(legal && !/\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD)\b/i.test(legal)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
@@ -255,7 +259,7 @@ document.addEventListener("toggle", e=>{ if(e.target && e.target.id === "more" &
 /* ===== Broker card: one page, "Site screened", every line with its record ===== */
 function cardLines(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (k, v, src) => out.push({k, v, src});
-  const f = L.flood; if(f && f.status === "ok") add("Flood", f.share ? `About ${fmt(f.share*100,0)}% in the mapped 1% floodplain` : "No mapped 1% floodplain on the tract", "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
+  const f = L.flood; if(f && f.status === "ok") add("Flood", f.shareSFHA ? `About ${fmt(f.shareSFHA*100,0)}% in the mapped 1% floodplain` : "No mapped 1% floodplain on the tract", "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
   const w = X.water; if(w && w.status === "ok"){ add("Water", w.water && w.water.length ? w.water.join("; ") : "No certificated provider mapped", "PUC CCN map"); add("Sewer", w.sewer && w.sewer.length ? w.sewer.join("; ") : "No certificated provider mapped", "PUC CCN map"); }
   const j = L.juris; if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : j.text || "Outside mapped city limits", "TxGIO city boundaries");
   const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract", "TxDOT roadway inventory");
