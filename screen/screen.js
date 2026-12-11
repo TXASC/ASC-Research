@@ -363,7 +363,9 @@ async function nearestParcel(p){ const P = proj(p);
     let list; try { list = (await fetchNeighborsRaw([p.lng-d, p.lat-d, p.lng+d, p.lat+d], null)).filter(realParcel); } catch(_){ continue; }
     if(!list.length) continue;
     let best = null, bd = Infinity; for(const q of list){ const dd = ringGap(q.ringsLL.map(r=>r.map(P.f))); if(dd < bd){ bd = dd; best = q; } }
-    if(best && bd <= 450) return {...best, snapFt:Math.round(bd)}; }
+    // stop early only when nothing outside this box could be closer: the gap must fit inside its inscribed circle
+    const safe = d * 364000 * Math.min(1, Math.cos(p.lat*Math.PI/180));
+    if(best && bd <= 450 && (bd <= safe || d === 0.0015)) return {...best, snapFt:Math.round(bd)}; }
   return null; }
 /* distance in feet from the origin (the pin) to the nearest edge of a parcel; 0 when the pin is inside */
 function ringGap(rings){ if(inRings(0,0,rings)) return 0; let m = Infinity;
