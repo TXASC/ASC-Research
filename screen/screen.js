@@ -2022,7 +2022,7 @@ function paintPlates(){ document.querySelectorAll("#shCols [data-k]").forEach(el
 function plateValue(k, s){ const L = s.layers, X = s._checks || {}, ok = x => L[x] && L[x].status === "ok";
   try { switch(k){
     case "parcel": return s.pin ? "No parcel at pin" : acTxt(s.acres) + " acres";
-    case "flood": return ok("flood") ? (L.flood.shareSFHA > 0.005 ? `~${fmt(L.flood.shareSFHA*100,0)}% in 1% floodplain` : "Outside 1% floodplain") : "";
+    case "flood": return ok("flood") ? (L.flood.shareSFHA > 0.005 ? `~${fmt(L.flood.shareSFHA*100,0)}% in 1% floodplain` : L.flood.sfhaStrip ? "Floodplain strip touches" : "Outside 1% floodplain") : "";
     case "wet": return ok("wet") ? (L.wet.share > 0.002 ? `~${fmt(L.wet.share*100,1)}% mapped` : "None mapped") : "";
     case "water": return ok("water") ? (L.water.crossing ? "Stream on tract" : "None across") : "";
     case "soils": return ok("soils") && L.soils.units[0] ? `Group ${L.soils.units[0].hyd || "n/a"} soils` : "";
