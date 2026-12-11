@@ -1024,8 +1024,16 @@ function fitFold(){
   };
   f(); addEventListener("resize", f, { passive:true }); addEventListener("load", f, { once:true });
 }
+/* the right stair is filled with a soft, live blur of the demo's own frames */
+function demoFill(v){
+  const c = $("#demoFill"); if(!c || !c.getContext) return; const g = c.getContext("2d"); let last = 0;
+  const draw = t => { if(!v.paused && !v.ended && v.readyState >= 2 && t - last > 90){ last = t; try { g.drawImage(v, 0, 0, c.width, c.height); } catch(_){} } requestAnimationFrame(draw); };
+  const poster = new Image(); poster.onload = () => { try { g.drawImage(poster, 0, 0, c.width, c.height); } catch(_){} }; poster.src = v.getAttribute("poster") ? new URL(v.getAttribute("poster"), location.href).href : "";
+  requestAnimationFrame(draw);
+}
 function heroDemo(){
   const v = $("#heroDemo"); if(!v) return;
+  demoFill(v);
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
   if(mm("(prefers-reduced-motion: reduce)") || conn.saveData) return; // poster only
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
