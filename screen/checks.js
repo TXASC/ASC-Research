@@ -72,8 +72,11 @@ async function runChecks(s){
       return {wells:w.length + (o ? o.length : 0), orphan:o ? o.length : 0, pipes:pl ? uniq(pl.map(x=>x.attributes.OPERATOR)).length : null, ops:pl ? uniq(pl.map(x=>tcU(x.attributes.OPERATOR))).slice(0,3) : []}; },
     near: async()=>{ const j = s.layers.juris; if(j && j.status==="ok" && j.name) return {inside:j.name};
       const f = await chkQuery(CHK.cities, {...ptGeomS(s), distance:8047, units:"esriSRUnit_Meter"}, {outFields:"CITY_NAME", returnGeometry:true, outSR:4326, maxAllowableOffset:0.0005});
-      let best = null; for(const x of f){ const d = minDistMi(s, x.geometry && x.geometry.rings || []); if(d != null && (!best || d < best.mi)) best = {nearest:titleCase(x.attributes.CITY_NAME || x.attributes.city_name), mi:d}; }
-      return best || {nearest:null}; }
+      const all = []; for(const x of f){ const d = minDistMi(s, x.geometry && x.geometry.rings || []), nm = titleCase(x.attributes.CITY_NAME || x.attributes.city_name);
+        if(d == null || !nm) continue; const k = all.find(c=>c.name===nm); if(k) k.mi = Math.min(k.mi, d); else all.push({name:nm, mi:d}); }
+      all.sort((a,b)=>a.mi-b.mi); const best = all[0];
+      // a farther, bigger city can hold the ETJ (up to 5 mi at 100,000+ people), so every city within 5 mi is named
+      return best ? {nearest:best.name, mi:best.mi, others:all.slice(1).filter(c=>c.mi <= 5).slice(0,3)} : {nearest:null}; }
   };
   await Promise.all(Object.entries(tasks).map(async ([k, fn])=>{ X[k] = {status:"wait"};
     try { X[k] = {status:"ok", ...(await withTimeout(fn(), 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
@@ -129,6 +132,7 @@ function checksFor(s){
   // 1. Flood beyond the FEMA line
   { const f = L.flood, f2 = X.flood2, ok = f && f.status === "ok"; let b = "";
     if(!f || f.status === "wait") b = waitBody;
+    else if(f.status === "none") b = `<p class="chk-big">No FEMA flood study here</p><ul class="chk-list"><li>FEMA's flood map has no study for this tract. That means unstudied, not cleared.</li><li>The city or county floodplain administrator says what this ground is regulated to. Streams and low ground can still flood.</li></ul><p class="chk-next">Look further: <a href="${CHK.link.estBfe}" target="_blank" rel="noopener">estimated flood heights where FEMA has none</a>, <a href="${CHK.link.fmcv}" target="_blank" rel="noopener">pending FEMA map changes</a>.</p>`;
     else if(!ok) b = failBody("FEMA flood map");
     else { const share = f.shareSFHA || 0, zones = (f.zonesOnTract||[]).join(", ");
       b = `<p class="chk-big">${share ? "About " + fmt(share*100,0) + "% in the mapped 1% floodplain" : "No mapped 1% floodplain on the tract"}</p><ul class="chk-list">`
@@ -162,7 +166,7 @@ function checksFor(s){
       else { const etj = nr && nr.status === "ok" && nr.nearest && nr.mi != null;
         b = `<p class="chk-big">${etj && nr.mi <= 5 ? `Unincorporated, ${fmt(nr.mi,1)} mi from ${esc(nr.nearest)}` : "Unincorporated county land"}</p>`
           + `<ul class="chk-list"><li>Outside mapped city limits. Texas counties have no general zoning; the county regulates subdivision (platting), floodplain and septic.</li>`
-          + (etj && nr.mi <= 5 ? `<li>Texas cities hold an extraterritorial jurisdiction (ETJ) of ½ mile to 5 miles past their limits, by population. At ${fmt(nr.mi,1)} mi, this tract may be in the ${esc(nr.nearest)} ETJ, where city platting rules can apply. The city's ETJ map confirms it.</li>`
+          + (etj && nr.mi <= 5 ? `<li>Texas cities hold an extraterritorial jurisdiction (ETJ) of ½ mile to 5 miles past their limits, by population. At ${fmt(nr.mi,1)} mi, this tract may be in the ${esc(nr.nearest)} ETJ, where city platting rules can apply.${nr.others && nr.others.length ? ` Also within 5 miles: ${esc(nr.others.map(c=>`${c.name} (${fmt(c.mi,1)} mi)`).join(", "))}. A farther, larger city's ETJ can reach farther (½ mile under 5,000 people, 5 miles at 100,000 or more).` : ""} The city's ETJ map confirms it.</li>`
             + `<li>Owners can petition to leave an ETJ. The petition needs a map and a description of the land: lot and block if it is platted, otherwise metes and bounds, which is survey work. Some land can't be released by petition, such as land near a military base and, since September 2025, tracts under 12 acres and single subdivision lots in the Fort Worth ETJ. The city confirms eligibility.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : nr && nr.status === "ok" ? `<li>No city limits within about 5 miles, so no city ETJ is likely.</li>` : `<li>The nearest-city lookup didn't answer this time, so a city ETJ isn't ruled out. The county or the nearest city confirms it.</li>`)
           + `</ul>`; }
       const platted = r.lot || r.block || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD|PHASE)\b/i.test(s.legal||"");
@@ -224,7 +228,8 @@ function drawDirtPic(s){
 /* ===== Cited due diligence checklist: rules, not an AI opinion ===== */
 function ddItems(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (t, v, src) => out.push({t, v, src});
-  const f = L.flood; if(f && f.status === "ok"){ if(f.shareSFHA > 0) add("Floodplain on the tract: set finished floor and pad elevations against the base flood elevation.", "Elevation certificate or topographic survey; the floodplain administrator", "FEMA NFHL");
+  const f = L.flood; if(f && f.status === "none") add("FEMA has no flood study for this tract. Ask the city or county what flood rules apply before you set a pad or floor.", "The local floodplain administrator", "FEMA NFHL panel coverage");
+  if(f && f.status === "ok"){ if(f.shareSFHA > 0) add("Floodplain on the tract: set finished floor and pad elevations against the base flood elevation.", "Elevation certificate or topographic survey; the floodplain administrator", "FEMA NFHL");
     if(!s.sample && f.cover != null && f.cover >= 0.02 && f.cover < 0.95) add("Part of the tract has no FEMA flood study. Ask the city or county drainage office what they regulate to.", "The local floodplain administrator", "FEMA NFHL panel coverage"); }
   const w = L.wet; if(w && w.status === "ok" && w.share > 0) add("Mapped wetlands touch the tract. Map lines are not a delineation.", "A wetland delineation by an environmental consultant", "USFWS National Wetlands Inventory");
   const wa = L.water; if(wa && wa.status === "ok" && wa.crossing) add("A mapped stream crosses the tract. Crossings and fill near it may need a federal permit.", "An environmental consultant; the US Army Corps of Engineers district", "USGS National Hydrography Dataset");
@@ -232,7 +237,7 @@ function ddItems(s){
     if(ww.sewer && !ww.sewer.length) add("No sewer provider mapped. Get a septic site evaluation before you set a lot layout.", "A licensed site evaluator; the county OSSF office", "PUC sewer CCN map; NRCS soil survey");
     if(ww.districts && ww.districts.length) add(`The tract sits in ${ww.districts[0]}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
   const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name || (s.sample && j.text && !/outside/i.test(j.text))) add(`Confirm the zoning district and allowed uses with the ${j.name ? "City of " + titleCase(j.name) : "city"}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
-    else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(`Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
+    else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(nr.others && nr.others.length ? `Ask ${[nr.nearest, ...nr.others.map(c=>c.name)].join(" and ")} whether the tract is in either city's ETJ and which platting rules apply.` : `Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else if(nr && nr.status !== "ok") add("Ask the county and the nearest city whether the tract is in a city ETJ before dividing the land.", "County engineer; city planning department", "TxGIO city boundaries; Local Government Code ch. 42 and 232");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
   const legal = s.legal || ""; if(legal && !/\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD)\b/i.test(legal)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
@@ -264,10 +269,17 @@ document.addEventListener("toggle", e=>{ if(e.target && e.target.id === "more" &
 /* ===== Broker card: one page, "Site screened", every line with its record ===== */
 function cardLines(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (k, v, src) => out.push({k, v, src});
+  // a line that wasn't read stays on the card as "not read", so a missing line never passes for a clean one
+  const NR = "Not read this time; check before relying on this card";
   const f = L.flood; if(f && f.status === "ok") add("Flood", f.shareSFHA ? `About ${fmt(f.shareSFHA*100,0)}% in the mapped 1% floodplain` : "No mapped 1% floodplain on the tract", "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
+  else if(f && f.status === "none") add("Flood", "No FEMA flood study here (unstudied, not cleared)", "FEMA NFHL"); else add("Flood", NR, "FEMA NFHL");
   const w = X.water; if(w && w.status === "ok"){ const u = v => !v ? "Not read this time" : v.length ? v.join("; ") : "No certificated provider mapped"; add("Water", u(w.water), "PUC CCN map"); add("Sewer", u(w.sewer), "PUC CCN map"); }
-  const j = L.juris; if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : j.text || "Outside mapped city limits", "TxGIO city boundaries");
-  const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract", "TxDOT roadway inventory");
+  else add("Water and sewer", NR, "PUC CCN map");
+  const j = L.juris, nr = X.near, etj = nr && nr.status === "ok" && nr.nearest && nr.mi != null && nr.mi <= 5;
+  if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : (j.text || "Outside mapped city limits") + (etj ? `; ${fmt(nr.mi,1)} mi from ${nr.nearest}, so it may be in a city ETJ` : ""), "TxGIO city boundaries");
+  else add("Jurisdiction", NR, "TxGIO city boundaries");
+  const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract (not proof of legal access)" : "No mapped public road touches the tract", "TxDOT roadway inventory");
+  else add("Road", NR, "TxDOT roadway inventory");
   const t = L.terrain; if(t && t.status === "ok") add("Terrain", `About ${fmt(t.relief,0)} ft of relief, average slope about ${fmt(t.meanSlope,1)}%`, "USGS 3DEP lidar");
   const wet = L.wet; if(wet && wet.status === "ok") add("Wetlands", wet.share > 0 ? `Mapped wetlands on about ${fmt(wet.share*100,0)}% of the tract` : "None mapped on the tract", "USFWS NWI");
   return out;
@@ -278,7 +290,7 @@ function openCard(){
   box.innerHTML = `<p class="sscard-k">Site screened · ${esc(when)}</p><h2>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</h2>`
     + `<p class="sscard-sub">${s.pin ? "" : esc(acTxt(s.acres)) + " acres (appraisal mapping)"}${s.county ? ` · ${esc(titleCase(s.county))} County` : ""}</p>`
     + `<dl>${lines.map(x=>`<dt>${esc(x.k)}</dt><dd>${esc(x.v)}<small>${esc(x.src)}</small></dd>`).join("")}</dl>`
-    + `<p class="sscard-foot">Public records, read ${esc(when)}, with the free ASC Site Screen. Tract lines are from appraisal mapping; a boundary survey sets them. Re-run it: ${esc(shareURL(s))}</p>`;
+    + `<p class="sscard-foot">Public records, read ${esc(when)}, with the free ASC Site Screen. Not a survey, a flood determination or a title report, and public records can be wrong. Tract lines are from appraisal mapping; only a boundary survey locates them on the ground. Re-run it: ${esc(shareURL(s))}</p>`;
   if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); track("card_open", {});
 }
 function initChecksUI(){
