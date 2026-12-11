@@ -1321,6 +1321,21 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 @media (prefers-reduced-motion:reduce){#asc-screen #sheet.pulse [data-l].hot{animation:none}}
 @media print{#asc-screen .stage{background:none;border:0;box-shadow:none;padding:0;margin:0}#asc-screen .stage-head,#asc-screen .chk-show{display:none!important}#asc-screen .stage .sheet-wrap{box-shadow:none}}
 #asc-screen .stage .viewbar button[aria-selected="true"]{color:#120d09!important}
+/* ===== One clip across both stepped sides; the run starts bottom center between the Soils and Lidar terrain plates ===== */
+@media (min-width:981px){
+  #asc-screen .sh .dl-media .wk-media{translate:none;scale:1}
+  #asc-screen .sh .dl-media .wk-m>video,#asc-screen .sh .dl-media .wk-m>img{left:0;right:auto;width:252%;transform:none;transition:none}
+  #asc-screen .sh .dr-screen video{position:absolute;inset:0 0 0 auto;width:252%;height:100%;object-fit:cover;transform:none}
+  #asc-screen .sh .dl-media .wk-scrim{background:linear-gradient(0deg,rgba(9,7,5,.97),rgba(9,7,5,.7) 24%,transparent 48%)}
+  #asc-screen .sh-run{position:absolute;z-index:4;left:0;right:0;margin:0 auto;bottom:222px;width:calc(260%/12.6 - 18px);pointer-events:auto;opacity:0;animation:sh-in .8s ease 1.4s forwards}
+  #asc-screen .sh-run .dr-open{display:flex;margin:0 auto}
+}
+#asc-screen .sh-run .dr-pop{margin:0}
+#asc-screen .sh .sh-run .dr-pop .dr-steps{justify-content:center}
+#asc-screen .sh .sh-run .dr-pop .dr-steps button{font-size:9px!important;padding:4px 6px 5px}
+@media (max-width:980px){#asc-screen .sh-run{position:relative;order:2;margin:6px 20px 26px}#asc-screen .sh .sh-run .dr-pop .dr-steps button{font-size:10px!important;padding:5px 8px 6px}}
+@media (max-width:980px){#asc-screen .sh-dl{order:3}#asc-screen .sh-dr{order:4}#asc-screen .sh-cols{order:5}}
+@media (prefers-reduced-motion:reduce){#asc-screen .sh-run{animation:none;opacity:1}}
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
