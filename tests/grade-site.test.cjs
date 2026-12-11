@@ -113,3 +113,31 @@ test('outlines: holes, extra shapes and open lines are refused; DXF arcs stay ar
   a.ok(d.arcs); a.ok(Math.abs(area - (10000 + Math.PI * 2500 / 2)) < 60, String(area));
   a.ok(d.ring.some(([x, y]) => y > 140)); // the arc's top, about 150
 });
+
+test('compare: identical surfaces, a datum-only offset, a real change, and near/far gaps', () => {
+  // a flat 2.5-acre area (330 x 330 ft) on a 5 ft grid
+  const g = grid(80, () => 600), pad = sq(35, 35, 330), checked = {datum: true, align: true, control: true};
+  const same = S.surfaceDiff(g, g.z.slice(), pad);
+  a.equal(same.aboveCY, 0); a.equal(same.belowCY, 0); a.equal(same.uniformOffset, false);
+  a.equal(S.compareVerdict(same, 'topo', checked).withhold, false);
+  a.equal(S.compareVerdict(same, 'topo', {}).status, 'Alignment unverified'); // nothing changed, but nothing proves it either
+  // the same ground on a reference 0.50 ft lower: about 2,017 CY on paper, and none of it is dirt
+  const shifted = S.surfaceDiff(g, g.z.map(v => v + 0.5), pad);
+  a.ok(Math.abs(shifted.aboveCY - 330 * 330 * 0.5 / 27) < 120, String(shifted.aboveCY));
+  a.equal(shifted.uniformOffset, true); a.ok(Math.abs(shifted.medianFt - 0.5) < 1e-6);
+  for(const c of [{}, checked]){ const v = S.compareVerdict(shifted, 'topo', c); a.equal(v.withhold, true); a.ok(v.reasons.includes('offset')); }
+  a.equal(S.compareVerdict(shifted, 'design', checked).withhold, true);
+  // a real change: a 100 x 100 ft stockpile 3 ft high in one corner; the rest unchanged
+  const pile = g.z.map((v, k) => { const i = k % 80, j = Math.floor(k / 80), x = i * 5 + 2.5, y = 400 - (j * 5 + 2.5); return x > 50 && x < 150 && y > 50 && y < 150 ? v + 3 : v; });
+  const ch = S.surfaceDiff(g, pile, pad);
+  a.equal(ch.uniformOffset, false); a.ok(Math.abs(ch.aboveCY - 100 * 100 * 3 / 27) < 60, String(ch.aboveCY)); a.equal(ch.belowCY, 0);
+  a.equal(S.compareVerdict(ch, 'topo', checked).withhold, false); a.equal(S.compareVerdict(ch, 'topo', checked).status, 'Change measured');
+  a.equal(S.compareVerdict(ch, 'topo', {datum: true, align: true}).withhold, true); // control checks still missing
+  // near gap: public ground missing inside the compared area withholds the quantity
+  const holed = {...g, z: g.z.map((v, k) => { const i = k % 80, j = Math.floor(k / 80); return i > 30 && i < 36 && j > 30 && j < 36 ? NaN : v; })};
+  const near = S.surfaceDiff(holed, pile, pad); a.ok(near.gapSqft > 0); a.equal(S.compareVerdict(near, 'topo', checked).status, 'Incomplete');
+  // far gap: missing ground outside the compared area changes nothing
+  const farG = {...g, z: g.z.map((v, k) => (k % 80) > 74 && Math.floor(k / 80) > 74 ? NaN : v)};
+  const far = S.surfaceDiff(farG, pile, pad); a.equal(far.gapSqft, 0); a.equal(far.aboveCY, ch.aboveCY);
+  a.equal(S.compareVerdict(far, 'topo', checked).withhold, false);
+});

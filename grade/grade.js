@@ -597,6 +597,7 @@ async function buildBrief(){
     <div id="briefAerialSlot"></div>
     <h2>Grade Options</h2>${table.outerHTML}
     ${site ? `<h2>Whole Site</h2>${site}` : ""}
+    ${S.surfCompare ? `<h2>Surface Comparison</h2><p><b>${esc(S.surfCompare.status)}.</b> ${S.surfCompare.status !== S.surfCompare.alignment ? esc(S.surfCompare.alignment) + ". " : ""}${esc(S.surfCompare.file)} against the public lidar: above reference on ${fmt(S.surfCompare.aboveSqft / SQFT_AC, 2)} ac${S.surfCompare.above != null ? ` (about ${yards(S.surfCompare.above)} CY)` : ""}, below on ${fmt(S.surfCompare.belowSqft / SQFT_AC, 2)} ac${S.surfCompare.below != null ? ` (about ${yards(S.surfCompare.below)} CY)` : ""}.${S.surfCompare.withhold ? " Quantity withheld until the comparison is verified." : ""}</p>` : ""}
     <p>${esc($("#compareAssumptions").textContent)} Cut is in-place; fill is compacted.</p>
     <h2>Assumptions</h2><p>${esc(assumptions)}</p>
     <h2>Verify First</h2><p>Confirm the site elevations, limits, soil factors and proposed grades before bidding final quantities.</p>
@@ -690,6 +691,7 @@ function setSoilFactors(){
     : "No mapped soil here, so shrink and swell are typical values. Change them if you know the soil.";
 }
 function clearResult(){
+  S.surfLoaded = null; S.surfCompare = null; if($("#surfOut")) $("#surfOut").innerHTML = ""; // a loaded surface belongs to the old run
   if(S.overlay){ map.removeLayer(S.overlay); S.overlay = null; } layers.section.clearLayers(); layers.labels.clearLayers(); S.heatURL = null; S.secAnim++;
   $("#phoneBar").hidden = true; $("#sitePanel").hidden = true; $("#surfOut").innerHTML = ""; $("#balanceOut").textContent = "";
   $("#detail").hidden = true; $("#legend").hidden = true; $("#result").innerHTML = ""; $("#resultDetails").innerHTML = ""; $("#answerLive").textContent = ""; S.res = null; renderCompare(null);
@@ -1233,20 +1235,35 @@ $("#surfFile").addEventListener("change", async e => {
   const z = G.surfaceGrid(S.gridUS, surf, (e2, n2) => { const [lng, lat] = proj4(code, "EPSG:4326", [e2, n2]); return P.f([lng, lat]); });
   let hit = 0; for(const v of z) if(v === v) hit++;
   if(!hit) return bad(`None of that surface falls on this site in ${esc(ZONES[$("#zone").value].name)}. Check the zone under CAD files, and that the file is in US survey feet.`);
-  const design = $("#surfKind").value === "design", d = G.surfaceDiff(S.gridUS, z, design ? S.pad : null);
   // what was read: units, coordinate system, hidden triangles and the surface's own area, so a wrong file shows up here
-  const read = isXML ? `<p class="hint">Read ${fmt(surf.faces.length, 0)} triangles covering ${fmt(surf.sqft / SQFT_AC, 2)} acres${surf.hidden ? `; skipped ${fmt(surf.hidden, 0)} the file marks hidden` : ""}. Units: ${surf.unitGiven ? ({ussurveyfoot: "US survey feet", foot: "feet", internationalfoot: "international feet", meter: "meters", millimeter: "millimeters", centimeter: "centimeters", kilometer: "kilometers"}[surf.unit.replace(/[\s_-]/g, "").toLowerCase()] || esc(surf.unit)) : "not stated, read as US survey feet"}. Coordinates: ${surf.epsg ? esc(ZONES[surf.epsg].name) : surf.csName ? esc(surf.csName) + ", read in the zone under CAD files" : "not stated, read in the zone under CAD files"}. A difference only counts as ground moved once the file's units and a control point are checked.</p>`
+  const read = isXML ? `<p class="hint">Read ${fmt(surf.faces.length, 0)} triangles covering ${fmt(surf.sqft / SQFT_AC, 2)} acres${surf.hidden ? `; skipped ${fmt(surf.hidden, 0)} the file marks hidden` : ""}. Units: ${surf.unitGiven ? ({ussurveyfoot: "US survey feet", foot: "feet", internationalfoot: "international feet", meter: "meters", millimeter: "millimeters", centimeter: "centimeters", kilometer: "kilometers"}[surf.unit.replace(/[\s_-]/g, "").toLowerCase()] || esc(surf.unit)) : "not stated, read as US survey feet"}. Coordinates: ${surf.epsg ? esc(ZONES[surf.epsg].name) : surf.csName ? esc(surf.csName) + ", read in the zone under CAD files" : "not stated, read in the zone under CAD files"}.</p>`
     : `<p class="hint">Read ${fmt(surf.pts.length, 0)} points, as US survey feet in the zone under CAD files.</p>`;
-  if(!d.sqft) return bad(design ? "The surface doesn't reach into the outline." : "The surface doesn't overlap the area read.");
-  drawHeat({depth: d.depth}, false);
-  const back = `<button class="btn small" type="button" id="surfBack">Show the grade map again</button>`;
-  out.innerHTML = design
-    ? `<table class="nums"><tr><th>Against your design, inside the outline</th><td>cut ${yards(d.cutCY)} CY · fill ${yards(d.fillCY)} CY</td></tr><tr><th>Covered</th><td>${fmt(d.sqft, 0)} of the ${fmt(S.res.padSqft, 0)} sq ft outline${d.sqft < S.res.padSqft * 0.95 ? " (the design doesn't cover all of it)" : ""}</td></tr></table>
-       <p class="hint">Straight surface-to-ground volumes, with no topsoil, section or shrink applied. The map now shows design minus ground.</p>${read}${back}`
-    : `<p>Since the lidar ${S.lidar && S.lidar.year ? `flight in ${S.lidar.year}` : "was read"}, across ${fmt(d.sqft / SQFT_AC, 2)} acres the surface you loaded sits up to ${fmt(d.maxUp, 1)} ft higher and ${fmt(d.maxDown, 1)} ft lower: about ${yards(d.fillCY)} CY added and ${yards(d.cutCY)} CY removed.</p>
-       <p class="hint">Differences under a few tenths of a foot are within the lidar's error. The map now shows the newer surface minus the lidar. Where the ground has changed, the yards above are off by about that much.</p>${read}${back}`;
-  $("#surfBack").addEventListener("click", () => { drawHeat(S.res, false); out.innerHTML = ""; });
+  S.surfLoaded = {z, read, name: f.name}; renderSurf();
 });
+// draw the comparison for the loaded surface; runs again when the kind or a check box changes
+function renderSurf(){
+  const out = $("#surfOut"), L0 = S.surfLoaded; if(!L0 || !S.res) return;
+  const kind = $("#surfKind").value, design = kind === "design", d = G.surfaceDiff(S.gridUS, L0.z, design ? S.pad : null);
+  if(!d.sqft){ S.surfCompare = null; out.innerHTML = `<p class="bad">${design ? "The surface doesn't reach into the outline." : "The surface doesn't overlap the area read."}</p>`; return; }
+  const v = G.compareVerdict(d, kind, {datum: $("#chkDatum").checked, align: $("#chkAlign").checked, control: $("#chkControl").checked});
+  drawHeat({depth: d.depth}, false);
+  const ac = sq => `${fmt(sq / SQFT_AC, sq < SQFT_AC ? 2 : 1)} ac`, ref = `the public lidar${S.lidar && S.lidar.year ? ` (flown ${S.lidar.year})` : ""}`;
+  const why = {gap: `About ${fmt(sig(d.gapSqft, 2), 0)} sq ft of the compared area has no data on one side, so the total can't be given.`,
+    offset: `The whole surface sits about ${fmt(Math.abs(d.medianFt), 2)} ft ${d.medianFt > 0 ? "above" : "below"} the reference, almost evenly (spread ${fmt(d.spreadFt, 2)} ft). That is what a vertical datum or reference difference looks like, not dirt moved, so no quantity is given. Check both against one control point.`,
+    unverified: "Until the three checks above are done, a difference here is a difference between two references, not a change in the ground, so no change quantity is given."};
+  const rows = `<tr><th>Above reference</th><td>${ac(d.aboveSqft)}, up to ${fmt(d.maxUp, 1)} ft${v.withhold ? "" : ` · about ${yards(d.aboveCY)} CY`}</td></tr>
+    <tr><th>Below reference</th><td>${ac(d.belowSqft)}, up to ${fmt(d.maxDown, 1)} ft${v.withhold ? "" : ` · about ${yards(d.belowCY)} CY`}</td></tr>
+    <tr><th>Compared</th><td>${ac(d.sqft)}${design && d.sqft < S.res.padSqft * 0.95 ? ` of the ${ac(S.res.padSqft)} outline` : ""} against ${ref}</td></tr>
+    <tr><th>Status</th><td><b>${esc(v.status)}</b>${v.status !== v.alignment ? ` · ${esc(v.alignment)}` : ""}</td></tr>`;
+  out.innerHTML = `<table class="nums">${rows}</table>
+    ${v.reasons.map(r => `<p class="warnline">${why[r]}</p>`).join("")}
+    <p class="hint">${design ? "Above reference means the design sits higher than the ground (fill); below means cut. Straight surface-to-ground volumes, with no topsoil, section or shrink applied." : "Above and below are measured against the lidar, not against what the ground was at any date."} Differences under about 0.1 ft are within the lidar's error. Planning only: this is not a survey and the confidence rating is not a survey accuracy.</p>
+    ${L0.read}<button class="btn small" type="button" id="surfBack">Show the grade map again</button>`;
+  S.surfCompare = {kind, status: v.status, alignment: v.alignment, withhold: v.withhold, file: L0.name,
+    above: v.withhold ? null : d.aboveCY, below: v.withhold ? null : d.belowCY, aboveSqft: d.aboveSqft, belowSqft: d.belowSqft};
+  $("#surfBack").addEventListener("click", () => { drawHeat(S.res, false); out.innerHTML = ""; S.surfLoaded = null; S.surfCompare = null; });
+}
+for(const id of ["surfKind", "chkDatum", "chkAlign", "chkControl"]) $("#" + id).addEventListener("change", renderSurf);
 
 /* grade limits: read the ground at a tapped point (USGS 3DEP) and set the lowest finish above it */
 $("#pickBtn").addEventListener("click", () => {

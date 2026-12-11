@@ -281,19 +281,43 @@ function surfaceGrid(grid, surf, toLocal){
   return out;
 }
 /* Surface minus ground inside `pad` (or everywhere they overlap when pad is null): + raise (fill), - lower (cut). */
+/* Surface minus the public ground (the reference): + above reference, - below. With a pad, only inside it.
+   Also reports gaps (cells in the compared area where one side has no data) and how uniform the difference is:
+   a near-constant offset over the whole area is what a vertical datum or reference difference looks like. */
 function surfaceDiff(grid, surfZ, pad){
-  const {nx, ny, dx, dy, x0, ytop, z} = grid, cell = dx * dy, depth = new Float32Array(nx * ny).fill(NaN);
-  let up = 0, down = 0, cells = 0, maxUp = 0, maxDown = 0;
+  const {nx, ny, dx, dy, x0, ytop, z} = grid, cell = dx * dy, depth = new Float32Array(nx * ny).fill(NaN), ds = [];
+  let up = 0, down = 0, cells = 0, maxUp = 0, maxDown = 0, gaps = 0, area = 0, aboveC = 0, belowC = 0;
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
-    const k = j * nx + i, a = surfZ[k], b = z[k]; if(!(a === a && b === b)) continue;
-    if(pad && !E.inPoly(x0 + (i + 0.5) * dx, ytop - (j + 0.5) * dy, pad)) continue;
-    const d = a - b; depth[k] = d; cells++;
+    const k = j * nx + i, a = surfZ[k], b = z[k];
+    const inPad = pad ? E.inPoly(x0 + (i + 0.5) * dx, ytop - (j + 0.5) * dy, pad) : a === a; // compared area: the pad, or where the surface reaches
+    if(!inPad) continue; area++;
+    if(!(a === a && b === b)){ gaps++; continue; }
+    const d = a - b; depth[k] = d; cells++; ds.push(d);
     if(d > 0){ up += d * cell; if(d > maxUp) maxUp = d; } else { down -= d * cell; if(-d > maxDown) maxDown = -d; }
+    if(d > NOISE_FT) aboveC++; else if(d < -NOISE_FT) belowC++;
   }
-  return {fillCY: up / CY, cutCY: down / CY, sqft: cells * cell, maxUp, maxDown, depth};
+  const med = median(ds), mad = median(ds.map(v => Math.abs(v - med)));
+  return {fillCY: up / CY, cutCY: down / CY, aboveCY: up / CY, belowCY: down / CY, sqft: cells * cell, areaSqft: area * cell, gapSqft: gaps * cell,
+    aboveSqft: aboveC * cell, belowSqft: belowC * cell, maxUp, maxDown, medianFt: med, spreadFt: mad,
+    uniformOffset: ds.length > 10 && Math.abs(med) >= UNIFORM.min && mad <= UNIFORM.spread, depth};
+}
+const NOISE_FT = 0.1, UNIFORM = {min: 0.1, spread: 0.05};
+function median(a){ if(!a.length) return 0; const b = Float64Array.from(a).sort(), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+/* What a surface comparison may say. A difference from the public ground is only a change in the ground once the
+   vertical datum and units are documented, the grids are aligned and control checks agree; until then it is
+   reported as above or below the reference, without a change quantity. A uniform offset, or a gap in the
+   compared area, withholds the quantity whatever is checked. */
+function compareVerdict(d, kind, checks){
+  const verified = !!(checks && checks.datum && checks.align && checks.control);
+  const reasons = [];
+  if(d.gapSqft > 0) reasons.push("gap");
+  if(d.uniformOffset) reasons.push("offset");
+  if(kind === "topo" && !verified) reasons.push("unverified");
+  return {verified, alignment: verified ? "Alignment checked" : "Alignment unverified", withhold: reasons.length > 0, reasons,
+    status: reasons.includes("gap") ? "Incomplete" : reasons.includes("offset") ? "Reference offset" : reasons.includes("unverified") ? "Alignment unverified" : kind === "topo" ? "Change measured" : "Against design"};
 }
 
 const api = {perimeter, drainage, walls, confidence, encodeShare, decodeShare, siteTotals, balanceTogether,
-  parseKML, parseGeoJSON, parseDXF, parseKMLOutline, parseGeoJSONOutline, parseDXFOutline, parseLandXML, parseCSVPoints, surfaceGrid, surfaceDiff};
+  parseKML, parseGeoJSON, parseDXF, parseKMLOutline, parseGeoJSONOutline, parseDXFOutline, parseLandXML, parseCSVPoints, surfaceGrid, surfaceDiff, compareVerdict};
 if(typeof module !== "undefined" && module.exports) module.exports = api; else root.GradeSite = api;
 })(typeof window !== "undefined" ? window : globalThis);

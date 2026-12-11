@@ -224,6 +224,12 @@
       </label>
       <label class="lab">File<input type="file" id="surfFile" accept=".xml,.landxml,.csv,.txt"></label>
     </div>
+    <fieldset class="alignChecks" id="alignChecks">
+      <legend>Before a difference counts as change in the ground</legend>
+      <label><input type="checkbox" id="chkDatum"> The file's vertical datum and units are documented (NAVD88, US survey feet)</label>
+      <label><input type="checkbox" id="chkAlign"> Its grid lines up with the ground: same State Plane zone, checked on a fixed feature</label>
+      <label><input type="checkbox" id="chkControl"> Control checks agree: a benchmark or hard surface reads the same in both</label>
+    </fieldset>
     <div id="surfOut" aria-live="polite"></div>
   </div>
   <div class="card dl">

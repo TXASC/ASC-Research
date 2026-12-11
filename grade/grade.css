@@ -415,3 +415,10 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,.linkbtn:focus-visibl
   .compareTable th,.compareTable td{color:#000}
   .gradePick{color:#000}
 }
+
+/* surface comparison: alignment checks and withheld-quantity lines */
+.alignChecks{border:1px solid var(--line,#3a332b);border-radius:10px;padding:10px 12px;margin:12px 0 0;display:grid;gap:8px}
+.alignChecks legend{font-weight:600;padding:0 6px}
+.alignChecks label{display:flex;gap:10px;align-items:flex-start;min-height:32px;line-height:1.35}
+.alignChecks input{width:20px;height:20px;flex:none;margin-top:1px}
+.warnline{border-left:3px solid #e0a33a;padding:6px 10px;margin:8px 0;background:rgba(224,163,58,.08)}
