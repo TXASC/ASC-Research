@@ -747,3 +747,6 @@ h3,.adj-h{font-family:var(--bd);font-stretch:normal;font-weight:600;letter-spaci
   .sscard-dlg::backdrop{background:none}
   .b-card,.b-card *{background:#fff!important;color:#111!important}
 }
+/* links on the dark ground read in brass, not red */
+.linkbtn,.res-sub a,.res-rec a{color:var(--brass-l)}
+.res-rec b,.res-rec strong{color:var(--brass)}

@@ -730,6 +730,9 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
   #asc-screen .sscard-dlg::backdrop{background:none}
   #asc-screen .b-card,#asc-screen .b-card *{background:#fff!important;color:#111!important}
 }
+/* links on the dark ground read in brass, not red */
+#asc-screen .linkbtn,#asc-screen .res-sub a,#asc-screen .res-rec a{color:var(--brass-l)}
+#asc-screen .res-rec b,#asc-screen .res-rec strong{color:var(--brass)}
 
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
