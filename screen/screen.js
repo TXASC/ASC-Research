@@ -2009,7 +2009,7 @@ function paintWorkflow(){
   const pct = Math.round(done/WF.length*100); document.querySelectorAll(".wf-bar i").forEach(b=>b.style.width = pct+"%");
   renderPanelHead();
   const c = s && !s.sample ? layerCounts(s) : null, fin = done===WF.length, full = fin && (!c || (!c.fail.length && !c.wait.length));
-  const ms = $("#monState"); if(ms){ ms.textContent = busy ? `Working, ${done} of ${WF.length}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "Standing by"; ms.classList.toggle("run", busy); }
+  const ms = $("#monState"); if(ms){ ms.textContent = busy ? `Working, ${done} of ${WF.length}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "Builds as records come in"; ms.classList.toggle("run", busy); }
   paintPlates();
   const ws = $("#wfState"); if(ws) ws.textContent = busy ? `Step ${Math.min(done+1, WF.length)} of ${WF.length}, ${WF[Math.min(done, WF.length-1)].t}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "";
 }
@@ -2148,7 +2148,8 @@ function heroStage(){
   const walk = $("#shWalk"); if(!walk) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, save = (navigator.connection||{}).saveData;
   const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","topo","soils"], DUR = 7000;
-  let cur = null, timer = 0, hold = false, seen = false;
+  let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
+  const PLATE = {boundary:"parcel", flood:"flood", topo:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
   const pick = (k, user) => {
     if(k === cur) return; const prev = cur; cur = k;
@@ -2157,11 +2158,12 @@ function heroStage(){
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
       const v = m.querySelector("video"); if(!v) return;
       if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); } else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+    document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
     if(user) track("hero_walk", {item:k});
     walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
     clearTimeout(timer); if(!reduce && ORDER.includes(k)) timer = setTimeout(next, DUR);
   };
-  const next = () => { if(hold || !seen){ timer = setTimeout(next, 800); return; } pick(ORDER[(ORDER.indexOf(cur)+1) % ORDER.length]); };
+  const next = () => { if(hold || paused || !seen){ timer = setTimeout(next, 800); return; } pick(ORDER[(ORDER.indexOf(cur)+1) % ORDER.length]); };
   walk.style.setProperty("--dur", DUR+"ms");
   tabs.forEach(b => { b.addEventListener("click", () => pick(b.dataset.k, true)); b.addEventListener("keydown", e => {
     if(!/^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight)$/.test(e.key)) return; e.preventDefault(); const vis = tabs.filter(t => !t.closest("li").hidden), i = vis.indexOf(b), d = /Down|Right/.test(e.key) ? 1 : -1, n = vis[(i+d+vis.length) % vis.length]; n.focus(); pick(n.dataset.k, true); }); });
@@ -2171,6 +2173,12 @@ function heroStage(){
   const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
   if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
+  const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };
+    pz.addEventListener("click", () => { paused = !paused; paint(); if(!paused){ clearTimeout(timer); timer = setTimeout(next, 2500); } }); paint(); }
+  walk.addEventListener("click", e => { const g = e.target.closest(".wk-go"); if(!g) return; track("hero_walk_go", {item:cur}); $("#loc").value = ""; screen("sample:"+g.dataset.s); });
+  // chapters under the run follow the video
+  const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
+  if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
   pick("boundary");
   const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("mine", true); walk.scrollIntoView({block:"center", behavior:"smooth"}); });
   renderMine(true);

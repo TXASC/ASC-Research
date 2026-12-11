@@ -1167,6 +1167,54 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 @media (prefers-reduced-motion:reduce){#asc-screen .dr-card{animation:none;opacity:1}}
 #asc-screen .dr-scrim{background:linear-gradient(0deg,#090705,rgba(9,7,5,.96) 24%,rgba(9,7,5,.5) 36%,rgba(9,7,5,0) 50%)}
 
+/* ===== Round 5: clarity pass ===== */
+/* plates sit on a solid cap so their labels read over any frame; the step for the record on screen lights up */
+#asc-screen .sh-cols>i:not(.sh-mid),#asc-screen .sh-cols>i[data-st]:not(.sh-mid){background:linear-gradient(90deg,rgba(255,236,205,0) 5%,rgba(255,240,215,.9)) top/100% 2px no-repeat,linear-gradient(180deg,rgba(11,8,6,.95),rgba(11,8,6,.93) 118px,rgba(11,8,6,0) 176px)!important}
+#asc-screen .sh-cols>i:nth-child(n+7):not(.sh-mid){background:linear-gradient(270deg,rgba(255,236,205,0) 5%,rgba(255,240,215,.9)) top/100% 2px no-repeat,linear-gradient(180deg,rgba(11,8,6,.95),rgba(11,8,6,.93) 118px,rgba(11,8,6,0) 176px)!important}
+#asc-screen .sh-cols>i[data-st="ok"]:not(.sh-mid){background:linear-gradient(90deg,rgba(217,179,111,0) 5%,#d9b36f) top/100% 2px no-repeat,linear-gradient(180deg,rgba(11,8,6,.95),rgba(11,8,6,.93) 118px,rgba(11,8,6,0) 176px)!important}
+#asc-screen .sh-cols>i[data-st="ok"]:nth-child(n+7):not(.sh-mid){background:linear-gradient(270deg,rgba(217,179,111,0) 5%,#d9b36f) top/100% 2px no-repeat,linear-gradient(180deg,rgba(11,8,6,.95),rgba(11,8,6,.93) 118px,rgba(11,8,6,0) 176px)!important}
+#asc-screen .sh-cols>i.lit:not(.sh-mid){background:linear-gradient(90deg,#f0cd8c,#f0cd8c) top/100% 3px no-repeat,linear-gradient(180deg,rgba(48,34,18,.97),rgba(30,22,13,.94) 118px,rgba(11,8,6,0) 176px)!important;box-shadow:inset 0 3px 18px -6px rgba(240,205,140,.6)}
+#asc-screen .sh-cols>i.lit .pl svg{stroke:#f0cd8c;filter:drop-shadow(0 0 8px rgba(240,205,140,.6))}
+#asc-screen .sh-cols>i.lit .pl b{color:#fff}
+#asc-screen .sh-cols>i .pl{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#asc-screen .sh-cols>i.lit .pl{transform:translateY(-3px)}
+#asc-screen .pl small{color:rgba(239,228,207,.62)}
+/* light no longer falls across the pictures */
+#asc-screen .sh-cols>i:not(.sh-mid)::before{display:none}
+/* list: a header with pause, readable inactive items */
+#asc-screen .wk-head{position:absolute;z-index:4;left:30px;top:calc(100% - 800px + 196px);display:flex;align-items:center;gap:10px;pointer-events:auto;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-l);text-shadow:0 1px 6px rgba(0,0,0,.95);opacity:0;animation:sh-in .8s ease 1.4s forwards}
+#asc-screen .wk-pause{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid rgba(239,228,207,.35);background:rgba(11,8,6,.85);cursor:pointer}
+#asc-screen .wk-pause svg{width:10px;height:10px;fill:var(--text)}
+#asc-screen .wk-pause .r{display:none}#asc-screen .sh-dl.paused .wk-pause .r{display:block}#asc-screen .sh-dl.paused .wk-pause .p{display:none}
+#asc-screen .wk-pause:hover,#asc-screen .wk-pause:focus-visible{border-color:var(--brass-l)}
+#asc-screen .sh-dl.paused .wk-list button i{animation:none!important;height:0}
+#asc-screen .sh-dl .wk-list{top:calc(100% - 800px + 230px)}
+#asc-screen .sh-dl .wk-list button{color:rgba(239,228,207,.74)!important;font-size:14.5px!important}
+#asc-screen .sh-dl .wk-list button span{color:rgba(239,228,207,.55)!important}
+/* cards: step count, one clear action */
+#asc-screen .sh-dl .wk-cards{height:250px}
+#asc-screen .wk-src b{font-weight:600;color:#fff;margin-right:6px}
+#asc-screen .wk-go{margin-top:12px;padding:8px 14px;border-radius:6px;border:1px solid rgba(217,179,111,.55);background:rgba(11,8,6,.82);color:var(--brass-l);font:600 13px var(--bd);cursor:pointer;transition:background .25s,border-color .25s,color .25s}
+#asc-screen .wk-go:hover,#asc-screen .wk-go:focus-visible{background:var(--brass);border-color:var(--brass);color:#120d09}
+/* the run: chapters that follow the video */
+#asc-screen .dr-steps{list-style:none;margin:12px 0 0;padding:0;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+#asc-screen .dr-steps li{position:relative;padding:6px 10px 8px;border-radius:6px;background:rgba(11,8,6,.82);border:1px solid rgba(239,228,207,.14);font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:rgba(239,228,207,.62);transition:color .3s,border-color .3s,background .3s}
+#asc-screen .dr-steps li.done{color:rgba(239,228,207,.85)}
+#asc-screen .dr-steps li.on{color:#120d09;background:var(--brass-l);border-color:var(--brass-l)}
+@media (max-width:1200px){#asc-screen .dr-steps li{font-size:9.5px;padding:5px 7px 7px}}
+@media (max-width:980px){
+  #asc-screen .wk-head{display:none}
+  #asc-screen .sh-dl .wk-list{top:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:10px 10px 0}
+  #asc-screen .sh-dl .wk-list li[hidden]{display:none}
+  #asc-screen .sh-dl .wk-list button{font-size:12.5px!important;justify-content:center;padding:6px 2px!important}
+  #asc-screen .sh-dl .wk-list button span{display:none}
+  #asc-screen .sh-dl .wk-cards{height:auto;top:64px}
+  #asc-screen .dr-steps{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){#asc-screen .wk-head{animation:none;opacity:1}}
+#asc-screen .dr-screen video{filter:brightness(.86) contrast(1.06) saturate(1.05)}
+#asc-screen .dr-steps{flex-wrap:nowrap}
+
 /* txasc.com: fonts from the site, and Webflow base styles kept out of the tool */
 #asc-screen{--hd:"Source Serif 4",Georgia,serif;--bd:"ASC Inter","Inter",system-ui,sans-serif;font:16px/1.55 var(--bd);color:var(--char);background:var(--ink)}
 #asc-screen label{margin-bottom:0;font-weight:inherit}
