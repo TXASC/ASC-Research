@@ -76,7 +76,7 @@ async function runChecks(s){
       return best || {nearest:null}; }
   };
   await Promise.all(Object.entries(tasks).map(async ([k, fn])=>{ X[k] = {status:"wait"};
-    try { X[k] = {status:"ok", ...(await withTimeout(fn(), k === "septic" ? 30000 : 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
+    try { X[k] = {status:"ok", ...(await withTimeout(fn(), k === "septic" ? 45000 : 16000))}; } catch(e){ X[k] = {status:"fail", err:String(e.message||e)}; }
     if(s === current) renderChecks(s); }));
   X.status = "ok";
   const nr = X.near; s.extra.gov = {etj: nr && nr.status==="ok" && !nr.inside && nr.nearest && nr.mi <= 5 ? {status:"ok", name:nr.nearest, mi:nr.mi} : {status:"ok", name:null}};
@@ -100,7 +100,7 @@ select P.mukey, sum(P.mupolygongeo.STIntersection(@aoi).STArea()) as a,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=0 order by c.comppct_r desc) as r,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=1 order by c.comppct_r desc, ci.interphr desc) as why
 from mupolygon P where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey`;
-  const j = await getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 12000, {tries:2});
+  const j = await getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 14000, {tries:3});
   const rows = (j.Table||[]).slice(1), tot = rows.reduce((t,r)=>t+(+r[1]||0),0) || 1, by = {};
   for(const r of rows){ const k = r[2] || "Not rated"; by[k] = by[k] || {share:0, why:[]}; by[k].share += (+r[1]||0)/tot; if(r[3]) by[k].why.push(r[3]); }
   const top = Object.entries(by).sort((a,b)=>b[1].share-a[1].share)[0];
