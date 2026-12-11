@@ -1059,7 +1059,7 @@ function heroDemo(){
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
   const file = mm("(max-width: 700px)") ? "site-screen-demo-m.mp4" : "site-screen-demo.mp4"; // phone cut has larger captions
   let inView = false, loaded = false;
-  const play = () => { if(!inView || document.hidden) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  const play = () => { if(!inView || document.hidden || v.closest("[hidden]")) return; if(!loaded){ loaded = true; v.preload = "metadata"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
   const pause = () => { if(loaded) v.pause(); };
   const start = () => {
     if("IntersectionObserver" in window){
@@ -2190,8 +2190,13 @@ function heroStage(){
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
   const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
+  // the right-hand steps play a second director-bot clip, paired with the record on the left
+  const rv = $("#shRight"), PAIR = {boundary:"governs", flood:"access", water:"governs", governs:"boundary", access:"flood", topo:"access", dirt:"boundary", soils:"flood"};
+  let rk = null; const right = k => { const c = PAIR[k]; if(!rv || !c || c === rk) return; rk = c; rv.poster = BASE + "img/hero/" + c + ".jpg";
+    if(reduce || save || !seen) return; rv.classList.add("swap");
+    setTimeout(() => { if(rk !== c) return; rv.src = BASE + "img/hero/" + c + ".mp4"; const p = rv.play(); if(p && p.catch) p.catch(()=>{}); rv.classList.remove("swap"); }, 380); };
   const pick = (k, user) => {
-    if(k === cur) return; const prev = cur; cur = k;
+    if(k === cur) return; const prev = cur; cur = k; right(k);
     tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
     walk.querySelectorAll(".wk-c").forEach(c => c.classList.toggle("on", c.dataset.k === k));
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
@@ -2209,7 +2214,7 @@ function heroStage(){
   const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
   walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
   walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
-  const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  const start = () => { seen = true; rk = null; right(cur); const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
   if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
   const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };
@@ -2219,6 +2224,19 @@ function heroStage(){
   const dv = $("#heroDemo"), steps = [...document.querySelectorAll("#drSteps li")];
   steps.forEach(li => li.querySelector("button").addEventListener("click", () => { if(!dv) return; track("hero_chapter", {t:li.dataset.t}); try { dv.currentTime = +li.dataset.t + .2; const p = dv.play(); if(p && p.catch) p.catch(()=>{}); } catch(_){} }));
   if(dv && steps.length) dv.addEventListener("timeupdate", () => { const t = dv.currentTime; let on = 0; steps.forEach((li,i) => { if(t >= +li.dataset.t) on = i; }); steps.forEach((li,i) => { li.classList.toggle("on", i === on); li.classList.toggle("done", i < on); }); });
+  // the run: a small closable player in the corner of the right-hand steps
+  const pop = $("#drPop"), open = $("#drOpen");
+  if(pop && open && dv){
+    const shut = (keep) => { pop.hidden = true; open.hidden = false; dv.pause(); if(keep) try { sessionStorage.setItem("asc_run_closed", "1"); } catch(_){} };
+    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} const p = dv.play(); if(p && p.catch) p.catch(()=>{}); };
+    try { if(sessionStorage.getItem("asc_run_closed") === "1") shut(false); } catch(_){}
+    $("#drClose").addEventListener("click", () => { track("hero_run_close", {}); shut(true); });
+    open.addEventListener("click", () => { track("hero_run_open", {}); show(); });
+    $("#drBig").addEventListener("click", () => { track("hero_run_full", {}); dv.controls = true; dv.muted = true;
+      const fs = dv.requestFullscreen || dv.webkitRequestFullscreen || dv.webkitEnterFullscreen; if(fs) try { const r = fs.call(dv); if(r && r.catch) r.catch(()=>{}); } catch(_){}
+      const p = dv.play(); if(p && p.catch) p.catch(()=>{}); });
+    document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement) dv.controls = false; });
+  }
   pick("boundary");
   const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("mine", true); walk.scrollIntoView({block:"center", behavior:"smooth"}); });
   renderMine(true);
