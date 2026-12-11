@@ -1312,3 +1312,44 @@ button.fc{cursor:pointer}
 .sh .dr-scrim{background:linear-gradient(0deg,#090705,rgba(9,7,5,.85) 16%,rgba(9,7,5,0) 40%),linear-gradient(90deg,rgba(9,7,5,.35),rgba(9,7,5,0) 18%)}
 .sh .dr-card h3{font-size:22px}
 @media (max-width:980px){.sh .dr-card{width:auto}.sh .dr-pop,.sh .dr-open{margin-left:0}.sh .dr-pop .dr-steps button{font-size:10px;padding:5px 8px 6px}}
+/* ===== The sheet is the star: its own stage right under the answer ===== */
+.stage{margin:26px 0 34px;padding:22px 22px 20px;border-radius:16px;background:linear-gradient(180deg,#1b1611,#120e0b);border:1px solid rgba(239,228,207,.14);box-shadow:0 30px 70px -36px rgba(0,0,0,.9)}
+.stage-head{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px}
+.stage-head .kicker{margin:0 0 6px}
+.stage-head h2{margin:0;font:500 clamp(24px,2.6vw,34px)/1.1 var(--hd);color:#fff}
+.stage-lede{margin:8px 0 0;max-width:640px;font-size:14px;line-height:1.5;color:rgba(239,228,207,.78)}
+.stage-acts{display:flex;gap:10px;flex-wrap:wrap}
+.stage .res-grid{grid-template-columns:minmax(0,1fr) 320px}
+.stage .sheet-wrap{border-radius:10px;overflow:hidden;box-shadow:0 22px 50px -22px rgba(0,0,0,.85),0 0 0 1px rgba(239,228,207,.12)}
+.stage:fullscreen{overflow:auto;margin:0;border-radius:0;padding:20px 26px}
+.stage:fullscreen .res-grid{grid-template-columns:minmax(0,1fr) 340px}
+/* a site check points at its layers on the sheet */
+#sheet [data-l]{transition:opacity .3s ease,filter .3s ease}
+#sheet.focus [data-l]:not(.hot){opacity:.14!important}
+#sheet.focus [data-l].hot{filter:drop-shadow(0 0 3px rgba(240,170,60,.9))}
+#sheet.pulse [data-l].hot{animation:lyr-pulse .65s ease-in-out 3}
+@keyframes lyr-pulse{50%{filter:drop-shadow(0 0 7px rgba(240,170,60,1)) brightness(1.15)}}
+.chk-show{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:0;border:0;background:none;font:500 12.5px var(--bd,inherit);color:var(--brass-l,#e8be78);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.chk-show::before{content:"";width:12px;height:9px;border:1.5px solid currentColor;border-radius:2px}
+.chk-show:hover{color:#fff}
+.chk[data-k]{transition:border-color .2s ease,transform .2s ease}
+.chk[data-k]:hover{border-color:rgba(232,190,120,.45)}
+@media (max-width:980px){.stage{padding:16px 14px;margin:18px -6px 26px}.stage .res-grid{grid-template-columns:1fr}.stage-acts{width:100%}.stage-acts .btn{flex:1;text-align:center}}
+@media (prefers-reduced-motion:reduce){#sheet.pulse [data-l].hot{animation:none}}
+@media print{.stage{background:none;border:0;box-shadow:none;padding:0;margin:0}.stage-head,.chk-show{display:none!important}.stage .sheet-wrap{box-shadow:none}}
+.stage .viewbar button[aria-selected="true"]{color:#120d09}
+/* ===== One clip across both stepped sides; the run starts bottom center between the Soils and Lidar terrain plates ===== */
+@media (min-width:981px){
+  .sh .dl-media .wk-media{translate:none;scale:1}
+  .sh .dl-media .wk-m>video,.sh .dl-media .wk-m>img{left:0;right:auto;width:252%;transform:none;transition:none}
+  .sh .dr-screen video{position:absolute;inset:0 0 0 auto;width:252%;height:100%;object-fit:cover;transform:none}
+  .sh .dl-media .wk-scrim{background:linear-gradient(0deg,rgba(9,7,5,.97),rgba(9,7,5,.7) 24%,transparent 48%)}
+  .sh-run{position:absolute;z-index:4;left:0;right:0;margin:0 auto;bottom:222px;width:calc(260%/12.6 - 18px);pointer-events:auto;opacity:0;animation:sh-in .8s ease 1.4s forwards}
+  .sh-run .dr-open{display:flex;margin:0 auto}
+}
+.sh-run .dr-pop{margin:0}
+.sh .sh-run .dr-pop .dr-steps{justify-content:center}
+.sh .sh-run .dr-pop .dr-steps button{font-size:9px;padding:4px 6px 5px}
+@media (max-width:980px){.sh-run{position:relative;order:2;margin:6px 20px 26px}.sh .sh-run .dr-pop .dr-steps button{font-size:10px;padding:5px 8px 6px}}
+@media (max-width:980px){.sh-dl{order:3}.sh-dr{order:4}.sh-cols{order:5}}
+@media (prefers-reduced-motion:reduce){.sh-run{animation:none;opacity:1}}

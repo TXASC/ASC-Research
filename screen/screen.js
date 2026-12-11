@@ -1072,7 +1072,7 @@ function heroDemo(){
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
-  const fx = k => { if(target) return ` data-l="${k}"`; if(seen.has(k)) return ""; seen.add(k); return ' class="fx"'; };
+  const fx = k => { if(target || seen.has(k)) return ` data-l="${k}"`; seen.add(k); return ` data-l="${k}" class="fx"`; };
   o.push(`<defs><filter id="fGhost"><feColorMatrix type="saturate" values="0.15"/></filter>
     <clipPath id="cpDraw"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath>
     <clipPath id="cpVic"><rect x="${NX+150}" y="${DY+4}" width="${NW-152}" height="112"/></clipPath>
@@ -2190,18 +2190,21 @@ function heroStage(){
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
   const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
-  // the right-hand steps play a second director-bot clip, paired with the record on the left
-  const rv = $("#shRight"), PAIR = {boundary:"governs", flood:"access", water:"governs", governs:"boundary", access:"flood", topo:"access", dirt:"boundary", soils:"flood"};
-  let rk = null; const right = k => { const c = PAIR[k]; if(!rv || !c || c === rk) return; rk = c; rv.poster = BASE + "img/hero/" + c + ".jpg";
-    if(reduce || save || !seen) return; rv.classList.add("swap");
-    setTimeout(() => { if(rk !== c) return; rv.src = BASE + "img/hero/" + c + ".mp4"; const p = rv.play(); if(p && p.catch) p.catch(()=>{}); rv.classList.remove("swap"); }, 380); };
+  // one clip spans both stepped sides: the right-hand steps play the same clip as the left, frame-locked, so the two read as one picture
+  const rv = $("#shRight"); let lv = null;
+  const right = k => { if(!rv) return; const m = media(k), v = m && m.querySelector("video"); if(!v){ return; }
+    rv.poster = BASE + "img/hero/" + k + ".jpg"; lv = v; if(reduce || save || !seen) return;
+    const src = BASE + "img/" + v.dataset.v; if(rv.getAttribute("src") !== src) rv.src = src;
+    try { rv.currentTime = v.currentTime || 0; } catch(_){} const p = rv.play(); if(p && p.catch) p.catch(()=>{}); };
+  walk.addEventListener("timeupdate", e => { if(!rv || e.target !== lv || rv.paused) return; if(Math.abs(rv.currentTime - lv.currentTime) > .12) try { rv.currentTime = lv.currentTime; } catch(_){} }, true);
   const pick = (k, user) => {
-    if(k === cur) return; const prev = cur; cur = k; right(k);
+    if(k === cur) return; const prev = cur; cur = k;
     tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
     walk.querySelectorAll(".wk-c").forEach(c => c.classList.toggle("on", c.dataset.k === k));
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
       const v = m.querySelector("video"); if(!v) return;
-      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); } else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
+      if(m.dataset.k === k) right(k); else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
     document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
     if(user) track("hero_walk", {item:k});
     walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
@@ -2214,7 +2217,7 @@ function heroStage(){
   const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
   walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
   walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
-  const start = () => { seen = true; rk = null; right(cur); const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  const start = () => { seen = true; right(cur); const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
   if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
   const pz = $("#wkPause"); if(pz){ const paint = () => { pz.setAttribute("aria-pressed", String(paused)); pz.setAttribute("aria-label", paused ? "Play the walkthrough" : "Pause the walkthrough"); walk.classList.toggle("paused", paused); };

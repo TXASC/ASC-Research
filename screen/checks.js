@@ -122,7 +122,8 @@ function dirtAnswer(s){
 }
 
 /* ===== Rendering ===== */
-const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}<p class="chk-src">${src}</p>${opt.cta||""}</article>`;
+const CHK_SHOW = {flood:1, water:1, access:1, dirt:1};
+const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
 const waitBody = `<p class="chk-wait">Reading public records…</p>`;
 const failBody = what => `<p class="chk-fail">The ${what} service didn't answer this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
 function checksFor(s){
@@ -317,3 +318,31 @@ function initChecksUI(){
   document.addEventListener("click", e=>{ if(e.target.closest("#matchBox [data-m], .adjp")) openMore(); }, true);
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initChecksUI); else initChecksUI();
+
+/* The sheet is the star: a site check points at its layers on the sheet (hover or focus a card), "Show on the sheet" scrolls up
+   and pulses them, and the stage can go full screen. */
+(function sheetLinks(){
+  const LYR = {flood:["flood"], water:["water","wet"], governs:["adj"], access:["road","adj"], dirt:["contours"]};
+  const svg = () => document.getElementById("sheet");
+  const focus = k => { const el = svg(); if(!el) return; const ls = LYR[k];
+    el.querySelectorAll("[data-l]").forEach(g => g.classList.toggle("hot", !!ls && ls.includes(g.dataset.l)));
+    el.classList.toggle("focus", !!ls && !!el.querySelector("[data-l].hot")); };
+  const clear = () => { const el = svg(); if(!el) return; el.classList.remove("focus"); el.querySelectorAll("[data-l].hot").forEach(g => g.classList.remove("hot")); };
+  const grid = () => document.getElementById("checkGrid");
+  const wire = () => { const g = grid(); if(!g || g._wired) return; g._wired = true;
+    g.addEventListener("mouseover", e => { const c = e.target.closest(".chk[data-k]"); if(c) focus(c.dataset.k); });
+    g.addEventListener("mouseleave", clear);
+    g.addEventListener("focusin", e => { const c = e.target.closest(".chk[data-k]"); if(c) focus(c.dataset.k); });
+    g.addEventListener("focusout", clear);
+    g.addEventListener("click", e => { const b = e.target.closest("[data-show]"); if(!b) return; e.preventDefault();
+      const st = document.getElementById("sheetStage"); if(st) st.scrollIntoView({behavior:"smooth", block:"start"});
+      if(typeof setView === "function") setView("sheet");
+      setTimeout(() => { focus(b.dataset.show); const el = svg(); if(el){ el.classList.add("pulse"); setTimeout(() => { el.classList.remove("pulse"); clear(); }, 2600); } }, 650);
+      if(typeof track === "function") track("sheet_show", {item:b.dataset.show}); }); };
+  const full = () => { const b = document.getElementById("btnStageFull"), st = document.getElementById("sheetStage"); if(!b || !st || b._wired) return; b._wired = true;
+    const fs = st.requestFullscreen || st.webkitRequestFullscreen; if(!fs){ b.hidden = true; return; }
+    b.addEventListener("click", () => { if(document.fullscreenElement) document.exitFullscreen(); else { const r = fs.call(st); if(r && r.catch) r.catch(()=>{}); if(typeof track === "function") track("sheet_full", {}); } });
+    document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement === st ? "Exit full screen" : "Full screen"; }); };
+  const go = () => { wire(); full(); };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
