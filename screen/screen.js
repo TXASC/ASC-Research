@@ -1932,7 +1932,7 @@ function updRec(){ const el = $("#pfRec"), hd = $("#resRec"); if(!el) return; if
   if(hd){ hd.hidden = false; hd.innerHTML = (r.pri===SURVEYS.none ? `<b>Our read:</b> fine for comparing sites${add?`; plan on ${art(add)} ${esc(add)} when it moves forward`:""}.`
     : `<b>Our read:</b> start with ${art(r.pri.name)} ${esc(r.pri.name)}${add?`, then ${art(add)} ${esc(add)}`:""}.`) + ` <a href="#quote" data-from="our_read">Ask us what to verify next</a>`; } }
 function setType(k, silent){ TYPE = TYPE===k && !silent ? null : k; document.querySelectorAll("#types .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===TYPE))); if(current && !silent) renderBrief(current); updRec(); }
-function setStage(k){ STAGE = k; document.querySelectorAll("#stages .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===STAGE))); if(current) renderBrief(current); updRec(); }
+function setStage(k){ STAGE = k; document.querySelectorAll("#stages .chip, #heroStages button").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===STAGE))); if(current) renderBrief(current); updRec(); }
 
 /* ===== Surveyor's worklist: the layer jobs told as the steps a surveyor takes ===== */
 const WF_ICO = {
@@ -2008,9 +2008,30 @@ function paintWorkflow(){
   renderPanelHead();
   const c = s && !s.sample ? layerCounts(s) : null, fin = done===WF.length, full = fin && (!c || (!c.fail.length && !c.wait.length));
   const ms = $("#monState"); if(ms){ ms.textContent = busy ? `Working, ${done} of ${WF.length}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "Standing by"; ms.classList.toggle("run", busy); }
+  paintPlates();
   const ws = $("#wfState"); if(ws) ws.textContent = busy ? `Step ${Math.min(done+1, WF.length)} of ${WF.length}, ${WF[Math.min(done, WF.length-1)].t}` : full ? "Sheet complete" : fin ? `${c.r} of ${c.n} layers read` : "";
 }
 function renderMonitor(){ renderWorkflow(); }
+/* hero record plates: each lights as its public record is read */
+const PLATE_WORD = {idle:"Ready", wait:"Reading", ok:"Read", na:"Not here", fail:"Not read", part:"Partial"};
+function paintPlates(){ document.querySelectorAll("#shCols [data-k]").forEach(el=>{ const k = el.dataset.k;
+  let st = k === "util" ? (current && current._checks && current._checks.water ? ({ok:"ok", wait:"wait", fail:"fail"}[current._checks.water.status] || "idle") : (current && LST.parcel && LST.parcel !== "idle" ? "wait" : "idle")) : lst(k);
+  if(st === "none") st = "na"; el.dataset.st = st; const em = el.querySelector("em"); if(em) em.textContent = PLATE_WORD[st] || "Ready";
+  const pv = el.querySelector(".pv"); if(pv) pv.textContent = st === "ok" && current ? plateValue(k, current) : ""; }); }
+/* one short fact per plate, from the same layer the results show */
+function plateValue(k, s){ const L = s.layers, X = s._checks || {}, ok = x => L[x] && L[x].status === "ok";
+  try { switch(k){
+    case "parcel": return s.pin ? "No parcel at pin" : acTxt(s.acres) + " acres";
+    case "flood": return ok("flood") ? (L.flood.shareSFHA > 0.005 ? `~${fmt(L.flood.shareSFHA*100,0)}% in 1% floodplain` : L.flood.sfhaStrip ? "Floodplain strip touches" : "Outside 1% floodplain") : "";
+    case "wet": return ok("wet") ? (L.wet.share > 0.002 ? `~${fmt(L.wet.share*100,1)}% mapped` : "None mapped") : "";
+    case "water": return ok("water") ? (L.water.crossing ? "Stream on tract" : "None across") : "";
+    case "soils": return ok("soils") && L.soils.units[0] ? `Group ${L.soils.units[0].hyd || "n/a"} soils` : "";
+    case "terrain": return ok("terrain") ? `${fmt(L.terrain.relief,0)} ft of relief` : "";
+    case "road": return ok("road") ? (L.road.touches ? "Frontage mapped" : "None mapped") : "";
+    case "power": return ok("power") ? (L.power.nearest ? lineDistText(L.power.nearest.d, true) : "None nearby") : "";
+    case "juris": return ok("juris") ? (L.juris.name ? titleCase(L.juris.name) : L.juris.text ? (/outside/i.test(L.juris.text) ? "Unincorporated" : "Inside a city") : "Unincorporated") : "";
+    case "util": { const w = X.water; return w && w.status === "ok" ? (w.water && w.water.length ? w.water[0].replace(/ \(CCN.*$/,"") : w.water ? "No provider mapped" : "") : ""; }
+  } } catch(_){} return ""; }
 function setStatus(key, st){
   LST[key] = st === "fail" ? "fail" : st;
   if(st==="wait") MON_T[key] = performance.now();
@@ -2125,6 +2146,9 @@ function init(){
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
   fitFold(); heroDemo();
+  const ter = document.querySelector(".sh-terrain"); if(ter) ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`;
+  const hs = $("#heroStages"); if(hs){ const paintHs = () => { hs.innerHTML = STAGES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join(""); };
+    paintHs(); hs.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; setStage(b.dataset.k); paintHs(); }); }
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });

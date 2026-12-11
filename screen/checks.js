@@ -251,7 +251,7 @@ function renderDD(s){
 function renderChecks(s){
   const box = document.getElementById("checkGrid"); if(!box || !s) return;
   if(!s._checks) runChecks(s);
-  box.innerHTML = checksFor(s); drawDirtPic(s); renderDD(s);
+  box.innerHTML = checksFor(s); drawDirtPic(s); renderDD(s); if(typeof paintPlates === "function") paintPlates();
 }
 document.addEventListener("click", e=>{
   const r = e.target.closest("[data-rechk]"); if(r && typeof current !== "undefined" && current){ current._checks = null; runChecks(current); return; }
