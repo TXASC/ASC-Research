@@ -22,11 +22,11 @@ Answer (the insight cards) → Site checks (four questions, dirt, checklist, car
 
 ## Funnel events (gtag)
 
-`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_feed_click`, `mine_open`, `since_view` (with `changes`), `since_keep`. Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
+`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `since_view` (with `changes`), `since_keep`. Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
 
 ## Hero and return visits
 
-The hero keeps the record columns on its edges (tall columns with map patterns and light running down them, a low plinth of plates in the middle) and a stage between them: the demo video (`#heroDemo`, plays when in view, poster only for reduced motion or data saver) beside a looping stream of sample sites and deliverable images (`img/t-*.jpg`, `img/d-*.jpg`). A returning visitor with saved sites sees a "Welcome back" pill and a "Your sites" tab with one-tap re-screens. Re-screening a saved site shows what the public record says now next to the saved answers. Only layers read both times are compared, so a lookup that failed never reads as a change. Everything stays in the browser.
+The hero keeps the record columns on its edges (tall columns with map patterns and light running down them, a low plinth of plates in the middle) and a stage between them. Left: a walkthrough of four records (boundary, FEMA flood, topo, soils), each filling the panel with its own image, clip or 3D soil profile, stepped through by a vertical list that auto-advances and pauses on hover or focus. Right: the demo video (`#heroDemo`), zoomed and cropped to fill the panel; poster only for reduced motion or data saver. A returning visitor with saved sites sees a "Welcome back" pill and a "Your sites" entry in the list with one-tap re-screens. Re-screening a saved site shows what the public record says now next to the saved answers. Only layers read both times are compared, so a lookup that failed never reads as a change. Everything stays in the browser.
 
 ## Testing
 

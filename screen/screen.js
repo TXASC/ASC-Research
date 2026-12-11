@@ -2145,20 +2145,37 @@ const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","
 const dayTxt = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d||""); return m ? `${MON[+m[2]-1]} ${+m[3]}` : ""; };
 const daysAgo = d => { const t = Date.parse(d+"T12:00:00"); return isFinite(t) ? Math.max(0, Math.round((Date.now()-t)/864e5)) : null; };
 function heroStage(){
-  const all = $("#feedAll"); if(!all) return;
-  // the stream loops: each column runs twice, the copy hidden from screen readers
-  all.querySelectorAll(".sh-feed-col").forEach(c => { [...c.children].forEach(n => { const k = n.cloneNode(true); k.setAttribute("aria-hidden","true"); if(k.tagName==="BUTTON") k.tabIndex = -1; c.appendChild(k); }); });
-  all.addEventListener("click", e => { const b = e.target.closest("button.fc"); if(!b) return; track("hero_feed_click", {item:b.dataset.s||b.dataset.t});
-    if(b.dataset.s){ $("#loc").value = ""; screen("sample:"+b.dataset.s); return; }
-    if(b.dataset.t){ setType(b.dataset.t, true); const i = $("#loc"); i.scrollIntoView({block:"center"}); i.focus(); toast("Type an address, a pin or a map link"); } });
-  const tabs = [["tabAll","feedAll"],["tabMine","feedMine"]];
-  const pick = id => tabs.forEach(([t,p]) => { const on = t===id; $("#"+t).setAttribute("aria-selected", String(on)); $("#"+p).hidden = !on; });
-  tabs.forEach(([t]) => $("#"+t).addEventListener("click", () => { pick(t); if(t==="tabMine") track("mine_open"); }));
+  const walk = $("#shWalk"); if(!walk) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, save = (navigator.connection||{}).saveData;
+  const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","topo","soils"], DUR = 7000;
+  let cur = null, timer = 0, hold = false, seen = false;
+  const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
+  const pick = (k, user) => {
+    if(k === cur) return; const prev = cur; cur = k;
+    tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
+    walk.querySelectorAll(".wk-c").forEach(c => c.classList.toggle("on", c.dataset.k === k));
+    walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
+      const v = m.querySelector("video"); if(!v) return;
+      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); } else if(v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
+    if(user) track("hero_walk", {item:k});
+    walk.classList.remove("run"); void walk.offsetWidth; if(!reduce && ORDER.includes(k)) walk.classList.add("run");
+    clearTimeout(timer); if(!reduce && ORDER.includes(k)) timer = setTimeout(next, DUR);
+  };
+  const next = () => { if(hold || !seen){ timer = setTimeout(next, 800); return; } pick(ORDER[(ORDER.indexOf(cur)+1) % ORDER.length]); };
+  walk.style.setProperty("--dur", DUR+"ms");
+  tabs.forEach(b => { b.addEventListener("click", () => pick(b.dataset.k, true)); b.addEventListener("keydown", e => {
+    if(!/^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight)$/.test(e.key)) return; e.preventDefault(); const vis = tabs.filter(t => !t.closest("li").hidden), i = vis.indexOf(b), d = /Down|Right/.test(e.key) ? 1 : -1, n = vis[(i+d+vis.length) % vis.length]; n.focus(); pick(n.dataset.k, true); }); });
+  const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
+  walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
+  walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
+  const start = () => { seen = true; const m = media(cur), v = m && m.querySelector("video"); if(v && !reduce && !save){ if(!v.src) v.src = BASE + "img/" + v.dataset.v; v.play().catch(()=>{}); } };
+  if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !seen) start(); seen = e.isIntersecting || seen; }), {threshold:.3}).observe(walk); else start();
   heroStage.pick = pick;
-  const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("tabMine"); $("#shStage").scrollIntoView({block:"center", behavior:"smooth"}); });
+  pick("boundary");
+  const back = $("#shBack"); if(back) back.addEventListener("click", () => { pick("mine", true); walk.scrollIntoView({block:"center", behavior:"smooth"}); });
   renderMine(true);
   // depth: the terrain and the stage lean with the pointer, the terrain drifts with the scroll
-  const hero = $(".sh"); if(!hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const hero = $(".sh"); if(!hero || reduce) return;
   let mx = 0, my = 0, raf = 0; const put = () => { raf = 0; hero.style.setProperty("--mx", mx.toFixed(3)); hero.style.setProperty("--my", my.toFixed(3)); hero.style.setProperty("--sy", Math.min(scrollY, 1200).toFixed(0)); };
   const ask = () => { if(!raf) raf = requestAnimationFrame(put); };
   if(matchMedia("(pointer: fine)").matches){ hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); mx = (e.clientX - r.left)/r.width*2 - 1; my = (e.clientY - r.top)/r.height*2 - 1; ask(); }, {passive:true});
@@ -2166,14 +2183,14 @@ function heroStage(){
   addEventListener("scroll", () => { if(scrollY < 1400) ask(); }, {passive:true});
 }
 function renderMine(first){
-  const box = $("#feedMine"), tab = $("#tabMine"); if(!box || !tab) return;
+  const box = $("#feedMine"), li = $("#wkMineLi"); if(!box || !li) return;
   const mine = LIST.filter(x => !x.sample).slice().reverse().slice(0, 12), n = mine.length;
-  tab.hidden = !n; $("#mineN").textContent = n || "";
+  li.hidden = !n; $("#mineN").textContent = n || "";
   const back = $("#shBack"); if(back && !n) back.hidden = true; if(back && first){ back.hidden = !n; if(n) back.textContent = `Welcome back. ${n} saved site${n>1?"s":""}, see what changed`; }
-  if(!n){ box.innerHTML = ""; if(heroStage.pick && !$("#feedMine").hidden) heroStage.pick("tabAll"); return; }
-  box.innerHTML = `<p>Saved in this browser. Screen one again to see what the public record says now, next to what you saved.</p>` + mine.map(x => { const d = daysAgo(x.date);
+  if(!n){ box.innerHTML = ""; if(heroStage.pick && $("#shWalk .wk-c.on[data-k=mine]")) heroStage.pick("boundary"); return; }
+  box.innerHTML = `<p>Screen one again to see what the public record says now, next to what you saved.</p>` + mine.map(x => { const d = daysAgo(x.date);
     return `<div class="ms"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 30 L14 8 L44 6 L56 18 L50 34 Z"/></svg><span><b>${esc(x.head||x.title)}</b><small>${x.acres!=null?acTxt(x.acres)+" ac · ":""}${d===0?"saved today":d===1?"saved yesterday":d!=null?`saved ${d} days ago`:"saved"}</small></span><a href="${esc(x.url)}">Screen again</a></div>`; }).join("");
-  if(first && heroStage.pick) heroStage.pick("tabMine");
+  if(first && heroStage.pick) heroStage.pick("mine");
 }
 /* what changed since the saved copy: only layers read both times are compared, so an outage never reads as a change */
 const SINCE_F = [["acres",null,"Tract acres"],["flood","flood","In mapped 1% floodplain",v=>v+"%"],["floodway","flood","In mapped floodway",v=>v+"%"],["femaYear","flood","FEMA map effective year"],
