@@ -1,3 +1,6 @@
+/* Metric-matched fallbacks (sizes computed from the font files), so the swap to the web fonts doesn't shift the page (mobile CLS, Web Ops round 3) */
+@font-face{font-family:"Inter Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");size-adjust:107.52%;ascent-override:90.1%;descent-override:22.43%;line-gap-override:0%}
+@font-face{font-family:"Source Serif 4 Fallback";src:local("Times New Roman"),local("TimesNewRomanPSMT"),local("Liberation Serif"),local("Times");size-adjust:110.21%;ascent-override:94%;descent-override:30.4%;line-gap-override:0%}
 /* ASC Site Screen. Tokens follow the "Copy of TXASC" staging site (v2 design). */
 :root{
   --ink:#0a0f14; --ink2:#0f1720; --panel:#121c26; --panel2:#17232f; --line-d:rgba(255,255,255,.09); --line-d2:rgba(255,255,255,.16);
@@ -5,7 +8,7 @@
   --red:#d0312d; --red-h:#e2423b; --red2:#951b1b; --brand:#921A1D; --cyan:#5ed1ff;
   --warm:#f3f5f7; --warm2:#e8ecf0; --char:#1a1f25; --char-muted:#4b5560; --line:#d5dbe1; --line2:#e4e8ec;
   --ok:#43c28a; --warn:#e0a33b;
-  --hd:"Archivo","Arial Narrow",sans-serif; --bd:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --cad:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
+  --hd:"Archivo","Arial Narrow",sans-serif; --bd:"Inter","Inter Fallback",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --cad:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -568,7 +571,7 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 
 /* Plain styling (Dec 2): no pill label, no pulsing dots, no blinking caret, no drifting hero, one-color headline,
    headings in the site's Source Serif 4, labels in Inter. Mono stays only for coordinates and record numbers. */
-:root{--hd:"Source Serif 4",Georgia,serif;--mono:"Inter",system-ui,sans-serif;--code:"IBM Plex Mono",ui-monospace,monospace}
+:root{--hd:"Source Serif 4","Source Serif 4 Fallback",Georgia,serif;--mono:"Inter","Inter Fallback",system-ui,sans-serif;--code:"IBM Plex Mono",ui-monospace,monospace}
 h1,h2,h3,h4,.res-title,.covers-h,.adj-h,.done-h{font-stretch:normal;font-weight:600;letter-spacing:-.01em;line-height:1.15}
 .eyebrow,.kicker,.dot,.guide .caret{display:none!important}
 .hero-img{animation:none!important;transform:none!important}
@@ -586,7 +589,7 @@ h1,h2,h3,h4,.res-title,.covers-h,.adj-h,.done-h{font-stretch:normal;font-weight:
   --red:#a01c22; --red-h:#b8242b; --cyan:#d9b36f;
   --warm:#17110c; --warm2:#1c1510; --card:#1c1510; --card2:#241b14; --char:#efe4cf; --char-muted:#b3a28a; --line:rgba(239,228,207,.22); --line2:rgba(239,228,207,.12);
   --ok:#7fb38a; --warn:#d9a24b;
-  --hd:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --hd:"Source Serif 4","Source Serif 4 Fallback",Georgia,"Times New Roman",serif;
 }
 body{background:var(--ink);color:var(--text)}
 a{color:var(--brass-l)}
@@ -1435,7 +1438,8 @@ body.dry .qbar{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .stage-ask .sa-fine a{color:var(--brass-l)}
 .stage-ask .notice{grid-column:1/-1;margin:0}
 .stage-done{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 16px;padding:12px 16px;border:1px solid rgba(127,179,138,.45);border-radius:6px;background:rgba(127,179,138,.08);color:#fff;font-weight:600}
-.stage-done a{color:var(--brass-l);font-weight:500}
+.stage-done span{flex:1 1 260px}
+.stage-ask input[aria-invalid="true"]{border-color:#e07a6a;box-shadow:0 0 0 1px #e07a6a}
 @media (max-width:640px){.stage-ask{grid-template-columns:1fr}}
 /* a clean parcel match is one line; anything to check keeps the full box */
 .match.clean{padding:10px 14px;margin:0 0 14px}
@@ -1453,9 +1457,10 @@ body.dry .qbar{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 body.stage-open{overflow:hidden}
 body.stage-open .qbar{display:none}
 /* each check shows its headline answer, its survey link and "Show on the sheet"; the detail and the sources open with one click */
-.chk-more{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;margin:2px 0 0;padding:0;border:0;background:none;font:500 13px var(--bd,inherit);color:var(--brass-l);cursor:pointer}
-.chk-more::after{content:"+";font-size:15px}
-.chk.open .chk-more::after{content:"–"}
+.chk-more{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0;padding:10px 2px;min-height:44px;border:0;border-top:1px solid rgba(255,255,255,.12);background:none;font:600 14px var(--bd,inherit);color:var(--brass-l);cursor:pointer;text-align:left}
+.chk-more::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.chk.open .chk-more::after{transform:translateY(2px) rotate(-135deg)}
+@media (prefers-reduced-motion:reduce){.chk-more::after{transition:none}}
 .chk-more:hover,.chk-more:focus-visible{color:#fff}
 .chk:not(.open)>:not(header):not(header + *):not(.chk-more):not(.chk-cta):not(.chk-show){display:none}
 .chk:not(.open) .chk-show{margin-top:2px}
@@ -1486,4 +1491,23 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 @media (max-width:720px){
   body:not(.run-on) .sh-run .dr-pop{display:none}
   body:not(.run-on) .sh-run .dr-open{display:flex!important;margin:0 auto}
+}
+
+/* phones: the first walkthrough frame is a plain still (the LCP image), with no video element in play until a step is picked */
+.wk-still{display:none}
+@media (max-width:720px){
+  .wk-m[data-k="boundary"]>.wk-still{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 55%;filter:saturate(.85) contrast(1.05)}
+  .wk-m[data-k="boundary"]:not(.played)>video{display:none}
+}
+/* round 4 N7: on a phone, the full-screen sheet starts near the top (no lede, one scrolling row of layer chips) */
+@media (max-width:720px){
+  .stage:fullscreen .stage-lede,.stage.is-overlay .stage-lede,.stage:fullscreen .stage-head .kicker,.stage.is-overlay .stage-head .kicker{display:none}
+  .stage:fullscreen .stage-head,.stage.is-overlay .stage-head{margin-bottom:8px}
+  .stage:fullscreen .stage-head h2,.stage.is-overlay .stage-head h2{font-size:18px;margin:0}
+  .stage:fullscreen .layers,.stage.is-overlay .layers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .stage:fullscreen .layers::-webkit-scrollbar,.stage.is-overlay .layers::-webkit-scrollbar{display:none}
+  .stage:fullscreen .layers>*,.stage.is-overlay .layers>*{flex:0 0 auto}
+  .stage:fullscreen .res-grid>*,.stage.is-overlay .res-grid>*,.stage:fullscreen .layers,.stage.is-overlay .layers{min-width:0;max-width:100%}
+  .stage:fullscreen .stage-acts,.stage.is-overlay .stage-acts{display:flex;flex-direction:row;gap:8px}
+  .stage:fullscreen .stage-acts>*,.stage.is-overlay .stage-acts>*{flex:1 1 0;width:auto;margin:0;padding-left:8px;padding-right:8px;font-size:13px}
 }

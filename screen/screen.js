@@ -385,16 +385,30 @@ async function fetchParcelAtTx(p){
   if(fb){ try { const c = (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000)).find(realParcel); if(c) return c; } catch(_){} }
   return nearestParcel(p);
 }
-/* parcels whose appraisal ID matches, from the statewide feed. The feed keeps ids as text, sometimes with a ".000" tail
-   or without leading zeros, so each spelling is asked for. One request; a second, simpler one if the service balks. */
+/* parcels whose appraisal ID matches, from the statewide feed. The StratMap MapServer refuses /query (Web Ops round 3:
+   "Requested operation is not supported"), so the ID goes to the MapServer's own Find operation on PROP_ID, exact match,
+   first as typed and then without leading zeros or dashes. /query stays as a last try in case the service changes. */
 async function fetchParcelsById(id, county){
   const v = String(id).toUpperCase(), noZ = v.replace(/^0+(?=\d)/,""), noDash = v.replace(/-/g,"");
-  const vals = [...new Set([v, noZ, noDash, noDash.replace(/^0+(?=\d)/,"")])].filter(Boolean).map(x => `'${x.replace(/'/g,"")}'`);
-  const cty = county ? ` AND UPPER(COUNTY) = '${county.replace(/'/g,"")}'` : "";
-  const ask = where => getJSON(CONFIG.parcels + "/0/query?" + qs({where, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
-  let j; try { j = await ask(`(PROP_ID IN (${vals.join(",")}) OR PROP_ID LIKE '${noZ.replace(/'/g,"")}.%')${cty}`); }
-  catch(e){ if(!e.service) throw e; j = await ask(`PROP_ID IN (${vals.join(",")})${cty}`); }
-  return (j.features||[]).map(normParcel).filter(realParcel); }
+  const tries = [...new Set([v, noZ, noDash, noDash.replace(/^0+(?=\d)/,"")])].filter(Boolean);
+  const inCounty = p => !county || !p.county || String(p.county).toUpperCase() === county;
+  // Find can key attributes by field alias ("Prop ID", "Owner Name"): map each back to the field name normParcel reads
+  const NAMES = ["OBJECTID","PROP_ID","COUNTY","LEGAL_DESC","LEGAL_AREA","OWNER_NAME","SITUS_ADDR","SOURCE","TAX_YEAR"], squash = k => String(k).toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const keyed = r => { const a = {}; for(const [k,val] of Object.entries(r.attributes||{})){ const n = NAMES.find(x => squash(x) === squash(k)); a[n || k.toUpperCase()] = val; }
+    if(a.PROP_ID == null && r.foundFieldName && squash(r.foundFieldName) === "PROPID") a.PROP_ID = r.value; return {...r, attributes:a}; };
+  let any = false, last = null;
+  // the feed also keeps some ids with a decimal tail ("286998.00000000"): a last Find with contains:true catches those,
+  // and only records whose id equals a typed spelling once the tail is dropped are kept
+  const want = new Set(tries.map(t => normPropId(t)));
+  const finds = [...tries.map(t => [t, false]), [noZ, true]];
+  for(const [t, contains] of finds){
+    try { const j = await getJSON(CONFIG.parcels + "/find?" + qs({searchText:t, contains, searchFields:"PROP_ID", layers:"0", returnGeometry:true, sr:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
+      any = true; const hits = (j.results||[]).map(r => normParcel(keyed(r))).filter(realParcel).filter(inCounty).filter(p => !contains || want.has(String(p.propId||"").toUpperCase())); if(hits.length) return hits; }
+    catch(e){ last = e; } }
+  try { const vals = tries.map(x => `'${x.replace(/'/g,"")}'`).join(","), cty = county ? ` AND UPPER(COUNTY) = '${county.replace(/'/g,"")}'` : "";
+    const j = await getJSON(CONFIG.parcels + "/0/query?" + qs({where:`(PROP_ID IN (${vals}) OR PROP_ID LIKE '${noZ.replace(/'/g,"")}.%')${cty}`, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000, {tries:1});
+    return (j.features||[]).map(normParcel).filter(realParcel); }
+  catch(e){ if(any) return []; throw last || e; } }
 /* a pin on a road, a creek or a right-of-way sits between parcels: take the closest real parcel within a short walk */
 async function nearestParcel(p){ const P = proj(p);
   for(const d of [0.0005, 0.0015]){
@@ -845,7 +859,7 @@ async function runLive(raw, opts={}){
 }
 async function siteFromId(raw, p){
   let list; try { list = await fetchParcelsById(p.propId, p.county); }
-  catch(e){ throw new Error("The statewide parcel service didn't answer, so the appraisal ID couldn't be looked up. Try again in a minute, or enter the address."); }
+  catch(e){ throw new Error("We couldn't look up appraisal IDs right now. Try the address, or drop a pin on the tract."); }
   if(!list.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel feed${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
   const counties = [...new Set(list.map(x => String(x.county||"").toUpperCase()))];
   if(counties.length > 1){ const picks = list.slice(0,6).map(x => { const c = insideLL(x.ringsLL);
@@ -892,7 +906,8 @@ function siteFromSketch(ringFt, base){
 const yrs = (a,b) => { const y1 = a ? new Date(a).getUTCFullYear() : null, y2 = new Date(b).getUTCFullYear(); return y1 && y1 !== y2 ? y1 + "–" + y2 : String(y2); };
 const titleCase = t => String(t||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\b(Cad|Txdot|Fema|Llc|Lp)\b/g, w=>w.toUpperCase());
 
-const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000}; // the elevation image and road frontage are the slow reads
+const SLOW_RETRY = {soils:[1500,4000], terrain:[1500,4000]};
+const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000, soils:24000}; // the elevation image and road frontage are the slow reads
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
 let REFRESH_T = 0;
 function refreshAfterLayer(s){ clearTimeout(REFRESH_T); REFRESH_T = setTimeout(()=>{ if(s !== current) return; renderBrief(s); renderMatch(s); renderStatus(s); if(s.pin) renderListBtn(s); }, 120); }
@@ -907,7 +922,8 @@ async function screenLayers(s, only){
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok"}; break; }
       catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg);
         if(final || n >= 2 || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
-        await sleep(400 + Math.random()*300); } }
+        // soils (USDA) and terrain (USGS) drop queries under load: back off before asking again
+        await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n,1)] : 400 + Math.random()*300); } }
     if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
   // the state geometry is clipped to the frame it was read for, so a frame that grows (added parcels) reads it again
@@ -925,7 +941,7 @@ async function screenLayers(s, only){
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
       return waterStats(s, items); }),
     // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
-    job("soils", async()=>{ try { return {units: await fetchSoils(ringsLL)}; } catch(e){ await sleep(1500); return {units: await fetchSoils(ringsLL)}; } }),
+    job("soils", async()=>({units: await fetchSoils(ringsLL)})),
     job("terrain", async()=>{ const g = await fetchTerrain(s); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
     job("power", async()=>{ s.powerMi = (TYPE==="dc" || s.acres >= 40) ? 5 : CONFIG.powerRadiusMi; const lines = (await fetchLines(c, s.powerMi)).map(l=>({kv:l.kv, status:l.status, paths:toFt(l.pathsLL)})); return powerStats(s, lines); }),
     job("juris", async()=>fetchCity(c)),
@@ -992,6 +1008,9 @@ function readoutRow(k, label, value, sub, st){
   let [ico, src, c] = RO_META[k] || ["sheet","",""]; if(k==="parcel" && RO_S && RO_S.parcels && RO_S.parcels[0] && RO_S.parcels[0].via) src = titleCase(RO_S.parcels[0].county) + " CAD"; const m = roMeter(k), sig = value + "|" + st, fresh = RO_PREV[k] !== undefined && RO_PREV[k] !== sig && st==="ok"; RO_PREV[k] = sig;
   return `<li class="ro ${st}${fresh?" fresh":""}" style="--c:${c}"><span class="ro-ico" aria-hidden="true">${roThumb(k, st) || `<svg viewBox="0 0 24 24">${WF_ICO[ico]}</svg>`}<span class="st ${st}"></span></span><div class="ro-body"><div class="ro-k">${esc(label)}<span class="ro-src">${esc(src)}</span></div><div class="ro-v">${value}</div>${m?`<div class="ro-m" title="${esc(m.lab)}"><i style="width:${Math.max(2,Math.round(m.v*100))}%"></i></div>`:""}${sub?`<div class="ro-s">${sub}</div>`:""}</div></li>`; }
 function failText(l){ return !l || l.status==="wait" ? "Loading…" : l.status==="none" ? (l.noneText || "Nothing mapped here.") : l.status==="fail" ? "Not read this time" : ""; }
+/* once the screen has finished, a layer that missed gets one more quiet try before "not read this time" stays up */
+function quietRetry(s){ if(s.sample || s._quiet) return; const keys = ["soils","terrain","wet","flood","water","road"].filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
+  s._quiet = true; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }); }, 3000); }
 async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
   if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(!keys.length) return; toast("Asking the public services again…");
   await screenLayers(s, keys); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
@@ -1628,7 +1647,7 @@ async function screen(raw, {quiet=false}={}){
       guide(s.pin ? "No appraisal parcel at that point. Reading the public layers around the pin and the closest parcels…" : `Parcel found: ${acTxt(s.acres)} acres${s.county?` in ${titleCase(s.county)} County`:""}. Reading the public layers…`, "busy");
       safeReplace(null, "", shareURL(s)); $("#sheetWrap").classList.add("scanning");
       // show what is in after a few seconds; slower layers slide in on their own and the status line follows them
-      const all = screenLayers(s).then(()=>{ s._done = true; if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); sinceLast(s); } });
+      const all = screenLayers(s).then(()=>{ s._done = true; quietRetry(s); if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); sinceLast(s); } });
       s._all = all;
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
@@ -2280,7 +2299,7 @@ function heroStage(){
     walk.querySelectorAll(".wk-c").forEach(c => { const on = c.dataset.k === k; c.classList.toggle("on", on); c.querySelectorAll("button, a[href]").forEach(x => { x.tabIndex = on ? 0 : -1; }); });
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
       const v = m.querySelector("video"); if(!v) return; if(m.dataset.k === k) posterOn(v);
-      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
+      if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } m.classList.add("played"); v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
       if(m.dataset.k !== k && v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
     document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
     if(user) track("hero_walk", {item:k});
@@ -2290,7 +2309,7 @@ function heroStage(){
   const next = () => { if(hold || paused || !seen){ timer = setTimeout(next, 800); return; } pick(ORDER[(ORDER.indexOf(cur)+1) % ORDER.length]); };
   walk.style.setProperty("--dur", DUR+"ms");
   tabs.forEach(b => { b.addEventListener("click", () => pick(b.dataset.k, true)); b.addEventListener("keydown", e => {
-    if(!/^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight)$/.test(e.key)) return; e.preventDefault(); const vis = tabs.filter(t => !t.closest("li").hidden), i = vis.indexOf(b), d = /Down|Right/.test(e.key) ? 1 : -1, n = vis[(i+d+vis.length) % vis.length]; n.focus(); pick(n.dataset.k, true); }); });
+    if(!/^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return; e.preventDefault(); const vis = tabs.filter(t => !t.closest("li").hidden), i = vis.indexOf(b), d = /Down|Right/.test(e.key) ? 1 : -1, n = e.key === "Home" ? vis[0] : e.key === "End" ? vis[vis.length-1] : vis[(i+d+vis.length) % vis.length]; n.focus(); pick(n.dataset.k, true); }); });
   const setHold = h => { hold = h; walk.classList.toggle("hold", h); };
   walk.addEventListener("pointerenter", () => setHold(true)); walk.addEventListener("pointerleave", () => setHold(false));
   walk.addEventListener("focusin", () => setHold(true)); walk.addEventListener("focusout", () => setHold(false));
@@ -2369,7 +2388,9 @@ function init(){
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
   fitFold(); heroDemo(); heroStage();
-  const ter = document.querySelector(".sh-terrain"); if(ter) ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`;
+  // the terrain backdrop (300 KB) waits for the load event, so it doesn't compete with the first paint
+  { const ter = document.querySelector(".sh-terrain"); if(ter){ const on = () => { ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`; };
+    if(document.readyState === "complete") on(); else addEventListener("load", on, {once:true}); } }
   const hs = $("#heroStages"); if(hs){ const paintHs = () => { hs.innerHTML = STAGES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===STAGE}">${l}</button>`).join(""); };
     paintHs(); hs.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; setStage(b.dataset.k); paintHs(); }); }
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });

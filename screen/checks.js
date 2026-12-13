@@ -78,7 +78,7 @@ async function runChecks(s){
         chkQuery(CHK.waterDistricts, ptGeomS(s), {outFields:"NAME,TYPE_DESCRIPTION,STATUS_DESCRIPTION"}).catch(()=>null)]);
       if(!w && !sw && !d) throw new Error("no service answered");
       const nm = f => f ? uniq(f.map(x=>tcU(x.attributes.UTILITY) + (x.attributes.CCN_NO ? ` (CCN ${x.attributes.CCN_NO})` : ""))) : null;
-      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
+      return {water:nm(w), sewer:nm(sw), districts:d ? uniq(d.map(x=>{ const a = x.attributes; return tcU(a.NAME) + (a.TYPE_DESCRIPTION && !/^\s*(other|unknown|n\/?a)\s*$/i.test(a.TYPE_DESCRIPTION) ? `, ${String(a.TYPE_DESCRIPTION).toLowerCase()}` : "") + (a.STATUS_DESCRIPTION && !/active/i.test(a.STATUS_DESCRIPTION) ? ` (${String(a.STATUS_DESCRIPTION).toLowerCase()})` : ""); })) : null}; },
     septic: async()=>septicRating(s),
     flood2: async()=>{ const [pan, lo] = await Promise.all([chkQuery(CHK.firmPanels, ptGeomS(s), {outFields:"FIRM_PAN,EFF_DATE,PANEL_TYP"}), chkQuery(CHK.lomr, envGeomS(s), {outFields:"CASE_NO,EFF_DATE"}).catch(()=>null)]);
       const p = typeof pickPanel === "function" ? pickPanel(pan, s.county) : pan[0] && pan[0].attributes; return {panel:p ? p.FIRM_PAN : null, eff:p ? dateTxt(p.EFF_DATE) : null, unmapped:p && /NOT PRINTED|UNMAPPED/i.test(p.PANEL_TYP||""), lomr:lo ? lo.length : null, lomrs:(lo||[]).slice(0,3).map(x=>({c:x.attributes.CASE_NO, d:dateTxt(x.attributes.EFF_DATE)}))}; },
@@ -166,7 +166,15 @@ function checksFor(s){
     if(!w || w.status === "wait") b = waitBody;
     else if(w.status === "fail") b = failBody("utility service-area");
     else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
-      b = `<ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `the City of ${esc(inCity)} serves inside its limits and needs no state service-area map. Ask the city where the nearest line is.` : sd ? `${esc(sd)} is mapped on the tract and is likely the provider. Ask the district.` : "no certificated water area mapped here. Expect a private well unless a provider extends service.") : "not read this time"}</li>`
+      const wN = w.water && w.water.length ? w.water[0] : w.water ? (inCity ? `City of ${inCity}` : sd || "") : null,
+            sN = w.sewer && w.sewer.length ? w.sewer[0] : w.sewer ? (inCity ? `City of ${inCity}` : sd || "") : null;
+      // null = that service wasn't read (not the same as nothing mapped); "" = read, nothing mapped
+      const part = (lab, n) => n == null ? `${lab} not read this time` : n ? `${lab}: ${n}` : `No ${lab.toLowerCase()} provider mapped`;
+      const head = wN == null && sN == null ? "Water and sewer providers not read this time"
+        : wN && sN && wN === sN ? `${wN}: water and sewer`
+        : wN === "" && sN === "" ? "No water or sewer provider mapped"
+        : `${part("Water", wN)}. ${part("Sewer", sN)}`;
+      b = `<p class="chk-big">${esc(head)}</p><ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `the City of ${esc(inCity)} serves inside its limits and needs no state service-area map. Ask the city where the nearest line is.` : sd ? `${esc(sd)} is mapped on the tract and is likely the provider. Ask the district.` : "no certificated water area mapped here. Expect a private well unless a provider extends service.") : "not read this time"}</li>`
         + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? (inCity ? `the City of ${esc(inCity)} serves inside its limits. Ask the city about sewer to this tract.` : sd ? `${esc(sd)} likely provides sewer too. Ask the district.` : "no certificated sewer area mapped here. Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
         + (w.districts && w.districts.length ? `<li><b>Special districts:</b> ${esc(w.districts.join("; "))}. Utility districts (MUD, WCID, FWSD) can levy their own tax; navigation, drainage and waste-disposal authorities mapped here don't serve the tract.</li>` : "")
         + `</ul>`; }
@@ -200,7 +208,7 @@ function checksFor(s){
   // 4. Access, owner and tax status
   { const rd = L.road, p0 = s.parcels && s.parcels.length === 1 ? s.parcels[0] : null, rc = X.rrc; let b = "";
     if(!rd || rd.status === "wait") b = waitBody;
-    else { b = `<ul class="chk-list"><li><b>Road:</b> ${rd.status === "ok" ? (rd.touches ? `A mapped public road touches the tract${rd.names && rd.names.length ? ` (${esc(rd.names.slice(0,2).join(", "))})` : ""}. Frontage on a map isn't legal access by itself; the deed and plat show it.` : esc(roadWords(rd))) : "not read this time"}</li>`
+    else { b = `<p class="chk-big">${rd.status === "ok" ? (rd.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract") : "Road access not read this time"}</p><ul class="chk-list"><li><b>Road:</b> ${rd.status === "ok" ? (rd.touches ? `A mapped public road touches the tract${rd.names && rd.names.length ? ` (${esc(rd.names.slice(0,2).join(", "))})` : ""}. Frontage on a map isn't legal access by itself; the deed and plat show it.` : esc(roadWords(rd))) : "not read this time"}</li>`
         + (p0 && p0.owner ? `<li><b>Owner of record:</b> ${typeof ownerHTML === "function" ? ownerHTML(p0.owner) : esc(p0.owner)}${s.taxYear ? `, ${esc(s.taxYear)} appraisal roll` : ""}</li>` : "")
         + `<li><b>Ag valuation:</b> not in the statewide parcel feed. The county appraisal district's record shows it. If ag-valued land changes use, a rollback tax for the prior three years plus interest comes due; <a href="${CHK.link.rollback}" target="_blank" rel="noopener">Tax Code 23.55</a>.</li>`
         + (rc && rc.status === "ok" ? `<li><b>Oil and gas:</b> ${rc.wells ? `${rc.wells} Railroad Commission well location${rc.wells>1?"s":""} on or within about 500 ft of the tract${rc.orphan ? `, ${rc.orphan} listed as orphaned` : ""}.` : "No Railroad Commission well locations on or within about 500 ft."} ${rc.pipes == null ? "Pipeline routes not read this time." : rc.pipes ? `${rc.pipes} pipeline operator${rc.pipes>1?"s":""} mapped within about 300 ft${rc.ops && rc.ops.length ? ` (${esc(rc.ops.join(", "))})` : ""}. Pipeline routes on this map are approximate.` : "No pipeline routes mapped within about 300 ft."}</li>` : rc && rc.status === "wait" ? `<li class="muted">Reading Railroad Commission wells and pipelines…</li>` : "")
@@ -407,14 +415,18 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
     const rf = $i("reqForm"); if(rf){ for(const k of ["name","email"]) if(rf.elements[k] && rf.elements[k].value && !ask.elements[k].value) ask.elements[k].value = rf.elements[k].value; }
     ask.hidden = false; if(pdfb) pdfb.setAttribute("aria-expanded","true");
     if(from !== "stage" && !isOpen()) ask.scrollIntoView({behavior:"smooth", block:"center"});
-    const n = ask.elements.name.value ? ask.elements.email : ask.elements.name; setTimeout(() => n.focus({preventScroll:true}), from === "stage" ? 0 : 450);
+    const n = !ask.elements.name.value ? ask.elements.name : !ask.elements.email.value ? ask.elements.email : ask.querySelector('button[type="submit"]'); setTimeout(() => n.focus({preventScroll:true}), from === "stage" ? 0 : 450);
     if(typeof track === "function") track("packet_ask_open", {from}); }
   document.addEventListener("click", e => { const a = e.target.closest('a[href="#packet"]'); if(!a || e.defaultPrevented) return; e.preventDefault();
     const res = $i("results"), ready = typeof current !== "undefined" && current && res && !res.hidden;
     if(ready && (a.dataset.ask === "stage" || a.dataset.ask === "head")) openAsk(a.dataset.ask); else goPacket(); });
   const askWire = () => { const ask = $i("stageAsk"); if(!ask || ask._wired) return; ask._wired = true;
+    ask.addEventListener("input", e => { if(e.target.getAttribute("aria-invalid") === "true") e.target.removeAttribute("aria-invalid"); });
     ask.addEventListener("submit", e => { e.preventDefault(); const err = $i("stageAskErr"), name = ask.elements.name.value.trim(), email = ask.elements.email.value.trim();
-      if(!name || !(typeof validEmail === "function" ? validEmail(email) : /.+@.+\..+/.test(email))){ err.textContent = "Please add your name and a valid email."; err.hidden = false; return; }
+      const okMail = typeof validEmail === "function" ? validEmail(email) : /.+@.+\..+/.test(email), N = ask.elements.name, E = ask.elements.email;
+      N.setAttribute("aria-invalid", String(!name)); E.setAttribute("aria-invalid", String(!okMail));
+      if(!name || !okMail){ err.textContent = !name && !okMail ? "Add your name and an email address." : !name ? "Add your name." : email ? "That email doesn't look right. Check it, like name@company.com." : "Add an email address so we can send the PDF.";
+        err.hidden = false; (!name ? N : E).focus(); return; }
       err.hidden = true; const rf = $i("reqForm"); if(!rf) return; rf.elements.name.value = name; rf.elements.email.value = email;
       window.STAGE_ASK = true; const before = $i("reqDone");
       const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); errWatch.disconnect(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
@@ -428,8 +440,8 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
       e.preventDefault(); e.stopImmediatePropagation(); closeStage().then(() => { if(typeof openQuote === "function") openQuote(a.dataset.from || "stage"); }); }, true);
     const sv = $i("stageSave"); if(sv) sv.addEventListener("click", () => { closeStage().then(() => { const b = $i("btnSavePdf"); if(b) b.click(); }); }); };
   /* a new site starts with the stage's own ask closed and no "ready" state from the last one */
-  window.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
-    if(ask) ask.hidden = true; if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
+  globalThis.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
+    if(ask){ ask.hidden = true; ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
     if(pb){ pb.textContent = "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();

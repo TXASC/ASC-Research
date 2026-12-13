@@ -27,7 +27,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
-<link rel="stylesheet" href="screen.css?v=20261213a">
+<link rel="stylesheet" href="screen.css?v=20261213b">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -57,7 +57,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   <div class="sh-disp sh-dl" id="shWalk" aria-label="What the screen reads" role="region">
     <div class="dl-media">
       <div class="wk-media" aria-hidden="true">
-        <div class="wk-m on" data-k="boundary"><video data-v="hero/boundary.mp4" poster="img/hero/boundary.webp" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m on" data-k="boundary"><img class="wk-still" src="img/hero/boundary.webp" alt="" width="720" height="900" fetchpriority="high" decoding="async"><video data-v="hero/boundary.mp4" poster="img/hero/boundary.webp" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" data-poster="img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" data-poster="img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" data-poster="img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
@@ -116,9 +116,9 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
       <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, appraisal ID, coordinates or a map link" aria-describedby="guide">
       <button class="btn btn-red" id="go" type="submit"><span>Screen this site</span></button>
     </form>
-    <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"></div></div>
+    <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
     <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, an appraisal ID, a plus code or a Google Maps link.</p>
-    <p class="sh-alt">No site handy? Open a sample: <span id="samples"></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
+    <p class="sh-alt">No site handy? Open a sample: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Industrial tract</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
       <textarea id="bulkText" rows="4" placeholder="32.6411, -97.0583&#10;FM 664 and I-45, Ennis TX&#10;8644R2XQ+5C"></textarea>
@@ -170,13 +170,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
       </div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
         <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
-        <label>Name<input name="name" type="text" autocomplete="name" required></label>
-        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
         <button class="btn btn-red" type="submit">Get the PDF</button>
         <p class="sa-fine">Free. We email you only about this site. <a href="#packet" data-ask="full">More options</a></p>
         <p class="notice" id="stageAskErr" role="alert" hidden></p>
       </form>
-      <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready.</span><button class="btn btn-red btn-sm" type="button" id="stageSave">Download the PDF</button><a href="#quote" data-from="stage_done">Request a survey quote</a></div>
+      <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
       <div class="res-grid">
       <div class="sheet-col">
         <div class="viewbar">
@@ -488,7 +488,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261213a"></script>
-<script src="screen.js?v=20261213a"></script>
+<script src="checks.js?v=20261213b"></script>
+<script src="screen.js?v=20261213b"></script>
 </body>
 </html>
