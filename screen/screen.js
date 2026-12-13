@@ -1737,7 +1737,7 @@ function buildRequest(d, mode){
     dirt: dirt && dirt.ok ? {cut_cy:Math.round(dirt.cut), fill_cy:Math.round(dirt.fill), band_cy:dirt.band, loads:dirt.loads, relief_ft:+t.relief.toFixed(1), cell_ft:t.cellFt} : null,
     findings: s ? quoteFindings(s) : [], source: {came_from: FOR || "direct", first_tool: "site_screen", page: ON_SITE ? location.pathname : "preview"} };
   const suggested = rec ? (rec.pri===SURVEYS.none ? (rec.add?rec.add.key:"unsure") : rec.pri.key) : null;
-  return { kind:"request", mode, goal:(mode==="quote"?"quote:":mode==="watch"?"watch:":"packet:")+STAGE, site_type:TYPE || (s&&s.sample?s.type:null), survey: mode==="quote" && d.need ? d.need : suggested,
+  return { kind:"request", trap: spamTrap(d), mode, goal:(mode==="quote"?"quote:":mode==="watch"?"watch:":"packet:")+STAGE, site_type:TYPE || (s&&s.sample?s.type:null), survey: mode==="quote" && d.need ? d.need : suggested,
     location: clip(siteRef, 400), lat: s ? +s.center.lat.toFixed(6) : null, lng: s ? +s.center.lng.toFixed(6) : null, acres: s && !s.pin ? +s.acres.toFixed(2) : null,
     flood_zones: L.flood && L.flood.status==="ok" ? clip(L.flood.zonesOnTract.join(", ") || "X", 200) : null, pct_outside_floodplain: L.flood && L.flood.status==="ok" ? +((1-L.flood.shareSFHA)*100).toFixed(1) : null,
     county: s ? clip(s.county,80) : null, legal: s ? clip(s.legal,1000) : null, prop_id: s ? clip(s.propId,80) : null, is_sample: !!(s && s.sample),
@@ -1745,8 +1745,17 @@ function buildRequest(d, mode){
     role: clip(d.role,60), timing: clip(d.timing,60), wants_records: !!d.records, wants_proposal: mode==="quote", packet,
     table_a: d.table_a && d.table_a.length ? d.table_a.slice(0,30) : null, prior_survey: clip(d.prior,20) };
 }
+/* Spam trap. Each form carries a field people never see (hp_extra); bots that fill every field fill it.
+   A request sent within a few seconds of the page opening is a bot too, since a person has to screen a site first.
+   A trapped request looks sent to the bot and goes nowhere. */
+const PAGE_T0 = Date.now(), TRAP_MS = 4000;
+function spamTrap(d, now = Date.now(), t0 = PAGE_T0){
+  if(d && String(d.hp_extra || "").trim()) return "field";
+  if(now - t0 < TRAP_MS) return "fast";
+  return null; }
 /* send a row the way the page is set up: Webflow's hidden form on txasc.com, nothing off the site or in test mode */
 async function sendRequest(row){
+  if(row.trap){ track("spam_trap", {why:row.trap}); await sleep(600); return false; }
   const dry = DRY || /^TEST\b/i.test(row.name);
   const wf = webflowForm();
   if(dry) await sleep(500);

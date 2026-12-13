@@ -26,4 +26,4 @@ Answer (the insight cards) → Site checks (four questions, dirt, checklist, car
 
 ## Testing
 
-`?dry=1` or a name starting with TEST sends nothing. Off txasc.com nothing is sent at all. Samples (`?loc=sample:ind`, `sample:retail`, `sample:dc`) need no network.
+`?dry=1` or a name starting with TEST sends nothing. Spam trap: every lead form has a hidden `hp_extra` field; if it comes back filled, or the request is sent within 4 seconds of the page opening, the page shows success, sends nothing and logs a `spam_trap` event. Bots that post straight to Webflow skip the page entirely, so Webflow's own spam filter still matters. Off txasc.com nothing is sent at all. Samples (`?loc=sample:ind`, `sample:retail`, `sample:dc`) need no network.

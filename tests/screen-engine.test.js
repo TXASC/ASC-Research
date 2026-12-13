@@ -117,3 +117,32 @@ test("two different parcels with the same box and vertex count stay separate", (
 test("TxDOT roads get one try so the OpenStreetMap fallback keeps its time", () => {
   assert.match(SRC, /resultRecordCount:1500, f:"json"\}\), \{\}, 9000, \{tries:1\}\)/);
 });
+
+test("spam trap: a filled hidden field or a send within seconds of opening the page is dropped quietly", async () => {
+  const probe = {sent:0, tracked:[]};
+  const ctx = { probe, Promise, String, Date };
+  vm.createContext(ctx);
+  vm.runInContext(`const DRY = false, ON_SITE = true; const sleep = () => Promise.resolve();
+    const track = (n, p) => probe.tracked.push(n + ":" + p.why); const webflowForm = () => ({}); const requestFields = () => ({}); let current = null;
+    const sendWebflow = async () => { probe.sent++; }; const sessionStorage = {setItem(){}};
+    ${["PAGE_T0", "spamTrap", "sendRequest"].map(cut).join("\n")}
+    this.__ = {spamTrap, sendRequest};`, ctx);
+  const F = ctx.__, t0 = 1000000;
+  assert.equal(F.spamTrap({hp_extra:"http://spam.example"}, t0 + 60000, t0), "field");
+  assert.equal(F.spamTrap({hp_extra:""}, t0 + 1500, t0), "fast");
+  assert.equal(F.spamTrap({hp_extra:"  "}, t0 + 60000, t0), null);
+  assert.equal(F.spamTrap({}, t0 + 60000, t0), null);
+  assert.equal(await F.sendRequest({name:"Pat", trap:"field"}), false); assert.equal(probe.sent, 0);
+  assert.deepEqual(probe.tracked, ["spam_trap:field"]);
+  await F.sendRequest({name:"Pat", trap:null}); assert.equal(probe.sent, 1);
+});
+test("spam trap: every lead form carries the hidden field, and it is off screen and out of the tab order", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "screen", "screen.css"), "utf8");
+  assert.match(css, /\.hp\{position:absolute!important;left:-10000px/);
+  for(const f of ["index.html", "embed/fragment.html"]){
+    const html = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
+    for(const id of ["watchForm", "reqForm", "qForm"])
+      assert.match(html, new RegExp(`<form id="${id}"[^>]*>\\s*<label class="hp" aria-hidden="true">[^<]*<input name="hp_extra" type="text" tabindex="-1" autocomplete="off">`), f + " " + id);
+  }
+  assert.match(SRC, /trap: spamTrap\(d\)/);
+});

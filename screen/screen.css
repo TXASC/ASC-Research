@@ -668,6 +668,8 @@ h3,.adj-h{font-family:var(--bd);font-stretch:normal;font-weight:600;letter-spaci
 .chk-share{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 .chk-share-note{font-size:13px;color:var(--muted);flex:1 1 300px}
 .watch{margin-top:14px;max-width:620px;background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:18px 20px}
+/* spam trap: off screen for people, filled by bots */
+.hp{position:absolute!important;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 .watch-done{color:var(--ok);margin:0}
 .q-hint{font-size:13px;color:var(--muted)}
 

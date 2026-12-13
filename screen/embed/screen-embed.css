@@ -651,6 +651,8 @@ body.dry::after{content:"Test mode · nothing is sent";position:fixed;left:12px;
 #asc-screen .chk-share{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 #asc-screen .chk-share-note{font-size:13px;color:var(--muted);flex:1 1 300px}
 #asc-screen .watch{margin-top:14px;max-width:620px;background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:18px 20px}
+/* spam trap: off screen for people, filled by bots */
+#asc-screen .hp{position:absolute!important;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 #asc-screen .watch-done{color:var(--ok);margin:0}
 #asc-screen .q-hint{font-size:13px;color:var(--muted)}
 
