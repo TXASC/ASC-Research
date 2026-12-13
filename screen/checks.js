@@ -417,13 +417,20 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
       if(!name || !(typeof validEmail === "function" ? validEmail(email) : /.+@.+\..+/.test(email))){ err.textContent = "Please add your name and a valid email."; err.hidden = false; return; }
       err.hidden = true; const rf = $i("reqForm"); if(!rf) return; rf.elements.name.value = name; rf.elements.email.value = email;
       window.STAGE_ASK = true; const before = $i("reqDone");
-      const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
+      const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); errWatch.disconnect(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
       if(before) watch.observe(before, {attributes:true, attributeFilter:["hidden"]});
       const err2 = $i("reqErr"), errWatch = new MutationObserver(() => { if(err2 && !err2.hidden){ errWatch.disconnect(); watch.disconnect(); window.STAGE_ASK = false; err.innerHTML = err2.innerHTML; err.hidden = false; } });
       if(err2) errWatch.observe(err2, {attributes:true, attributeFilter:["hidden"]});
-      if(rf.requestSubmit) rf.requestSubmit(); else rf.dispatchEvent(new Event("submit", {cancelable:true, bubbles:true}));
-      setTimeout(() => { errWatch.disconnect(); }, 15000); });
+      // both observers stay until the packet form settles (done or error, however long that takes); each disconnects the other
+      if(rf.requestSubmit) rf.requestSubmit(); else rf.dispatchEvent(new Event("submit", {cancelable:true, bubbles:true})); });
+    // a quote link inside the stage leaves full screen (or the overlay) first, so the quote form can show
+    document.addEventListener("click", e => { const a = e.target.closest('a[href="#quote"]'); if(!a || !isOpen() || !a.closest("#sheetStage")) return;
+      e.preventDefault(); e.stopImmediatePropagation(); closeStage().then(() => { if(typeof openQuote === "function") openQuote(a.dataset.from || "stage"); }); }, true);
     const sv = $i("stageSave"); if(sv) sv.addEventListener("click", () => { closeStage().then(() => { const b = $i("btnSavePdf"); if(b) b.click(); }); }); };
+  /* a new site starts with the stage's own ask closed and no "ready" state from the last one */
+  window.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
+    if(ask) ask.hidden = true; if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
+    if(pb){ pb.textContent = "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();

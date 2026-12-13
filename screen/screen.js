@@ -848,7 +848,7 @@ async function siteFromId(raw, p){
   catch(e){ throw new Error("The statewide parcel service didn't answer, so the appraisal ID couldn't be looked up. Try again in a minute, or enter the address."); }
   if(!list.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel feed${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
   const counties = [...new Set(list.map(x => String(x.county||"").toUpperCase()))];
-  if(counties.length > 1){ const picks = list.slice(0,6).map(x => { const c = centroidLL(x.ringsLL);
+  if(counties.length > 1){ const picks = list.slice(0,6).map(x => { const c = insideLL(x.ringsLL);
       return `<button type="button" class="pick" data-ll="${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}"><b>${esc(titleCase(x.county||"Unknown"))} County</b> <span>${esc(x.situs || (x.legal ? titleCase(String(x.legal)).slice(0,48) : "Appraisal parcel"))}, ID ${esc(x.propId||"")}</span></button>`; }).join("");
     throw Object.assign(new Error(`Appraisal ID ${p.propId} is used in ${counties.length} counties. Pick the one you mean, or add the county ("Dallas CAD ${p.propId}").`), {picksHTML:picks}); }
   const parcel = list[0], c = centroidLL(parcel.ringsLL), P = proj(c);
@@ -858,6 +858,8 @@ async function siteFromId(raw, p){
   s.area = parcel.county ? titleCase(parcel.county) + " County" : "Texas";
   if(list.length > 1) s.idParts = list.length;
   return s; }
+/* a point inside the parcel (a centroid can fall outside a concave or multipart outline), so a pick reopens this parcel */
+const insideLL = rings => { const P = proj({lat:rings[0][0][1], lng:rings[0][0][0]}), c = P.i(interiorPoint(rings.map(r=>r.map(P.f)))); return {lat:c[1], lng:c[0]}; };
 const centroidLL = rings => { const P = proj({lat:rings[0][0][1], lng:rings[0][0][0]}), c = P.i(centroid(rings.map(r=>r.map(P.f)))); return {lat:c[1], lng:c[0]}; };
 /* acreage by source: the outline we drew, the roll figure in the statewide feed, and the county record we did not read */
 function acreage(s){
@@ -1653,7 +1655,7 @@ async function noticePicks(center, my){ const P = proj(center), d = 900, a = P.i
   let nb; try { nb = await fetchNeighbors([a[0],a[1],b[0],b[1]], null); } catch(_){ return; } if(my !== RUN) return;
   const html = pickItems(nb, P); if(!html) return; const box = $("#noticePicks"); box.innerHTML = `<p>Closest parcels to that point:</p>${html}`; box.hidden = false; }
 function prefillContact(){ try { const c = JSON.parse(sessionStorage.getItem("asc_contact")||"null"); if(!c) return; const f = $("#reqForm"); for(const [k,v] of Object.entries(c)) if(f.elements[k] && !f.elements[k].value) f.elements[k].value = v; } catch(_){} }
-function relock(){ if(document.body.classList.contains("staff")) return; document.body.classList.remove("unlocked"); $("#reqForm").hidden = false; $("#reqDone").hidden = true; prefillContact(); resetQuote(); }
+function relock(){ if(typeof window.resetStageAsk === "function") window.resetStageAsk(); if(document.body.classList.contains("staff")) return; document.body.classList.remove("unlocked"); $("#reqForm").hidden = false; $("#reqDone").hidden = true; prefillContact(); resetQuote(); }
 function note(msg){ const n = $("#notice"); if(msg){ n.textContent = msg; n.hidden = false; } else n.hidden = true; }
 /* ===== Sketch mode ===== */
 function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LAYER_ON.aerial = true; $("#sheetWrap").classList.add("sketching"); $("#sketchBar").hidden = false; setView("sheet"); updSketch(); }
