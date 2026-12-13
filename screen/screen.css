@@ -1511,3 +1511,11 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
   .stage:fullscreen .stage-acts,.stage.is-overlay .stage-acts{display:flex;flex-direction:row;gap:8px}
   .stage:fullscreen .stage-acts>*,.stage.is-overlay .stage-acts>*{flex:1 1 0;width:auto;margin:0;padding-left:8px;padding-right:8px;font-size:13px}
 }
+
+/* round 5 R4-2: a failed search shows one message, right under the search box and no wider than it */
+.sh .notice{position:relative;z-index:3;max-width:760px;margin:12px auto 0;text-align:left;border-radius:0 8px 8px 0;background:rgba(60,18,16,.92);backdrop-filter:blur(4px)}
+.sh .notice-picks{position:relative;z-index:3;max-width:760px;margin-left:auto;margin-right:auto}
+.sh .guide:empty{display:none}
+/* round 5 R4-6: upright phone, full-screen sheet is drawn tall (see sheetPortrait in screen.js); sideways drag pans it */
+.sheet-wrap.tall #sheet{touch-action:pan-y;cursor:grab}
+.sheet-wrap.tall.zoomed #sheet{touch-action:none}

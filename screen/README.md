@@ -20,7 +20,7 @@ Each line is either a public record, named with its source and the date it was r
 
 Answer (title, our read, one action row: quote, packet, share, short list) → a one-line parcel match when it's clean → the sheet stage. On desktop the sheet stays in view on the left while the insight cards, the site checks and the folded public-record panel scroll on the right, so hovering a check lights its layer where you can see it. Each check shows its headline answer; "Details and sources" opens the rest. The stage's PDF button asks for name and email right in the stage. Then the due diligence checklist (first five, "Show all"), card and watch → More (layer-by-layer brief) → packet PDF form → 4-step quote → one closing survey call to action.
 
-Input: an address, coordinates, a plus code, a map link or an appraisal ID ("00000101154000000", "Dallas CAD 00000101154000000"). An ID is looked up by PROP_ID in the statewide parcel feed; an ID used in more than one county offers a pick.
+Input: an address, coordinates, a plus code or a map link. Appraisal IDs ("00000101154000000", "Dallas CAD 00000101154000000", "Hays 16270") are recognized but search by ID is off (`CONFIG.idSearch = false`): the statewide TxGIO MapServer refuses Find and Query (Web Ops round 4, Dec 13 2026), so a typed ID gets a plain "not available yet" message. Next: a per-county static ID index (PROP_ID, county, centroid), then identify at the centroid.
 
 ## Funnel events (gtag)
 
