@@ -18,11 +18,13 @@ Each line is either a public record, named with its source and the date it was r
 
 ## Page order
 
-Answer (the insight cards) → Site checks (four questions, dirt, checklist, card, watch) → More (sheet, terrain model, record panel, layer-by-layer brief) → packet PDF (name and email) → 4-step quote → one closing survey call to action.
+Answer (title, our read, one action row: quote, packet, share, short list) → a one-line parcel match when it's clean → the sheet stage. On desktop the sheet stays in view on the left while the insight cards, the site checks and the folded public-record panel scroll on the right, so hovering a check lights its layer where you can see it. Each check shows its headline answer; "Details and sources" opens the rest. The stage's PDF button asks for name and email right in the stage. Then the due diligence checklist (first five, "Show all"), card and watch → More (layer-by-layer brief) → packet PDF form → 4-step quote → one closing survey call to action.
+
+Input: an address, coordinates, a plus code, a map link or an appraisal ID ("00000101154000000", "Dallas CAD 00000101154000000"). An ID is looked up by PROP_ID in the statewide parcel feed; an ID used in more than one county offers a pick.
 
 ## Funnel events (gtag)
 
-`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `hero_walk_go`, `hero_chapter`, `since_view` (with `changes`), `since_keep`. Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
+`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `hero_walk_go`, `hero_chapter`, `since_view` (with `changes`), `since_keep`, `sheet_show`, `sheet_full`, `packet_ask_open` (with `from`), `check_open` (with `item`). Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
 
 ## Hero and return visits
 
