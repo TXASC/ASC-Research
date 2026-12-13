@@ -89,10 +89,12 @@ const today = () => new Date().toLocaleDateString("en-US", {month:"short", day:"
 /* the staging and test flags ride along on every rewritten URL and share link, so a reload, Back or a shared link
    stays on the staging copy and in test mode (live txasc.com never carries them) */
 function keepFlags(u){ if(!u) return u; for(const k of ["preview","staff","dry"]) if(new RegExp(`[?&]${k}=1`).test(location.search) && !new RegExp(`[?&]${k}=1`).test(u)) u += (u.includes("?") ? "&" : "?") + k + "=1"; return u; }
-function safeReplace(a,b,u){ try { history.replaceState(a,b,keepFlags(u)); } catch(e){} }
+/* the query string the page is showing: Back/Forward re-screen only when it changes, so an in-page anchor (#packet, #quote) never re-runs the site */
+let SHOWN_Q = location.search;
+function safeReplace(a,b,u){ try { history.replaceState(a,b,keepFlags(u)); } catch(e){} SHOWN_Q = location.search; }
 /* a new site gets its own history entry, so Back returns to the site before it */
 function safeNav(u){ u = keepFlags(u); try { const cur = new URLSearchParams(location.search).get("loc"), nxt = new URL(u, location.href).searchParams.get("loc");
-  if(nxt && cur !== nxt) history.pushState({asc:1}, "", u); else history.replaceState(history.state, "", u); } catch(e){} }
+  if(nxt && cur !== nxt) history.pushState({asc:1}, "", u); else history.replaceState(history.state, "", u); } catch(e){} SHOWN_Q = location.search; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nul = v => (v == null || v === "Null" || v === "") ? null : v;
 
@@ -201,6 +203,8 @@ async function parseLocation(raw){
     if(locality){ try{ const g = await geocode(locality + ", TX"); if(g) ref = g; }catch(e){} }
     return {...olcRecover(code, ref), kind:"Plus code"};
   }
+  // an appraisal account number ("00000101154000000", "R123456", "Dallas CAD 00000101154000000", "prop id 283642")
+  const id = appraisalId(s); if(id) return {kind:"Appraisal ID", ...id};
   // an address in another state is answered as such, not as "couldn't place"
   if(outOfState(s)) throw Object.assign(new Error("That address is outside Texas. This screen covers Texas land only."), {outside:true});
   let g;
@@ -212,6 +216,14 @@ async function parseLocation(raw){
     throw new Error("That's a whole city or ZIP code, not one tract. Add a street address, or paste coordinates or a map link for the parcel you mean.");
   return {...g, kind:"Address"};
 }
+/* an appraisal account number, alone or with its county: 6 or more digits (dashes allowed), or a letter and digits like R123456.
+   A street number never stands alone, a ZIP has 5 digits and coordinates are caught before this. */
+function appraisalId(raw){ const t = String(raw||"").trim().replace(/\s+/g," ");
+  const m = t.match(/^(?:([A-Za-z][A-Za-z .'-]{1,24}?)\s+(?:county\s+)?(?:cad|appraisal(?: district)?|county)\s*[,:#-]?\s*)?((?:prop(?:erty)?|appraisal|account|acct|cad|parcel|geo)\s*(?:id|no\.?|number|#)?\s*[:#-]?\s*)?([A-Za-z]{0,2}\d[\d-]{2,24}[A-Za-z]?)$/i);
+  if(!m) return null; const raw2 = m[3], digits = raw2.replace(/\D/g,""), named = !!(m[1] || m[2]);
+  if(digits.length < (named ? 4 : 6) || /^\d{5}-\d{4}$/.test(raw2)) return null;
+  const county = m[1] ? m[1].replace(/\b(county|cad)\b/ig,"").trim().toUpperCase() : null;
+  return {propId:raw2.toUpperCase(), county: county && countyFips(county) ? county : null}; }
 /* the address names another state (", DC", ", Oklahoma") or a ZIP outside Texas (75–79xxx, 885xx) */
 const US_STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|UT|VT|VA|WA|WV|WI|WY|ALABAMA|ALASKA|ARIZONA|ARKANSAS|CALIFORNIA|COLORADO|CONNECTICUT|DELAWARE|FLORIDA|GEORGIA|HAWAII|IDAHO|ILLINOIS|INDIANA|IOWA|KANSAS|KENTUCKY|LOUISIANA|MAINE|MARYLAND|MASSACHUSETTS|MICHIGAN|MINNESOTA|MISSISSIPPI|MISSOURI|MONTANA|NEBRASKA|NEVADA|NEW HAMPSHIRE|NEW JERSEY|NEW MEXICO|NEW YORK|NORTH CAROLINA|NORTH DAKOTA|OHIO|OKLAHOMA|OREGON|PENNSYLVANIA|RHODE ISLAND|SOUTH CAROLINA|SOUTH DAKOTA|TENNESSEE|UTAH|VERMONT|VIRGINIA|WASHINGTON|WEST VIRGINIA|WISCONSIN|WYOMING|DISTRICT OF COLUMBIA";
 function outOfState(text){ const t = String(text||"").toUpperCase().trim(); if(/\b(TX|TEXAS)\b/.test(t)) return false;
@@ -373,6 +385,16 @@ async function fetchParcelAtTx(p){
   if(fb){ try { const c = (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000)).find(realParcel); if(c) return c; } catch(_){} }
   return nearestParcel(p);
 }
+/* parcels whose appraisal ID matches, from the statewide feed. The feed keeps ids as text, sometimes with a ".000" tail
+   or without leading zeros, so each spelling is asked for. One request; a second, simpler one if the service balks. */
+async function fetchParcelsById(id, county){
+  const v = String(id).toUpperCase(), noZ = v.replace(/^0+(?=\d)/,""), noDash = v.replace(/-/g,"");
+  const vals = [...new Set([v, noZ, noDash, noDash.replace(/^0+(?=\d)/,"")])].filter(Boolean).map(x => `'${x.replace(/'/g,"")}'`);
+  const cty = county ? ` AND UPPER(COUNTY) = '${county.replace(/'/g,"")}'` : "";
+  const ask = where => getJSON(CONFIG.parcels + "/0/query?" + qs({where, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
+  let j; try { j = await ask(`(PROP_ID IN (${vals.join(",")}) OR PROP_ID LIKE '${noZ.replace(/'/g,"")}.%')${cty}`); }
+  catch(e){ if(!e.service) throw e; j = await ask(`PROP_ID IN (${vals.join(",")})${cty}`); }
+  return (j.features||[]).map(normParcel).filter(realParcel); }
 /* a pin on a road, a creek or a right-of-way sits between parcels: take the closest real parcel within a short walk */
 async function nearestParcel(p){ const P = proj(p);
   for(const d of [0.0005, 0.0015]){
@@ -795,6 +817,7 @@ function powerStats(s, lines){
 const STEPS = [["parcel","Appraisal parcel"],["flood","FEMA floodplain"],["wet","Wetlands (NWI)"],["water","Mapped streams"],["soils","Soils (SSURGO)"],["terrain","Terrain (USGS lidar)"],["power","Transmission lines"],["juris","Jurisdiction"],["road","Road frontage"]];
 async function runLive(raw, opts={}){
   const p = await parseLocation(raw);
+  if(p.kind === "Appraisal ID") return siteFromId(raw, p);
   if(!inTexas(p)) throw Object.assign(new Error("That point is outside Texas. This screen covers Texas land only."), {outside:true});
   const center = {lat:p.lat, lng:p.lng}, P = proj(center);
   setStatus("parcel","wait");
@@ -820,6 +843,22 @@ async function runLive(raw, opts={}){
   s.area = (parcel.county ? titleCase(parcel.county) + " County" : "Texas");
   return s;
 }
+async function siteFromId(raw, p){
+  let list; try { list = await fetchParcelsById(p.propId, p.county); }
+  catch(e){ throw new Error("The statewide parcel service didn't answer, so the appraisal ID couldn't be looked up. Try again in a minute, or enter the address."); }
+  if(!list.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel feed${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
+  const counties = [...new Set(list.map(x => String(x.county||"").toUpperCase()))];
+  if(counties.length > 1){ const picks = list.slice(0,6).map(x => { const c = centroidLL(x.ringsLL);
+      return `<button type="button" class="pick" data-ll="${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}"><b>${esc(titleCase(x.county||"Unknown"))} County</b> <span>${esc(x.situs || (x.legal ? titleCase(String(x.legal)).slice(0,48) : "Appraisal parcel"))}, ID ${esc(x.propId||"")}</span></button>`; }).join("");
+    throw Object.assign(new Error(`Appraisal ID ${p.propId} is used in ${counties.length} counties. Pick the one you mean, or add the county ("Dallas CAD ${p.propId}").`), {picksHTML:picks}); }
+  const parcel = list[0], c = centroidLL(parcel.ringsLL), P = proj(c);
+  const s = newSite({sample:false, input:raw, kind:"Appraisal ID", label:null, geo:null, center:c, P, rings:parcel.ringsLL.map(r=>r.map(P.f)), county:parcel.county, legal:parcel.legal, propId:parcel.propId,
+    situs:parcel.situs, source:parcel.source, taxYear:parcel.taxYear, legalAcres:parcel.legalAcres, oid:parcel.oid, parcels:[parcel]});
+  s.title = parcel.situs || "Appraisal ID " + (parcel.propId||p.propId);
+  s.area = parcel.county ? titleCase(parcel.county) + " County" : "Texas";
+  if(list.length > 1) s.idParts = list.length;
+  return s; }
+const centroidLL = rings => { const P = proj({lat:rings[0][0][1], lng:rings[0][0][0]}), c = P.i(centroid(rings.map(r=>r.map(P.f)))); return {lat:c[1], lng:c[0]}; };
 /* acreage by source: the outline we drew, the roll figure in the statewide feed, and the county record we did not read */
 function acreage(s){
   if(s.sample || s.pin) return {rows:[], gap:null};
@@ -883,7 +922,8 @@ async function screenLayers(s, only){
       const w = await fetchWetlands([Math.min(wa[0],wb[0]), Math.min(wa[1],wb[1]), Math.max(wa[0],wb[0]), Math.max(wa[1],wb[1])]); const polys = w.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length); return {polys, ...wetStats(s, polys)}; }),
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
       return waterStats(s, items); }),
-    job("soils", async()=>({units: await fetchSoils(ringsLL)})),
+    // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
+    job("soils", async()=>{ try { return {units: await fetchSoils(ringsLL)}; } catch(e){ await sleep(1500); return {units: await fetchSoils(ringsLL)}; } }),
     job("terrain", async()=>{ const g = await fetchTerrain(s); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
     job("power", async()=>{ s.powerMi = (TYPE==="dc" || s.acres >= 40) ? 5 : CONFIG.powerRadiusMi; const lines = (await fetchLines(c, s.powerMi)).map(l=>({kv:l.kv, status:l.status, paths:toFt(l.pathsLL)})); return powerStats(s, lines); }),
     job("juris", async()=>fetchCity(c)),
@@ -1489,11 +1529,12 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
 /* ===== Render a whole site ===== */
 function renderSite(s){
   { const o = document.getElementById("since"); if(o) o.remove(); }
-  $("#results").hidden = false;
+  $("#results").hidden = false; document.body.classList.add("has-results");
   $("#resKind").textContent = s.sample ? "Sample screen" : "Site screen";
   $("#resTitle").textContent = headTitle(s);
-  const matchedAs = !s.sample && !s.pin && !s.sketch && headTitle(s) !== s.title ? `Parcel at ${esc(s.title)}, ` : "";
-  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':'<span class="tag live">Live public data</span>'}${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}`;
+  try { document.title = `${headTitle(s)} | Site Screen | Adams Surveying Company`; } catch(_){}
+  const matchedAs = "";
+  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':'<span class="tag live">Live public data</span>'}${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}${typedDiffers(s)?`<span class="res-you">You entered: ${esc(fmtEntered(s.input))}</span>`:""}`;
   $("#layers").innerHTML = LAYERS.map(([k,l,c])=>`<button type="button" class="lyr" data-k="${k}" aria-pressed="${LAYER_ON[k]}" ${s.sample&&(k==="aerial"||k==="ghost"||k==="adj")?"disabled":""}><i style="background:${c}"></i>${l}</button>`).join("");
   renderListBtn(s); renderStatus(s); if($("#covers")) $("#covers").hidden = true;
   renderReadout(s); drawSheet(s); renderBrief(s); renderInsights(s); renderMatch(s); updPacketForm(); setView(VIEW); renderWorkflow();
@@ -1515,7 +1556,9 @@ function renderStatus(s){ const el = $("#resStatus"); if(!el) return; if(!s || s
   el.classList.toggle("busy", !!c.wait.length); }
 function toggleCovers(){ const c = $("#covers"); if(!c) return; c.hidden = !c.hidden; if(!c.hidden) c.scrollIntoView({behavior:"smooth", block:"nearest"}); }
 function renderListBtn(s){ const b = $("#btnList"); if(!b) return; b.hidden = !!s.pin; b.textContent = LIST.some(x=>x.key===listKey(s)) ? "On your short list" : "Add to short list"; }
-const headTitle = s => s.sample ? s.title : s.pin ? "Near this pin" : s.sketch ? s.title : s.kind === "Address" && s.input && s.parcels && s.parcels.length === 1 ? fmtEntered(s.input) : s.title;
+/* the title is the parcel the roll matched (its situs address), never the visitor's typing; what they typed shows under it */
+const headTitle = s => s.sample ? s.title : s.pin ? "Near this pin" : s.sketch ? s.title : s.title;
+const typedDiffers = s => !s.sample && !s.pin && !s.sketch && s.kind === "Address" && s.input && normAddr(s.input) !== normAddr(s.title);
 const fmtEntered = t => { const v = String(t||"").trim(); return v.length > 90 ? v.slice(0,88) + "…" : v; };
 
 /* deed and plat lines for the record row: every value names its source, and a missing record says so */
@@ -1548,6 +1591,9 @@ function renderMatch(s){
   const picks = (s.pin || s._showPicks) && s.layers.adj && s.layers.adj.status==="ok" ? pickItems(s.layers.adj.items, s.P) : "";
   const q = s.pin ? `<div class="m-q"><span>Pick a nearby parcel, or draw the land you mean.</span><div class="m-btns"><button type="button" class="btn btn-red btn-sm" data-m="sketch">Outline your tract</button></div></div>`
     : `<div class="m-q"><span>Is this the tract you mean?</span><div class="m-btns">${["whole","more","part","not"].map(k=>`<button type="button" class="btn btn-sm ${s.confirm===k?"btn-red":"btn-line"}" data-m="${k}" aria-pressed="${s.confirm===k}">${k==="not"?"Not this one":CONFIRM_TXT[k]}</button>`).join("")}</div></div>`;
+  const clean = !s.pin && !s.sketch && s.parcels.length === 1 && !note && !a.gap && !picks;
+  box.classList.toggle("clean", clean);
+  if(clean){ box.innerHTML = `<p class="m-line"><span class="m-k">Matched</span><b>${esc(s.situs || "No address on the appraisal roll")}</b> · Appraisal ID ${esc(s.propId||"–")}${s.county?` · ${esc(titleCase(s.county))} County`:""}${a.rows.length?` · ${acTxt(a.rows[0][1])} ac drawn`:""}</p>${q}`; syncTractField(s); return; }
   box.innerHTML = `<div class="m-row"><div class="m-cell"><p class="m-k">You entered</p><p>${esc(entered)}</p></div><div class="m-cell"><p class="m-k">We matched</p><p>${matched}</p></div></div>${note?`<p class="m-note">${esc(note)}</p>`:""}${acr}${s.sketch?"":q}${s.pin && s.layers.adj && s.layers.adj.status==="wait" ? '<p class="opt">Finding the closest parcels…</p>' : ""}${picks?`<div class="picks"><p class="m-k">Nearby parcels</p>${picks}</div>`:""}`;
   syncTractField(s); }
 function syncTractField(s){ const f = $("#reqForm"); if(!f || !f.elements.tract) return; const v = s && (s.sketch ? "part" : s.parcels && s.parcels.length > 1 && !s.confirm ? "more" : s.confirm);
@@ -1590,9 +1636,10 @@ async function screen(raw, {quiet=false}={}){
   } catch(e){ try { console.warn("screen failed", e && String(e.stack).replace(/\n/g," | ")); } catch(_){}
     if(my !== RUN) return null;
     // fail closed: no stale exhibit from another site stays on screen
-    current = null; $("#results").hidden = true; $("#sheetWrap").classList.remove("scanning"); resetMonitor();
+    current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning"); resetMonitor();
     note(e.message || "Something went wrong."); guide(e.outside ? "Nothing was screened: the point is outside Texas." : "Nothing was drawn for that location. Try another format, or paste coordinates.");
     if(e.water && e.center) noticePicks(e.center, my);
+    if(e.picksHTML){ const box = $("#noticePicks"); box.innerHTML = `<p>Parcels with that ID:</p>${e.picksHTML}`; box.hidden = false; }
     return null;
   } finally { if(my === RUN){ go.disabled = false; gl.textContent = "Screen this site"; } }
 }
@@ -1833,7 +1880,7 @@ async function submitRequest(e){
     const dry = await sendRequest(row);
     track("packet_request", {county:row.county||"none", acres_band:acreBand(row.acres), survey:row.survey||"none"});
     f.hidden = true; $("#doneEmail").textContent = d.email; $("#doneH").textContent = s ? `The packet for ${s.title} is ready to download.` : "Your request is in.";
-    $("#reqDone").hidden = false; $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet ready to download.");
+    $("#reqDone").hidden = false; if(!window.STAGE_ASK) $("#reqDone").focus(); unlockBrief(); toast(dry ? "Test mode: nothing was sent." : "Packet ready to download.");
   } catch(ex){
     err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Site Screen packet: "+(s?s.title:"site"))}&body=${encodeURIComponent((s?shareURL(s)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = "Download the packet"; }
@@ -2119,6 +2166,7 @@ function guide(msg, cls){ const g = $("#guide"); if(!g) return; clearInterval(GU
 function guessKind(v){ v = v.trim(); if(!v) return null;
   if(/^-?\d{1,2}\.\d+\s*,\s*-?\d{2,3}\.\d+$/.test(v)) return "Coordinates recognized. Press Enter to screen that point.";
   if(/[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{0,3}/i.test(v)) return "Plus code recognized. Press Enter to screen it.";
+  if(appraisalId(v)) return "Appraisal ID recognized. Add the county if it's in more than one (\"Dallas CAD 00000101154000000\").";
   if(/^https?:\/\//i.test(v)) return /@-?\d|[?&](q|ll)=-?\d|!3d/.test(v) ? "Map link recognized. The screen reads the pin from it." : "If that link carries a pin, the screen reads it. Coordinates work best.";
   if(/\d/.test(v) && v.length > 8) return "Looks like an address. The screen finds the parcel at that address.";
   if(v.length > 3) return "Add a street number or city, or paste coordinates, for the best match.";
@@ -2217,13 +2265,19 @@ function heroStage(){
   let cur = null, timer = 0, hold = false, seen = false, paused = reduce;
   const PLATE = {boundary:"parcel", flood:"flood", water:"util", governs:"juris", access:"road", topo:"terrain", dirt:"terrain", soils:"soils"};
   const media = k => walk.querySelector(`.wk-m[data-k="${k}"]`);
+  // only the first still is in the page's first paint; the others (and the run's poster on wider screens) arrive once the page has loaded
+  const posterOn = v => { if(v && v.dataset.poster && !v.getAttribute("poster")) v.setAttribute("poster", v.dataset.poster); };
+  const allPosters = () => walk.querySelectorAll(".wk-m video").forEach(posterOn);
+  if(!matchMedia("(max-width: 720px)").matches) posterOn(document.getElementById("heroDemo"));
+  if(document.readyState === "complete") setTimeout(allPosters, 600); else addEventListener("load", () => setTimeout(allPosters, 600), {once:true});
   // the right-hand steps hold a still of the survey-style sheet: the walkthrough on the left is the one moving picture
   const pick = (k, user) => {
     if(k === cur) return; const prev = cur; cur = k;
-    tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
-    walk.querySelectorAll(".wk-c").forEach(c => c.classList.toggle("on", c.dataset.k === k));
+    // one tab stop for the list (arrow keys move inside it) and one for the open card's buttons
+    tabs.forEach(b => { b.setAttribute("aria-selected", String(b.dataset.k === k)); b.tabIndex = b.dataset.k === k ? 0 : -1; });
+    walk.querySelectorAll(".wk-c").forEach(c => { const on = c.dataset.k === k; c.classList.toggle("on", on); c.querySelectorAll("button, a[href]").forEach(x => { x.tabIndex = on ? 0 : -1; }); });
     walk.querySelectorAll(".wk-m").forEach(m => { m.classList.remove("out"); if(m.dataset.k === prev) m.classList.add("out"); m.classList.toggle("on", m.dataset.k === k);
-      const v = m.querySelector("video"); if(!v) return;
+      const v = m.querySelector("video"); if(!v) return; if(m.dataset.k === k) posterOn(v);
       if(m.dataset.k === k && !reduce && !save && seen){ if(!v.src){ v.src = BASE + "img/" + v.dataset.v; } v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
       if(m.dataset.k !== k && v.src) setTimeout(() => { if(cur !== m.dataset.k) v.pause(); }, 1100); });
     document.querySelectorAll("#shCols [data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k === PLATE[k]));
@@ -2251,8 +2305,8 @@ function heroStage(){
   // the run: a small closable player in the corner of the right-hand steps
   const pop = $("#drPop"), open = $("#drOpen");
   if(pop && open && dv){
-    const shut = (keep) => { pop.hidden = true; open.hidden = false; dv.pause(); if(keep) try { sessionStorage.setItem("asc_run_closed", "1"); } catch(_){} };
-    const show = () => { pop.hidden = false; open.hidden = true; try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} if(heroDemo.go) heroDemo.go(); };
+    const shut = (keep) => { pop.hidden = true; open.hidden = false; document.body.classList.remove("run-on"); dv.pause(); if(keep) try { sessionStorage.setItem("asc_run_closed", "1"); } catch(_){} };
+    const show = () => { pop.hidden = false; open.hidden = true; document.body.classList.add("run-on"); if(dv.dataset.poster && !dv.getAttribute("poster")) dv.setAttribute("poster", dv.dataset.poster); try { sessionStorage.removeItem("asc_run_closed"); } catch(_){} if(heroDemo.go) heroDemo.go(); };
     try { if(sessionStorage.getItem("asc_run_closed") === "1") shut(false); } catch(_){}
     $("#drClose").addEventListener("click", () => { track("hero_run_close", {}); shut(true); });
     open.addEventListener("click", () => { track("hero_run_open", {}); show(); });
@@ -2349,6 +2403,7 @@ function init(){
   if(FOR){ const ey = document.querySelector(".hero .eyebrow"); if(ey) ey.lastChild.textContent = "Free site screen, ahead of " + FOR_MAP[FOR][1]; }
   const slp = $("#slPacket"); if(slp) slp.addEventListener("click", e=>{ if(current || !LIST.length) return; e.preventDefault(); location.href = LIST[LIST.length-1].url.replace(/#.*$/,"") + "#packet"; });
   $("#again").addEventListener("click", ()=>{ $("#reqForm").reset(); $("#reqForm").hidden = false; $("#reqDone").hidden = true; $("#loc").focus(); window.scrollTo({top:0, behavior:"smooth"}); });
+  { const xo = $("#exOpen"); if(xo) xo.addEventListener("click", ()=>{ const o = !document.body.classList.contains("ex-shown"); document.body.classList.toggle("ex-shown", o); xo.setAttribute("aria-expanded", String(o)); }); }
   initModelInput(); renderList(); renderMonitor(); heroReel(); initZoom();
   const staff = /[?&]staff=1/.test(location.search); if(staff){ document.body.classList.add("staff"); unlockBrief(); }
   try { localStorage.removeItem("asc_open"); if(sessionStorage.getItem("asc_open") === "1") document.body.classList.add("owners-open"); } catch(_){}
@@ -2374,7 +2429,8 @@ function init(){
   const fromLoc = q => { const l = q.get("loc"); $("#loc").value = /^sample:/.test(l) ? "" : l;
     const adds = (q.get("add")||"").split(";").map(t=>t.split(",").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).slice(0,80), ids = (q.get("ids")||"").split(",").filter(Boolean);
     return screen(l).then(s=>{ if(s && adds.length) restoreAssemblage(s, adds, ids); }); };
-  addEventListener("popstate", () => { const q = new URLSearchParams(location.search), l = q.get("loc");
+  addEventListener("popstate", () => { if(location.search === SHOWN_Q) return; SHOWN_Q = location.search;
+    const q = new URLSearchParams(location.search), l = q.get("loc");
     if(l) fromLoc(q);
     else { const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…

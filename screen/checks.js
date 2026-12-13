@@ -43,14 +43,16 @@ const dateTxt = v => { if(v == null || v === "") return null; const d = new Date
    on the tract is a retail utility, so neither case means "plan for a well". Drainage, navigation and groundwater
    districts don't serve. */
 const SERVE_DIST = /\b(MUD|M\.U\.D|MUNICIPAL UTILITY|WCID|W\.C\.I\.D|WATER CONTROL AND IMPROVEMENT|SUD|SPECIAL UTILITY|FWSD|FRESH WATER SUPPLY|UTILITY DISTRICT|WSC|WATER SUPPLY CORP)/i;
-const NOT_SERVE = /\b(DRAINAGE|DD\b|NAVIGATION|GROUNDWATER|SUBSIDENCE|LEVEE|RIVER AUTHORITY|IRRIGATION|IMPROVEMENT DISTRICT NO)/i;
+const NOT_SERVE = /\b(DRAINAGE|DD\b|NAVIGATION|GROUNDWATER|SUBSIDENCE|LEVEE|RIVER AUTHORITY|IRRIGATION|IMPROVEMENT DISTRICT NO|WASTE DISPOSAL|AUTHORITY|PORT\b)/i;
 function utilCtx(s){ const L = s.layers || {}, X = s._checks || {}, w = X.water || {};
   const city = L.juris && L.juris.status === "ok" && L.juris.name ? titleCase(L.juris.name) : null;
   const dists = (w.districts || []), serve = dists.find(d => SERVE_DIST.test(d) && !/DRAINAGE/i.test(d)) || null;
-  return {city, serve, taxDist: serve || dists.find(d => !NOT_SERVE.test(d)) || dists[0] || null}; }
+  return {city, serve, taxDist: serve || dists.find(d => !NOT_SERVE.test(d)) || null}; }
 /* Texas cities with no zoning ordinance. The city's development rules and deed restrictions do that work there. */
 const NO_ZONING = {HOUSTON:"Houston has no zoning. Deed restrictions (which the city can help enforce) and its development rules in Chapter 42 of the City Code set lot size, setbacks and use limits"};
 const noZoning = name => name ? NO_ZONING[String(name).toUpperCase().replace(/^CITY OF\s+/,"").trim()] || null : null;
+/* cities that annex areas for limited purposes (strategic partnership agreements with MUDs) */
+const LPA_CITY = /^(CITY OF\s+)?(HOUSTON|SAN ANTONIO)$/i;
 const uniq = a => [...new Set(a.filter(Boolean))];
 // utility and district names keep their usual capitals (MUD, WSC, SUD…)
 const tcU = t => titleCase(t).replace(/\b(Mud|Wsc|Sud|Fwsd|Wcid|Mwd|Pud|Swsc|Llc|Lp|Ii|Iii|Iv)\b/g, w => w.toUpperCase());
@@ -136,7 +138,7 @@ function dirtAnswer(s){
 
 /* ===== Rendering ===== */
 const CHK_SHOW = {flood:1, access:1, dirt:1};
-const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
+const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}${opt.wait ? "" : `<button type="button" class="chk-more" aria-expanded="false">Details and sources</button>`}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
 const waitBody = `<p class="chk-wait">Reading public records…</p>`;
 const failBody = what => `<p class="chk-fail">The ${what} service didn't answer this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
 function checksFor(s){
@@ -166,7 +168,7 @@ function checksFor(s){
     else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
       b = `<ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `the City of ${esc(inCity)} serves inside its limits and needs no state service-area map. Ask the city where the nearest line is.` : sd ? `${esc(sd)} is mapped on the tract and is likely the provider. Ask the district.` : "no certificated water area mapped here. Expect a private well unless a provider extends service.") : "not read this time"}</li>`
         + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? (inCity ? `the City of ${esc(inCity)} serves inside its limits. Ask the city about sewer to this tract.` : sd ? `${esc(sd)} likely provides sewer too. Ask the district.` : "no certificated sewer area mapped here. Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
-        + (w.districts && w.districts.length ? `<li><b>Water district:</b> ${esc(w.districts.join("; "))}. Districts can levy their own tax.</li>` : "")
+        + (w.districts && w.districts.length ? `<li><b>Special districts:</b> ${esc(w.districts.join("; "))}. Utility districts (MUD, WCID, FWSD) can levy their own tax; navigation, drainage and waste-disposal authorities mapped here don't serve the tract.</li>` : "")
         + `</ul>`; }
     const onSewer = !!(w && w.status === "ok" && ((w.sewer && w.sewer.length) || utilCtx(s).city || utilCtx(s).serve));
     if(sp && sp.status === "ok" && sp.rating && onSewer) b += `<p class="chk-sub muted"><b>Septic soils:</b> ${esc(sp.rating)} for absorption fields. That only matters if the tract can't connect to sewer.</p>`;
@@ -187,6 +189,7 @@ function checksFor(s){
         b = `<p class="chk-big">${etj && nr.mi <= 5 ? `Unincorporated, ${fmt(nr.mi,1)} mi from ${esc(nr.nearest)}` : "Unincorporated county land"}</p>`
           + `<ul class="chk-list"><li>Outside mapped city limits. Texas counties have no general zoning; the county regulates subdivision (platting), floodplain and septic.</li>`
           + (etj && nr.mi <= 5 ? `<li>Texas cities hold an extraterritorial jurisdiction (ETJ) of ½ mile to 5 miles past their limits, by population. At ${fmt(nr.mi,1)} mi, this tract may be in the ${esc(nr.nearest)} ETJ, where city platting rules can apply. The city's ETJ map confirms it.</li>`
+            + (LPA_CITY.test(nr.nearest||"") ? `<li>${esc(nr.nearest)} also holds limited-purpose annexation areas under strategic partnership agreements with utility districts. A tract near it may be in one; ask the city.</li>` : "")
             + `<li>Owners can petition to leave an ETJ. The petition needs a metes and bounds description of the land, which is survey work. A 2025 change in state law narrowed release for smaller tracts; the city confirms eligibility.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : `<li>No city limits within about 5 miles, so no city ETJ is likely.</li>`)
           + `</ul>`; }
       const platted = r.lot || r.block || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD|PHASE)\b/i.test(s.legal||"");
@@ -275,16 +278,24 @@ function renderDD(s){
   const box = document.getElementById("ddList"); if(!box) return; const items = ddItems(s);
   // a re-render (a layer arriving, owner names opening) keeps the boxes the visitor already ticked
   const ticked = new Set([...box.querySelectorAll("input:checked")].map(i => i.closest("label").textContent.trim()));
-  box.innerHTML = `<ol class="dd">${items.map(x=>`<li><label><input type="checkbox"${ticked.has(String(x.t).trim()) ? " checked" : ""}> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
+  // the first five show; the rest open with one tap (a re-render keeps it open)
+  const wrap = box.closest(".dd-wrap"), all = wrap && wrap.dataset.all === "1", FOLD = 5;
+  if(wrap) wrap.classList.toggle("folded", !all && items.length > FOLD + 1);
+  box.innerHTML = `<ol class="dd">${items.map((x,i)=>`<li${i >= FOLD ? ' class="dd-x"' : ""}><label><input type="checkbox"${ticked.has(String(x.t).trim()) ? " checked" : ""}> <span>${esc(x.t)}</span></label><p><b>Verify with:</b> ${esc(x.v)}. <b>From:</b> ${esc(x.src)}.</p></li>`).join("")}</ol>`
+    + (!all && items.length > FOLD + 1 ? `<button type="button" class="dd-all" data-ddall>Show all ${items.length} questions</button>` : "")
     + `<p class="dd-foot">Built ${today()} by fixed Site Screen rules from the public records above (rules v${CHECK_VER}). It's a list of questions to ask, not answers to them.</p>`;
 }
 
 function renderChecks(s){
   const box = document.getElementById("checkGrid"); if(!box || !s) return;
   if(!s._checks) runChecks(s);
-  box.innerHTML = checksFor(s); drawDirtPic(s); renderDD(s); if(typeof paintPlates === "function") paintPlates();
+  const open = new Set([...box.querySelectorAll(".chk.open")].map(c => c.dataset.k));
+  box.innerHTML = checksFor(s); open.forEach(k => { const c = box.querySelector(`.chk[data-k="${k}"]`); if(c){ c.classList.add("open"); const b = c.querySelector(".chk-more"); if(b){ b.setAttribute("aria-expanded","true"); b.textContent = "Fewer details"; } } });
+  drawDirtPic(s); renderDD(s); if(typeof paintPlates === "function") paintPlates();
 }
 document.addEventListener("click", e=>{
+  const m = e.target.closest(".chk-more"); if(m){ const c = m.closest(".chk"), o = c.classList.toggle("open"); m.setAttribute("aria-expanded", String(o)); m.textContent = o ? "Fewer details" : "Details and sources"; if(o && typeof track === "function") track("check_open", {item:c.dataset.k}); return; }
+  const da = e.target.closest("[data-ddall]"); if(da){ const w = da.closest(".dd-wrap"); if(w){ w.dataset.all = "1"; w.classList.remove("folded"); } da.remove(); return; }
   const r = e.target.closest("[data-rechk]"); if(r && typeof current !== "undefined" && current){ current._checks = null; runChecks(current); return; }
   const g = e.target.closest("[data-grade]"); if(g) track("dirt_to_grade", {});
   const q = e.target.closest('a.chk-cta[href="#quote"]'); if(q){ e.preventDefault(); e.stopPropagation(); openQuote(q.dataset.from || "checks", q.dataset.need); }
@@ -343,35 +354,76 @@ function initChecksUI(){
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initChecksUI); else initChecksUI();
 
-/* The sheet is the star: a site check points at its layers on the sheet (hover or focus a card), "Show on the sheet" scrolls up
-   and pulses them, and the stage can go full screen. */
+/* The sheet is the star: on desktop it stays in view beside the site checks, so hovering or focusing a check lights its
+   layers where you can see them. "Show on the sheet" pulses them; on phones it opens the sheet full screen with the layer lit.
+   The stage goes full screen (or, where a browser has no element full screen, as an overlay), and its PDF button asks for
+   name and email right there. */
 (function sheetLinks(){
   const LYR = {flood:["flood"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
-  const svg = () => document.getElementById("sheet");
+  const $i = id => document.getElementById(id), svg = () => $i("sheet");
   const focus = k => { const el = svg(); if(!el) return; const ls = LYR[k];
     el.querySelectorAll("[data-l]").forEach(g => g.classList.toggle("hot", !!ls && ls.includes(g.dataset.l)));
     el.classList.toggle("focus", !!ls && !!el.querySelector("[data-l].hot")); };
   const clear = () => { const el = svg(); if(!el) return; el.classList.remove("focus"); el.querySelectorAll("[data-l].hot").forEach(g => g.classList.remove("hot")); };
-  const grid = () => document.getElementById("checkGrid");
-  const wire = () => { const g = grid(); if(!g || g._wired) return; g._wired = true;
-    g.addEventListener("mouseover", e => { const c = e.target.closest(".chk[data-k]"); if(c) focus(c.dataset.k); });
-    g.addEventListener("mouseleave", clear);
-    g.addEventListener("focusin", e => { const c = e.target.closest(".chk[data-k]"); if(c) focus(c.dataset.k); });
-    g.addEventListener("focusout", clear);
-    g.addEventListener("click", e => { const b = e.target.closest("[data-show]"); if(!b) return; e.preventDefault();
-      const st = document.getElementById("sheetStage"); if(st) st.scrollIntoView({behavior:"smooth", block:"start"});
+  const lit = c => { const g = $i("checkGrid"); if(g) g.querySelectorAll(".chk.lit").forEach(x => { if(x !== c) x.classList.remove("lit"); }); if(c && LYR[c.dataset.k]) c.classList.add("lit"); };
+  const stage = () => $i("sheetStage"), small = () => matchMedia("(max-width: 1100px)").matches;
+  const nativeFs = st => st && (st.requestFullscreen || st.webkitRequestFullscreen);
+  const isOpen = () => { const st = stage(); return !!st && (document.fullscreenElement === st || document.webkitFullscreenElement === st || st.classList.contains("is-overlay")); };
+  const label = () => { const b = $i("btnStageFull"); if(b) b.textContent = isOpen() ? "Exit full screen" : "Full screen"; };
+  function openStage(){ const st = stage(); if(!st || isOpen()) return Promise.resolve();
+    const rp = $i("recPanel"); if(rp && !small()) rp.open = true;
+    const fs = nativeFs(st); if(fs){ try { const r = fs.call(st); if(r && r.then) return r.then(label, () => overlay(true)); label(); return Promise.resolve(); } catch(_){} }
+    overlay(true); return Promise.resolve(); }
+  function overlay(on){ const st = stage(); if(!st) return; st.classList.toggle("is-overlay", on); document.body.classList.toggle("stage-open", on); label();
+    if(on){ st.scrollTop = 0; const b = $i("btnStageFull"); if(b) b.focus({preventScroll:true}); } }
+  function closeStage(){ const st = stage(); if(!st) return Promise.resolve();
+    if(st.classList.contains("is-overlay")){ overlay(false); return Promise.resolve(); }
+    const ex = document.exitFullscreen || document.webkitExitFullscreen; if((document.fullscreenElement || document.webkitFullscreenElement) && ex){ const r = ex.call(document); return r && r.then ? r.then(label, label) : Promise.resolve(label()); }
+    return Promise.resolve(); }
+  const inView = el => { const r = el.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight + 40; };
+  const pulse = k => setTimeout(() => { focus(k); const el = svg(); if(el){ el.classList.add("pulse"); setTimeout(() => { el.classList.remove("pulse"); clear(); }, 2600); } }, 120);
+  const wire = () => { const g = $i("checkGrid"); if(!g || g._wired) return; g._wired = true;
+    g.addEventListener("mouseover", e => { const c = e.target.closest(".chk[data-k]"); if(c){ focus(c.dataset.k); lit(c); } });
+    g.addEventListener("mouseleave", () => { clear(); lit(null); });
+    g.addEventListener("focusin", e => { const c = e.target.closest(".chk[data-k]"); if(c){ focus(c.dataset.k); lit(c); } });
+    g.addEventListener("focusout", () => { clear(); lit(null); });
+    g.addEventListener("click", e => { const b = e.target.closest("[data-show]"); if(!b) return; e.preventDefault(); const k = b.dataset.show;
       if(typeof setView === "function") setView("sheet");
-      setTimeout(() => { focus(b.dataset.show); const el = svg(); if(el){ el.classList.add("pulse"); setTimeout(() => { el.classList.remove("pulse"); clear(); }, 2600); } }, 650);
-      if(typeof track === "function") track("sheet_show", {item:b.dataset.show}); }); };
-  const full = () => { const b = document.getElementById("btnStageFull"), st = document.getElementById("sheetStage"); if(!b || !st || b._wired) return; b._wired = true;
-    const fs = st.requestFullscreen || st.webkitRequestFullscreen; if(!fs){ b.hidden = true; return; }
-    b.addEventListener("click", () => { if(document.fullscreenElement) document.exitFullscreen(); else { const r = fs.call(st); if(r && r.catch) r.catch(()=>{}); if(typeof track === "function") track("sheet_full", {}); } });
-    document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement === st ? "Exit full screen" : "Full screen"; });
-    // the PDF link goes to the packet form outside the stage: leave full screen first so the form can show
-    const pdf = document.getElementById("btnStagePdf");
-    if(pdf) pdf.addEventListener("click", e => { if(!document.fullscreenElement) return; e.preventDefault();
-      const done = () => { const t = document.getElementById("packet"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); };
-      const r = document.exitFullscreen(); if(r && r.then) r.then(done, done); else done(); }); };
-  const go = () => { wire(); full(); };
+      const wrap = $i("sheetWrap");
+      if(matchMedia("(max-width: 720px)").matches) openStage().then(() => setTimeout(() => pulse(k), 250));
+      else if(wrap && inView(wrap)) pulse(k);
+      else { const st = stage(); if(st) st.scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => pulse(k), 650); }
+      if(typeof track === "function") track("sheet_show", {item:k}); }); };
+  const full = () => { const b = $i("btnStageFull"), st = stage(); if(!b || !st || b._wired) return; b._wired = true;
+    b.addEventListener("click", () => { if(isOpen()) closeStage(); else { openStage(); if(typeof track === "function") track("sheet_full", {}); } });
+    document.addEventListener("fullscreenchange", label); document.addEventListener("webkitfullscreenchange", label);
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && st.classList.contains("is-overlay")) overlay(false); }); };
+  /* every "#packet" link goes to the packet without touching the address bar (a hash change used to re-run the site).
+     The stage's own button and the head's packet button open the two-field ask in the stage instead. */
+  function goPacket(){ closeStage().then(() => { const t = $i("packet"); if(!t) return; t.scrollIntoView({behavior:"smooth", block:"start"});
+    const f = $i("reqForm"); if(f && !f.hidden){ const n = [...f.querySelectorAll("input[required]")].find(i => !i.value) || f.elements.name; if(n) setTimeout(() => n.focus({preventScroll:true}), 450); } }); }
+  function openAsk(from){ const ask = $i("stageAsk"), done = $i("stageDone"), pdfb = $i("btnStagePdf");
+    if(!ask || (done && !done.hidden)){ if(done && !done.hidden){ done.scrollIntoView({behavior:"smooth", block:"center"}); done.focus({preventScroll:true}); } else goPacket(); return; }
+    const rf = $i("reqForm"); if(rf){ for(const k of ["name","email"]) if(rf.elements[k] && rf.elements[k].value && !ask.elements[k].value) ask.elements[k].value = rf.elements[k].value; }
+    ask.hidden = false; if(pdfb) pdfb.setAttribute("aria-expanded","true");
+    if(from !== "stage" && !isOpen()) ask.scrollIntoView({behavior:"smooth", block:"center"});
+    const n = ask.elements.name.value ? ask.elements.email : ask.elements.name; setTimeout(() => n.focus({preventScroll:true}), from === "stage" ? 0 : 450);
+    if(typeof track === "function") track("packet_ask_open", {from}); }
+  document.addEventListener("click", e => { const a = e.target.closest('a[href="#packet"]'); if(!a || e.defaultPrevented) return; e.preventDefault();
+    const res = $i("results"), ready = typeof current !== "undefined" && current && res && !res.hidden;
+    if(ready && (a.dataset.ask === "stage" || a.dataset.ask === "head")) openAsk(a.dataset.ask); else goPacket(); });
+  const askWire = () => { const ask = $i("stageAsk"); if(!ask || ask._wired) return; ask._wired = true;
+    ask.addEventListener("submit", e => { e.preventDefault(); const err = $i("stageAskErr"), name = ask.elements.name.value.trim(), email = ask.elements.email.value.trim();
+      if(!name || !(typeof validEmail === "function" ? validEmail(email) : /.+@.+\..+/.test(email))){ err.textContent = "Please add your name and a valid email."; err.hidden = false; return; }
+      err.hidden = true; const rf = $i("reqForm"); if(!rf) return; rf.elements.name.value = name; rf.elements.email.value = email;
+      window.STAGE_ASK = true; const before = $i("reqDone");
+      const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
+      if(before) watch.observe(before, {attributes:true, attributeFilter:["hidden"]});
+      const err2 = $i("reqErr"), errWatch = new MutationObserver(() => { if(err2 && !err2.hidden){ errWatch.disconnect(); watch.disconnect(); window.STAGE_ASK = false; err.innerHTML = err2.innerHTML; err.hidden = false; } });
+      if(err2) errWatch.observe(err2, {attributes:true, attributeFilter:["hidden"]});
+      if(rf.requestSubmit) rf.requestSubmit(); else rf.dispatchEvent(new Event("submit", {cancelable:true, bubbles:true}));
+      setTimeout(() => { errWatch.disconnect(); }, 15000); });
+    const sv = $i("stageSave"); if(sv) sv.addEventListener("click", () => { closeStage().then(() => { const b = $i("btnSavePdf"); if(b) b.click(); }); }); };
+  const go = () => { wire(); full(); askWire(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();

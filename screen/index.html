@@ -26,7 +26,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="screen.css?v=20261211g">
+<link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
+<link rel="stylesheet" href="screen.css?v=20261213a">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -56,14 +57,14 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   <div class="sh-disp sh-dl" id="shWalk" aria-label="What the screen reads" role="region">
     <div class="dl-media">
       <div class="wk-media" aria-hidden="true">
-        <div class="wk-m" data-k="boundary"><video data-v="hero/boundary.mp4" poster="img/hero/boundary.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" poster="img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" poster="img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" poster="img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="access"><video data-v="hero/access.mp4" poster="img/hero/access.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="topo"><video data-v="hero/topo.mp4" poster="img/hero/topo.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="dirt"><video data-v="hero/dirt.mp4" poster="img/hero/dirt.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="soils"><video data-v="hero/soils.mp4" poster="img/hero/soils.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m on" data-k="boundary"><video data-v="hero/boundary.mp4" poster="img/hero/boundary.webp" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" data-poster="img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" data-poster="img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" data-poster="img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="access"><video data-v="hero/access.mp4" data-poster="img/hero/access.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="topo"><video data-v="hero/topo.mp4" data-poster="img/hero/topo.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="dirt"><video data-v="hero/dirt.mp4" data-poster="img/hero/dirt.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="soils"><video data-v="hero/soils.mp4" data-poster="img/hero/soils.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="mine"></div>
       </div>
       <div class="wk-scrim" aria-hidden="true"></div>
@@ -93,12 +94,12 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
       </div>
   </div>
   <div class="sh-disp sh-dr" id="shStage">
-    <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async"><span class="dr-scrim"></span></figure>
+    <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async" loading="lazy"><span class="dr-scrim"></span></figure>
     <div class="dr-card">
       <h3>Address in. Survey-style sheet out.</h3><p class="dr-gets">Free with every screen: site checks, dirt estimate, broker card, watch for changes, short list and the PDF packet.</p></div>
   </div>
   <div class="sh-run">
-      <div class="dr-pop" id="drPop"><p class="dr-bar"><span class="sh-live">The 40-second run</span><button type="button" class="dr-x" id="drBig" aria-label="Play the run full size"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg></button><button type="button" class="dr-x" id="drClose" aria-label="Close the run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></p><video id="heroDemo" poster="img/demo-poster.jpg" muted loop playsinline preload="none" aria-label="A Site Screen run on a sample tract: the public record is read, the survey-style sheet and terrain model are drawn, and the packet and quote follow"></video><button type="button" class="dr-play" id="drPlay" aria-label="Play the 40-second run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z"/></svg><span>Play the run</span></button>
+      <div class="dr-pop" id="drPop"><p class="dr-bar"><span class="sh-live">The 40-second run</span><button type="button" class="dr-x" id="drBig" aria-label="Play the run full size"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg></button><button type="button" class="dr-x" id="drClose" aria-label="Close the run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></p><video id="heroDemo" data-poster="img/demo-poster.jpg" muted loop playsinline preload="none" aria-label="A Site Screen run on a sample tract: the public record is read, the survey-style sheet and terrain model are drawn, and the packet and quote follow"></video><button type="button" class="dr-play" id="drPlay" aria-label="Play the run (40 seconds)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z"/></svg><span>Play the run</span></button>
         <ol class="dr-steps" id="drSteps"><li data-t="0"><button type="button" title="Jump to Find">1 Find</button></li><li data-t="3"><button type="button" title="Jump to Run">2 Run</button></li><li data-t="6"><button type="button" title="Jump to Read">3 Read</button></li><li data-t="27"><button type="button" title="Jump to Draw">4 Draw</button></li><li data-t="34"><button type="button" title="Jump to Deliver">5 Deliver</button></li></ol></div>
       <button type="button" class="dr-open" id="drOpen" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>Watch the 40-second run</button>
   </div>
@@ -112,11 +113,11 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <form class="sh-search" id="console" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Where is the site?</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates, plus code or a map link" aria-describedby="guide">
+      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, appraisal ID, coordinates or a map link" aria-describedby="guide">
       <button class="btn btn-red" id="go" type="submit"><span>Screen this site</span></button>
     </form>
     <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"></div></div>
-    <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
+    <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, an appraisal ID, a plus code or a Google Maps link.</p>
     <p class="sh-alt">No site handy? Open a sample: <span id="samples"></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
@@ -140,12 +141,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <p class="res-rec" id="resRec" hidden></p>
       </div>
       <div class="res-actions">
-        <ol class="res-steps" aria-label="Next steps">
-          <li><a class="res-step" href="#insights" id="btnFindings"><b>See the free findings</b><span>Floodplain, wetlands, soils, terrain and road frontage, open on this page now.</span></a></li>
-          <li><a class="res-step" href="#packet" id="btnPacket"><b>Download the full packet (PDF)</b><span>The survey-style sheet and record notes, free with your name and email.</span></a></li>
-          <li><a class="res-step res-step-quote" href="#quote" id="btnProposal"><b>Request a survey quote</b><span>Four short steps. What you screened is already filled in.</span></a></li>
-        </ol>
-        <p class="res-tools"><button class="linkbtn" type="button" id="btnShare">Copy share link</button><button class="linkbtn" type="button" id="btnList">Add to short list</button></p>
+        <div class="res-acts" role="group" aria-label="Next steps">
+          <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
+          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Full packet (PDF)</a>
+          <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
+          <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+        </div>
+        <p class="res-acts-note">Quote: four short steps, with this site filled in. Packet: free with your name and email.</p>
       </div>
     </div>
     <div class="covers" id="covers" hidden>
@@ -163,14 +165,25 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
     <section class="stage" id="sheetStage" aria-labelledby="stageH">
       <div class="stage-head">
-        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it. Each site check below can light up its layer here.</p></div>
-        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf">Get the full-size sheet (PDF)</a></div>
+        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it.</p></div>
+        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full-size sheet (PDF)</a></div>
       </div>
+      <form class="stage-ask" id="stageAsk" novalidate hidden>
+        <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
+        <label>Name<input name="name" type="text" autocomplete="name" required></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <button class="btn btn-red" type="submit">Get the PDF</button>
+        <p class="sa-fine">Free. We email you only about this site. <a href="#packet" data-ask="full">More options</a></p>
+        <p class="notice" id="stageAskErr" role="alert" hidden></p>
+      </form>
+      <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready.</span><button class="btn btn-red btn-sm" type="button" id="stageSave">Download the PDF</button><a href="#quote" data-from="stage_done">Request a survey quote</a></div>
       <div class="res-grid">
       <div class="sheet-col">
-        <div class="viewbar" role="tablist" aria-label="Exhibit view">
+        <div class="viewbar">
+          <div class="vb-tabs" role="tablist" aria-label="Exhibit view">
           <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
           <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
+          </div>
           <span class="vb-gap"></span>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
         </div>
@@ -199,27 +212,30 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
       </div>
 
-      <aside class="panel" aria-label="Screen summary">
-        <div class="panel-h"><span>Public record</span><span class="panel-live" id="panelLive">Live</span></div>
-        <ol class="readout" id="readout"></ol>
+      <div class="res-side">
+        <div class="insights" id="insights" aria-live="polite"></div>
+        <section class="checks" id="checks" aria-labelledby="chkH">
+          <div class="checks-head">
+            <p class="kicker">Site checks</p>
+            <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
+            <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so. Each check can light its layer on the sheet.</p>
+          </div>
+          <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+        </section>
         <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
         <div class="adj" id="adjBox" hidden>
           <p class="adj-h">Assemblage</p>
           <p id="adjText">Click a neighboring parcel on the sheet to add it to the screen. Layers recompute for the combined outline.</p>
         </div>
-      </aside>
+        <details class="panel" id="recPanel">
+          <summary class="panel-h"><span>Public record, layer by layer</span><span class="panel-live" id="panelLive">Live</span></summary>
+          <ol class="readout" id="readout"></ol>
+        </details>
+      </div>
     </div>
     </section>
 
-    <div class="insights" id="insights" aria-live="polite"></div>
-
-    <section class="checks" id="checks" aria-labelledby="chkH">
-      <div class="checks-head">
-        <p class="kicker">Site checks</p>
-        <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
-        <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so.</p>
-      </div>
-      <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+    <div class="checks-more" id="checksMore">
       <div class="dd-wrap">
         <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
         <div id="ddList"></div>
@@ -239,7 +255,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         </form>
         <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the watch list for this site. We'll email you when change alerts start.</p>
       </div>
-    </section>
+    </div>
 
     <details class="more" id="more">
       <summary><span class="more-h">More</span><span class="more-sub">The public record notes behind the sheet, layer by layer</span></summary>
@@ -382,7 +398,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
 <section class="close-cta" id="closeCta" aria-labelledby="ccH">
   <div class="wrap close-in">
-    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends at a survey you can build on.</h2>
+    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends where a survey starts.</h2>
     <p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
     <div class="close-act"><a class="btn btn-red btn-lg" href="#quote" data-from="closing">Request a survey quote</a><a class="btn btn-ghost btn-lg" href="tel:+14693170250">Call (469) 317-0250</a></div>
   </div>
@@ -392,6 +408,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   <div class="wrap">
     <p class="kicker light">About the screen</p>
     <h2 id="whatH">What this screen is</h2>
+    <button type="button" class="linkbtn ex-open" id="exOpen" aria-expanded="false" aria-controls="exBody">What it reads, and the common questions</button>
+    <div class="ex-body" id="exBody">
     <div class="one">
       <div class="ex-card">
         <h3>It assembles the first look</h3>
@@ -408,6 +426,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <h3>What does the Site Screen show?</h3>
         <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, road frontage, transmission lines and city limits, each with its source.</p>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -463,13 +482,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </footer>
 
 <div class="noprint" aria-hidden="true">
-  <img src="img/sheet-logo.png" alt="" width="80" height="149">
+  <img src="img/sheet-logo.png" alt="" width="80" height="149" loading="lazy">
   <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
   <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261211g"></script>
-<script src="screen.js?v=20261211g"></script>
+<script src="checks.js?v=20261213a"></script>
+<script src="screen.js?v=20261213a"></script>
 </body>
 </html>
