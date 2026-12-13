@@ -168,12 +168,12 @@ function checksFor(s){
     else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
       const wN = w.water && w.water.length ? w.water[0] : w.water ? (inCity ? `City of ${inCity}` : sd || "") : null,
             sN = w.sewer && w.sewer.length ? w.sewer[0] : w.sewer ? (inCity ? `City of ${inCity}` : sd || "") : null;
+      // null = that service wasn't read (not the same as nothing mapped); "" = read, nothing mapped
+      const part = (lab, n) => n == null ? `${lab} not read this time` : n ? `${lab}: ${n}` : `No ${lab.toLowerCase()} provider mapped`;
       const head = wN == null && sN == null ? "Water and sewer providers not read this time"
         : wN && sN && wN === sN ? `${wN}: water and sewer`
-        : wN && sN ? `Water: ${wN}. Sewer: ${sN}`
-        : wN ? `Water: ${wN}. No sewer provider mapped`
-        : sN ? `Sewer: ${sN}. No water provider mapped`
-        : "No water or sewer provider mapped";
+        : wN === "" && sN === "" ? "No water or sewer provider mapped"
+        : `${part("Water", wN)}. ${part("Sewer", sN)}`;
       b = `<p class="chk-big">${esc(head)}</p><ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `the City of ${esc(inCity)} serves inside its limits and needs no state service-area map. Ask the city where the nearest line is.` : sd ? `${esc(sd)} is mapped on the tract and is likely the provider. Ask the district.` : "no certificated water area mapped here. Expect a private well unless a provider extends service.") : "not read this time"}</li>`
         + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? (inCity ? `the City of ${esc(inCity)} serves inside its limits. Ask the city about sewer to this tract.` : sd ? `${esc(sd)} likely provides sewer too. Ask the district.` : "no certificated sewer area mapped here. Expect an on-site septic system (OSSF) unless a provider extends.") : "not read this time"}</li>`
         + (w.districts && w.districts.length ? `<li><b>Special districts:</b> ${esc(w.districts.join("; "))}. Utility districts (MUD, WCID, FWSD) can levy their own tax; navigation, drainage and waste-disposal authorities mapped here don't serve the tract.</li>` : "")
@@ -440,7 +440,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
       e.preventDefault(); e.stopImmediatePropagation(); closeStage().then(() => { if(typeof openQuote === "function") openQuote(a.dataset.from || "stage"); }); }, true);
     const sv = $i("stageSave"); if(sv) sv.addEventListener("click", () => { closeStage().then(() => { const b = $i("btnSavePdf"); if(b) b.click(); }); }); };
   /* a new site starts with the stage's own ask closed and no "ready" state from the last one */
-  window.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
+  globalThis.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
     if(ask){ ask.hidden = true; ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
     if(pb){ pb.textContent = "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };

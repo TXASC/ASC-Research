@@ -397,12 +397,16 @@ async function fetchParcelsById(id, county){
   const keyed = r => { const a = {}; for(const [k,val] of Object.entries(r.attributes||{})){ const n = NAMES.find(x => squash(x) === squash(k)); a[n || k.toUpperCase()] = val; }
     if(a.PROP_ID == null && r.foundFieldName && squash(r.foundFieldName) === "PROPID") a.PROP_ID = r.value; return {...r, attributes:a}; };
   let any = false, last = null;
-  for(const t of tries){
-    try { const j = await getJSON(CONFIG.parcels + "/find?" + qs({searchText:t, contains:false, searchFields:"PROP_ID", layers:"0", returnGeometry:true, sr:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
-      any = true; const hits = (j.results||[]).map(r => normParcel(keyed(r))).filter(realParcel).filter(inCounty); if(hits.length) return hits; }
+  // the feed also keeps some ids with a decimal tail ("286998.00000000"): a last Find with contains:true catches those,
+  // and only records whose id equals a typed spelling once the tail is dropped are kept
+  const want = new Set(tries.map(t => normPropId(t)));
+  const finds = [...tries.map(t => [t, false]), [noZ, true]];
+  for(const [t, contains] of finds){
+    try { const j = await getJSON(CONFIG.parcels + "/find?" + qs({searchText:t, contains, searchFields:"PROP_ID", layers:"0", returnGeometry:true, sr:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
+      any = true; const hits = (j.results||[]).map(r => normParcel(keyed(r))).filter(realParcel).filter(inCounty).filter(p => !contains || want.has(String(p.propId||"").toUpperCase())); if(hits.length) return hits; }
     catch(e){ last = e; } }
   try { const vals = tries.map(x => `'${x.replace(/'/g,"")}'`).join(","), cty = county ? ` AND UPPER(COUNTY) = '${county.replace(/'/g,"")}'` : "";
-    const j = await getJSON(CONFIG.parcels + "/0/query?" + qs({where:`PROP_ID IN (${vals})${cty}`, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000, {tries:1});
+    const j = await getJSON(CONFIG.parcels + "/0/query?" + qs({where:`(PROP_ID IN (${vals}) OR PROP_ID LIKE '${noZ.replace(/'/g,"")}.%')${cty}`, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000, {tries:1});
     return (j.features||[]).map(normParcel).filter(realParcel); }
   catch(e){ if(any) return []; throw last || e; } }
 /* a pin on a road, a creek or a right-of-way sits between parcels: take the closest real parcel within a short walk */
