@@ -13,6 +13,9 @@ const CONFIG = {
   // The staging contact form reads ?type=alta|boundary|topo|construction|unsure and ?loc=
   quoteUrl: ON_SITE ? "/contact" : "https://www.txasc.com/contact",
   geocoder: "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
+  // Search by appraisal ID: off until there is a source that answers it. The statewide MapServer refuses Find and Query
+  // (Web Ops round 4, Dec 13 2026); identify still works, so address and pin lookups are unaffected.
+  idSearch: false,
   parcels: "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer",
   cities: "https://feature.geographic.texas.gov/arcgis/rest/services/City_Boundaries/Texas_City_Boundaries/MapServer",
   hydro: "https://feature.geographic.texas.gov/arcgis/rest/services/Hydrography/Tx_Rivers_Streams_Waterbodies/MapServer",
@@ -220,7 +223,11 @@ async function parseLocation(raw){
    A street number never stands alone, a ZIP has 5 digits and coordinates are caught before this. */
 function appraisalId(raw){ const t = String(raw||"").trim().replace(/\s+/g," ");
   const m = t.match(/^(?:([A-Za-z][A-Za-z .'-]{1,24}?)\s+(?:county\s+)?(?:cad|appraisal(?: district)?|county)\s*[,:#-]?\s*)?((?:prop(?:erty)?|appraisal|account|acct|cad|parcel|geo)\s*(?:id|no\.?|number|#)?\s*[:#-]?\s*)?([A-Za-z]{0,2}\d[\d-]{2,24}[A-Za-z]?)$/i);
-  if(!m) return null; const raw2 = m[3], digits = raw2.replace(/\D/g,""), named = !!(m[1] || m[2]);
+  if(!m){ // a county name and a number, like "Hays 16270" (a 5-digit Texas ZIP after a name stays an address)
+    const c = t.match(/^([A-Za-z][A-Za-z .'-]{1,24}?)\s+([A-Za-z]{0,2}\d[\d-]{3,24}[A-Za-z]?)$/), cn = c && c[1].trim().toUpperCase();
+    if(!c || !countyFips(cn) || /^(7[5-9]\d{3}|885\d{2})$/.test(c[2])) return null;
+    return {propId:c[2].toUpperCase(), county:cn}; }
+  const raw2 = m[3], digits = raw2.replace(/\D/g,""), named = !!(m[1] || m[2]);
   if(digits.length < (named ? 4 : 6) || /^\d{5}-\d{4}$/.test(raw2)) return null;
   const county = m[1] ? m[1].replace(/\b(county|cad)\b/ig,"").trim().toUpperCase() : null;
   return {propId:raw2.toUpperCase(), county: county && countyFips(county) ? county : null}; }
@@ -858,6 +865,7 @@ async function runLive(raw, opts={}){
   return s;
 }
 async function siteFromId(raw, p){
+  if(!CONFIG.idSearch) throw Object.assign(new Error("Search by appraisal ID isn't available yet. Enter the street address, or drop a pin on the tract."), {quiet:true});
   let list; try { list = await fetchParcelsById(p.propId, p.county); }
   catch(e){ throw new Error("We couldn't look up appraisal IDs right now. Try the address, or drop a pin on the tract."); }
   if(!list.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel feed${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
@@ -906,8 +914,8 @@ function siteFromSketch(ringFt, base){
 const yrs = (a,b) => { const y1 = a ? new Date(a).getUTCFullYear() : null, y2 = new Date(b).getUTCFullYear(); return y1 && y1 !== y2 ? y1 + "–" + y2 : String(y2); };
 const titleCase = t => String(t||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\b(Cad|Txdot|Fema|Llc|Lp)\b/g, w=>w.toUpperCase());
 
-const SLOW_RETRY = {soils:[1500,4000], terrain:[1500,4000]};
-const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000, soils:24000}; // the elevation image and road frontage are the slow reads
+const SLOW_RETRY = {soils:[1500,3000,4000], terrain:[1500,4000]};
+const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000, soils:30000}; // the elevation image and road frontage are the slow reads
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
 let REFRESH_T = 0;
 function refreshAfterLayer(s){ clearTimeout(REFRESH_T); REFRESH_T = setTimeout(()=>{ if(s !== current) return; renderBrief(s); renderMatch(s); renderStatus(s); if(s.pin) renderListBtn(s); }, 120); }
@@ -921,9 +929,9 @@ async function screenLayers(s, only){
     for(let n = 0; ; n++){ try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok"}; break; }
       catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg);
-        if(final || n >= 2 || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
+        if(final || n >= (SLOW_RETRY[key] ? SLOW_RETRY[key].length : 2) || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
         // soils (USDA) and terrain (USGS) drop queries under load: back off before asking again
-        await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n,1)] : 400 + Math.random()*300); } }
+        await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n, SLOW_RETRY[key].length-1)] : 400 + Math.random()*300); } }
     if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
   // the state geometry is clipped to the frame it was read for, so a frame that grows (added parcels) reads it again
@@ -1009,8 +1017,10 @@ function readoutRow(k, label, value, sub, st){
   return `<li class="ro ${st}${fresh?" fresh":""}" style="--c:${c}"><span class="ro-ico" aria-hidden="true">${roThumb(k, st) || `<svg viewBox="0 0 24 24">${WF_ICO[ico]}</svg>`}<span class="st ${st}"></span></span><div class="ro-body"><div class="ro-k">${esc(label)}<span class="ro-src">${esc(src)}</span></div><div class="ro-v">${value}</div>${m?`<div class="ro-m" title="${esc(m.lab)}"><i style="width:${Math.max(2,Math.round(m.v*100))}%"></i></div>`:""}${sub?`<div class="ro-s">${sub}</div>`:""}</div></li>`; }
 function failText(l){ return !l || l.status==="wait" ? "Loading…" : l.status==="none" ? (l.noneText || "Nothing mapped here.") : l.status==="fail" ? "Not read this time" : ""; }
 /* once the screen has finished, a layer that missed gets one more quiet try before "not read this time" stays up */
-function quietRetry(s){ if(s.sample || s._quiet) return; const keys = ["soils","terrain","wet","flood","water","road"].filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
-  s._quiet = true; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }); }, 3000); }
+// soils and terrain (the two that drop most under load) get a second quiet pass 10 s after the first
+function quietRetry(s){ const n = s._quiet || 0; if(s.sample || n >= 2) return;
+  const keys = (n ? ["soils","terrain"] : ["soils","terrain","wet","flood","water","road"]).filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
+  s._quiet = n + 1; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); quietRetry(s); } }); }, n ? 10000 : 3000); }
 async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
   if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(!keys.length) return; toast("Asking the public services again…");
   await screenLayers(s, keys); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
@@ -1658,7 +1668,8 @@ async function screen(raw, {quiet=false}={}){
     if(my !== RUN) return null;
     // fail closed: no stale exhibit from another site stays on screen
     current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning"); resetMonitor();
-    note(e.message || "Something went wrong."); guide(e.outside ? "Nothing was screened: the point is outside Texas." : "Nothing was drawn for that location. Try another format, or paste coordinates.");
+    // one message at a time: the red notice carries the reason, and the line under the search box stays quiet
+    note(e.message || "Something went wrong."); guide(e.outside ? "Nothing was screened: the point is outside Texas." : "");
     if(e.water && e.center) noticePicks(e.center, my);
     if(e.picksHTML){ const box = $("#noticePicks"); box.innerHTML = `<p>Parcels with that ID:</p>${e.picksHTML}`; box.hidden = false; }
     return null;
@@ -1681,18 +1692,26 @@ function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LA
 function endSketch(){ SKETCH = null; $("#sheetWrap").classList.remove("sketching"); $("#sketchBar").hidden = true; if(current) drawSheet(current); }
 function updSketch(){ const n = SKETCH ? SKETCH.pts.length : 0; $("#sketchCount").textContent = n + (n >= 3 ? `, about ${acTxt(Math.abs(ringArea(SKETCH.pts))/SQFT_AC)} ac` : ""); $("#sketchDone").disabled = !SKETCH || SKETCH.pts.length < 3; drawSheet(current); }
 /* sheet zoom: buttons, ctrl/cmd + wheel or trackpad pinch, two-finger pinch on phones, drag to pan once zoomed */
-const ZMAX = 6, ZM = {k:1, x:0, y:0, s:null};
+/* ZM.r: a tall view (height / width) for the phone's full-screen sheet; the view then starts on the drawing area at full height */
+const ZMAX = 6, ZM = {k:1, x:0, y:0, s:null, r:null};
+const zMin = () => ZM.r ? Math.max(1, SW*ZM.r/SH) : 1;
 function applyZoom(){
-  const svg = $("#sheet"); if(!svg) return; ZM.k = Math.min(ZMAX, Math.max(1, ZM.k));
-  const w = SW/ZM.k, h = SH/ZM.k; ZM.x = Math.min(SW-w, Math.max(0, ZM.x)); ZM.y = Math.min(SH-h, Math.max(0, ZM.y));
+  const svg = $("#sheet"); if(!svg) return; const k0 = zMin(); ZM.k = Math.min(Math.max(ZMAX, k0), Math.max(k0, ZM.k));
+  const w = SW/ZM.k, h = ZM.r ? w*ZM.r : SH/ZM.k; ZM.x = Math.min(SW-w, Math.max(0, ZM.x)); ZM.y = Math.min(SH-h, Math.max(0, ZM.y));
   svg.setAttribute("viewBox", `${ZM.x.toFixed(2)} ${ZM.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
-  const z = ZM.k > 1.001; $("#sheetWrap").classList.toggle("zoomed", z);
+  const z = ZM.k > k0 + 0.001; $("#sheetWrap").classList.toggle("zoomed", z);
   const lev = $("#zLev"); if(lev) lev.textContent = Math.round(ZM.k*100) + "%";
-  if($("#zFit")) $("#zFit").hidden = !z; if($("#zOut")) $("#zOut").disabled = !z; if($("#zIn")) $("#zIn").disabled = ZM.k >= ZMAX - 0.001;
+  if($("#zFit")) $("#zFit").hidden = !z; if($("#zOut")) $("#zOut").disabled = !z; if($("#zIn")) $("#zIn").disabled = ZM.k >= Math.max(ZMAX, k0) - 0.001;
 }
-function zoomAt(f, px, py){ const k0 = ZM.k, k1 = Math.min(ZMAX, Math.max(1, k0*f)); if(px == null){ px = ZM.x + SW/k0/2; py = ZM.y + SH/k0/2; }
+function zoomAt(f, px, py){ const k0 = ZM.k, km = zMin(), k1 = Math.min(Math.max(ZMAX, km), Math.max(km, k0*f)); if(px == null){ px = ZM.x + SW/k0/2; py = ZM.y + (ZM.r ? SW/k0*ZM.r : SH/k0)/2; }
   ZM.x = px - (px - ZM.x)*k0/k1; ZM.y = py - (py - ZM.y)*k0/k1; ZM.k = k1; applyZoom(); }
-function resetZoom(){ ZM.k = 1; ZM.x = 0; ZM.y = 0; applyZoom(); }
+function resetZoom(){ ZM.k = zMin(); ZM.x = ZM.r ? DX + DW/2 - SW/ZM.k/2 : 0; ZM.y = 0; applyZoom(); }
+/* phone, upright, sheet in full screen or the overlay: fill the screen below the toolbar instead of a 3:2 strip */
+function sheetPortrait(){ const st = $("#sheetStage"), wrap = $("#sheetWrap"); if(!st || !wrap) return;
+  const open = document.fullscreenElement === st || st.classList.contains("is-overlay"), tall = innerWidth <= 720 && innerHeight > innerWidth;
+  let r = null; if(open && tall){ const top = wrap.getBoundingClientRect().top + (st.scrollTop || 0) - (st.getBoundingClientRect().top || 0), w = wrap.clientWidth || 1;
+    const avail = (st.clientHeight || innerHeight) - top - 56; r = Math.max(SH/SW, Math.min(2.2, avail / w)); }
+  if((ZM.r || null) === r) return; ZM.r = r; wrap.classList.toggle("tall", !!r); resetZoom(); }
 function initZoom(){
   const svg = $("#sheet"), wrap = $("#sheetWrap"); if(!svg || !wrap) return;
   if(!$("#zoomBar")){ const z = document.createElement("div"); z.className = "zoombar"; z.id = "zoomBar"; z.setAttribute("aria-label", "Zoom the sheet");
@@ -1703,7 +1722,7 @@ function initZoom(){
   const pts = new Map(); let drag = null, pinch = null, swallow = false;
   svg.addEventListener("pointerdown", e=>{ pts.set(e.pointerId, e);
     if(pts.size === 2){ const [a,b] = [...pts.values()]; pinch = {d:Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), k:ZM.k}; drag = null; return; }
-    if(ZM.k > 1.001 && !SKETCH) drag = {x:e.clientX, y:e.clientY, zx:ZM.x, zy:ZM.y, moved:false, id:e.pointerId}; });
+    if((ZM.k > zMin() + 0.001 || ZM.r) && !SKETCH) drag = {x:e.clientX, y:e.clientY, zx:ZM.x, zy:ZM.y, moved:false, id:e.pointerId}; });
   svg.addEventListener("pointermove", e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
     if(pinch && pts.size === 2){ const [a,b] = [...pts.values()], d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); if(pinch.d > 0){ const [px,py] = svgPoint({clientX:(a.clientX+b.clientX)/2, clientY:(a.clientY+b.clientY)/2}); zoomAt(pinch.k*d/pinch.d/ZM.k, px, py); } e.preventDefault(); return; }
     if(!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
@@ -1713,6 +1732,8 @@ function initZoom(){
   const up = e=>{ pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(drag && drag.id === e.pointerId){ if(drag.moved) swallow = true; drag = null; wrap.classList.remove("panning"); } };
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
   svg.addEventListener("click", e=>{ if(swallow){ swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("fullscreenchange", ()=>setTimeout(sheetPortrait, 60)); addEventListener("resize", ()=>setTimeout(sheetPortrait, 60));
+  { const st = $("#sheetStage"); if(st) new MutationObserver(()=>setTimeout(sheetPortrait, 60)).observe(st, {attributes:true, attributeFilter:["class"]}); }
   let saved = null;
   addEventListener("beforeprint", ()=>{ saved = svg.getAttribute("viewBox"); svg.setAttribute("viewBox", `0 0 ${SW} ${SH}`); });
   addEventListener("afterprint", ()=>{ if(saved) svg.setAttribute("viewBox", saved); saved = null; });
@@ -2187,7 +2208,7 @@ function guide(msg, cls){ const g = $("#guide"); if(!g) return; clearInterval(GU
 function guessKind(v){ v = v.trim(); if(!v) return null;
   if(/^-?\d{1,2}\.\d+\s*,\s*-?\d{2,3}\.\d+$/.test(v)) return "Coordinates recognized. Press Enter to screen that point.";
   if(/[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{0,3}/i.test(v)) return "Plus code recognized. Press Enter to screen it.";
-  if(appraisalId(v)) return "Appraisal ID recognized. Add the county if it's in more than one (\"Dallas CAD 00000101154000000\").";
+  if(appraisalId(v)) return CONFIG.idSearch ? "Appraisal ID recognized. Add the county if it's in more than one (\"Dallas CAD 00000101154000000\")." : "That looks like an appraisal ID. Search by ID isn't available yet: enter the street address, or drop a pin on the tract.";
   if(/^https?:\/\//i.test(v)) return /@-?\d|[?&](q|ll)=-?\d|!3d/.test(v) ? "Map link recognized. The screen reads the pin from it." : "If that link carries a pin, the screen reads it. Coordinates work best.";
   if(/\d/.test(v) && v.length > 8) return "Looks like an address. The screen finds the parcel at that address.";
   if(v.length > 3) return "Add a street number or city, or paste coordinates, for the best match.";
