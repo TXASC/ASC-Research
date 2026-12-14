@@ -13,9 +13,13 @@ const CONFIG = {
   // The staging contact form reads ?type=alta|boundary|topo|construction|unsure and ?loc=
   quoteUrl: ON_SITE ? "/contact" : "https://www.txasc.com/contact",
   geocoder: "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
-  // Search by appraisal ID: off until there is a source that answers it. The statewide MapServer refuses Find and Query
-  // (Web Ops round 4, Dec 13 2026); identify still works, so address and pin lookups are unaffected.
-  idSearch: false,
+  // Search by appraisal ID. The statewide MapServer refuses Find and Query (Web Ops round 4, Dec 13 2026), so a typed ID is
+  // looked up in a static index built from the TxGIO StratMap bulk download (tools/appraisal-index): ID -> county and a point
+  // inside the parcel. The parcel itself is then read at that point with identify, which still works.
+  idSearch: true,
+  // the index is about 300 MB, too big for this repo (jsDelivr serves GitHub repos up to 50 MB), so it is published on its own.
+  // Off txasc.com a preview can point elsewhere with ?idindex=<url> (a local test server, for one).
+  idIndex: (() => { const q = !ON_SITE && new URLSearchParams(location.search).get("idindex"); return q && /^https?:\/\//.test(q) ? q.replace(/\/?$/,"/") : "https://txasc.github.io/tx-appraisal-ids/"; })(),
   parcels: "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer",
   cities: "https://feature.geographic.texas.gov/arcgis/rest/services/City_Boundaries/Texas_City_Boundaries/MapServer",
   hydro: "https://feature.geographic.texas.gov/arcgis/rest/services/Hydrography/Tx_Rivers_Streams_Waterbodies/MapServer",
@@ -392,30 +396,36 @@ async function fetchParcelAtTx(p){
   if(fb){ try { const c = (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000)).find(realParcel); if(c) return c; } catch(_){} }
   return nearestParcel(p);
 }
-/* parcels whose appraisal ID matches, from the statewide feed. The StratMap MapServer refuses /query (Web Ops round 3:
-   "Requested operation is not supported"), so the ID goes to the MapServer's own Find operation on PROP_ID, exact match,
-   first as typed and then without leading zeros or dashes. /query stays as a last try in case the service changes. */
-async function fetchParcelsById(id, county){
-  const v = String(id).toUpperCase(), noZ = v.replace(/^0+(?=\d)/,""), noDash = v.replace(/-/g,"");
-  const tries = [...new Set([v, noZ, noDash, noDash.replace(/^0+(?=\d)/,"")])].filter(Boolean);
-  const inCounty = p => !county || !p.county || String(p.county).toUpperCase() === county;
-  // Find can key attributes by field alias ("Prop ID", "Owner Name"): map each back to the field name normParcel reads
-  const NAMES = ["OBJECTID","PROP_ID","COUNTY","LEGAL_DESC","LEGAL_AREA","OWNER_NAME","SITUS_ADDR","SOURCE","TAX_YEAR"], squash = k => String(k).toUpperCase().replace(/[^A-Z0-9]/g,"");
-  const keyed = r => { const a = {}; for(const [k,val] of Object.entries(r.attributes||{})){ const n = NAMES.find(x => squash(x) === squash(k)); a[n || k.toUpperCase()] = val; }
-    if(a.PROP_ID == null && r.foundFieldName && squash(r.foundFieldName) === "PROPID") a.PROP_ID = r.value; return {...r, attributes:a}; };
-  let any = false, last = null;
-  // the feed also keeps some ids with a decimal tail ("286998.00000000"): a last Find with contains:true catches those,
-  // and only records whose id equals a typed spelling once the tail is dropped are kept
-  const want = new Set(tries.map(t => normPropId(t)));
-  const finds = [...tries.map(t => [t, false]), [noZ, true]];
-  for(const [t, contains] of finds){
-    try { const j = await getJSON(CONFIG.parcels + "/find?" + qs({searchText:t, contains, searchFields:"PROP_ID", layers:"0", returnGeometry:true, sr:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000);
-      any = true; const hits = (j.results||[]).map(r => normParcel(keyed(r))).filter(realParcel).filter(inCounty).filter(p => !contains || want.has(String(p.propId||"").toUpperCase())); if(hits.length) return hits; }
-    catch(e){ last = e; } }
-  try { const vals = tries.map(x => `'${x.replace(/'/g,"")}'`).join(","), cty = county ? ` AND UPPER(COUNTY) = '${county.replace(/'/g,"")}'` : "";
-    const j = await getJSON(CONFIG.parcels + "/0/query?" + qs({where:`(PROP_ID IN (${vals}) OR PROP_ID LIKE '${noZ.replace(/'/g,"")}.%')${cty}`, outFields:"*", returnGeometry:true, outSR:4326, maxAllowableOffset:0.000002, f:"json"}), {}, 15000, {tries:1});
-    return (j.features||[]).map(normParcel).filter(realParcel); }
-  catch(e){ if(any) return []; throw last || e; } }
+/* ===== Appraisal ID index (tools/appraisal-index/build.py writes it) =====
+   One text shard per 12-bit FNV-1a hash of the normalized ID; each line is KEY,CC,LAT,LON (county index and a point inside the
+   parcel, both base 36). normKey must match norm_id in build.py: uppercase, no spaces or dashes, no ".000" tail, no leading zeros. */
+const normKey = v => { let k = String(v ?? "").trim().toUpperCase().replace(/[\s-]/g,""); const m = k.match(/^(.+)\.0*$/); if(m) k = m[1]; return k.replace(/^0+/,""); };
+const fnv1a = t => { let h = 0x811c9dc5; for(const b of new TextEncoder().encode(t)){ h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+let ID_MANIFEST = null;
+async function idManifest(){ if(!ID_MANIFEST) ID_MANIFEST = getJSON(CONFIG.idIndex + "manifest.json", {}, 12000).catch(e => { ID_MANIFEST = null; throw e; }); return ID_MANIFEST; }
+async function getText(url, ms=12000, tries=2){ let last;
+  for(let n = 0; n < tries; n++){ const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, {signal:c.signal}); if(r.status === 404) return ""; if(!r.ok) throw Object.assign(new Error("HTTP " + r.status), {status:r.status}); return await r.text(); }
+    catch(e){ last = e; if(e.status && e.status < 500) break; await sleep(400 + Math.random()*300); }
+    finally { clearTimeout(t); } }
+  throw last; }
+/* every county the index lists for this ID: [{key, fips, county, lat, lng}], narrowed to one county when the visitor named it */
+async function lookupId(id, county){
+  const key = normKey(id); if(!key) return [];
+  const m = await idManifest(), bits = m.shardBits || 12, sh = (fnv1a(key) >>> (32 - bits)).toString(16).padStart(Math.ceil(bits/4), "0");
+  const txt = await getText(CONFIG.idIndex + sh[0] + "/" + sh.slice(1) + ".txt"), fp = county ? countyFips(county) : null, out = [];
+  for(const line of txt.split("\n")){ if(!line.startsWith(key + ",")) continue; const [k, cc, la, lo] = line.split(","); if(k !== key) continue;
+    const c = m.counties[parseInt(cc, 36)]; if(!c || (fp && c[0] !== fp)) continue;
+    out.push({key, fips:c[0], county:c[1], lat:m.lat0 + parseInt(la, 36)/m.scale, lng:m.lon0 + parseInt(lo, 36)/m.scale}); }
+  return out; }
+/* the parcel with this ID at the index point: identify at the point, then, if the point's parcel carries another ID
+   (a sliver, or the roll moved since the index was built), the parcels in a small box around it */
+async function parcelForId(hit){
+  const same = p => p && normKey(p.propId) === hit.key && (!p.county || countyFips(p.county) === hit.fips);
+  let at = null; try { at = await fetchParcelAtTx({lat:hit.lat, lng:hit.lng}); } catch(_){}
+  if(same(at)) return at;
+  const d = 0.0006, near = await fetchNeighborsTx([hit.lng-d, hit.lat-d, hit.lng+d, hit.lat+d], null);
+  return near.filter(realParcel).find(same) || null; }
 /* a pin on a road, a creek or a right-of-way sits between parcels: take the closest real parcel within a short walk */
 async function nearestParcel(p){ const P = proj(p);
   for(const d of [0.0005, 0.0015]){
@@ -866,19 +876,22 @@ async function runLive(raw, opts={}){
 }
 async function siteFromId(raw, p){
   if(!CONFIG.idSearch) throw Object.assign(new Error("Search by appraisal ID isn't available yet. Enter the street address, or drop a pin on the tract."), {quiet:true});
-  let list; try { list = await fetchParcelsById(p.propId, p.county); }
+  setStatus("parcel","wait");
+  let hits; try { hits = await lookupId(p.propId, p.county); }
   catch(e){ throw new Error("We couldn't look up appraisal IDs right now. Try the address, or drop a pin on the tract."); }
-  if(!list.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel feed${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
-  const counties = [...new Set(list.map(x => String(x.county||"").toUpperCase()))];
-  if(counties.length > 1){ const picks = list.slice(0,6).map(x => { const c = insideLL(x.ringsLL);
-      return `<button type="button" class="pick" data-ll="${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}"><b>${esc(titleCase(x.county||"Unknown"))} County</b> <span>${esc(x.situs || (x.legal ? titleCase(String(x.legal)).slice(0,48) : "Appraisal parcel"))}, ID ${esc(x.propId||"")}</span></button>`; }).join("");
-    throw Object.assign(new Error(`Appraisal ID ${p.propId} is used in ${counties.length} counties. Pick the one you mean, or add the county ("Dallas CAD ${p.propId}").`), {picksHTML:picks}); }
-  const parcel = list[0], c = centroidLL(parcel.ringsLL), P = proj(c);
-  const s = newSite({sample:false, input:raw, kind:"Appraisal ID", label:null, geo:null, center:c, P, rings:parcel.ringsLL.map(r=>r.map(P.f)), county:parcel.county, legal:parcel.legal, propId:parcel.propId,
+  if(!hits.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel roll${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
+  if(hits.length > 1){ const picks = hits.slice(0,8).map(x => `<button type="button" class="pick" data-ll="${x.lat.toFixed(6)}, ${x.lng.toFixed(6)}"><b>${esc(titleCase(x.county))} County</b> <span>Appraisal ID ${esc(p.propId)}</span></button>`).join("");
+    throw Object.assign(new Error(`Appraisal ID ${p.propId} is used in ${hits.length} counties. Pick the one you mean, or add the county ("${titleCase(hits[0].county)} ${p.propId}").`), {picksHTML:picks}); }
+  const hit = hits[0];
+  let parcel; try { parcel = await parcelForId(hit); }
+  catch(e){ throw new Error("The statewide parcel service didn't answer, so nothing was drawn. Try again in a minute, use Sketch a tract, or call (469) 317-0250."); }
+  if(!parcel) throw Object.assign(new Error(`Appraisal ID ${p.propId} is in ${titleCase(hit.county)} County, but the parcel service didn't return that outline just now. Open the spot below to screen the parcel there.`),
+    {picksHTML:`<button type="button" class="pick" data-ll="${hit.lat.toFixed(6)}, ${hit.lng.toFixed(6)}"><b>${esc(titleCase(hit.county))} County</b> <span>Where the roll puts ID ${esc(p.propId)}</span></button>`});
+  const c = centroidLL(parcel.ringsLL), P = proj(c);
+  const s = newSite({sample:false, input:raw, kind:"Appraisal ID", label:null, geo:null, center:c, P, rings:parcel.ringsLL.map(r=>r.map(P.f)), county:parcel.county || hit.county, legal:parcel.legal, propId:parcel.propId,
     situs:parcel.situs, source:parcel.source, taxYear:parcel.taxYear, legalAcres:parcel.legalAcres, oid:parcel.oid, parcels:[parcel]});
   s.title = parcel.situs || "Appraisal ID " + (parcel.propId||p.propId);
-  s.area = parcel.county ? titleCase(parcel.county) + " County" : "Texas";
-  if(list.length > 1) s.idParts = list.length;
+  s.area = titleCase(parcel.county || hit.county) + " County";
   return s; }
 /* a point inside the parcel (a centroid can fall outside a concave or multipart outline), so a pick reopens this parcel */
 const insideLL = rings => { const P = proj({lat:rings[0][0][1], lng:rings[0][0][0]}), c = P.i(interiorPoint(rings.map(r=>r.map(P.f)))); return {lat:c[1], lng:c[0]}; };
@@ -2208,7 +2221,7 @@ function guide(msg, cls){ const g = $("#guide"); if(!g) return; clearInterval(GU
 function guessKind(v){ v = v.trim(); if(!v) return null;
   if(/^-?\d{1,2}\.\d+\s*,\s*-?\d{2,3}\.\d+$/.test(v)) return "Coordinates recognized. Press Enter to screen that point.";
   if(/[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{0,3}/i.test(v)) return "Plus code recognized. Press Enter to screen it.";
-  if(appraisalId(v)) return CONFIG.idSearch ? "Appraisal ID recognized. Add the county if it's in more than one (\"Dallas CAD 00000101154000000\")." : "That looks like an appraisal ID. Search by ID isn't available yet: enter the street address, or drop a pin on the tract.";
+  if(appraisalId(v)) return CONFIG.idSearch ? "Appraisal ID recognized. Add the county if the same number is used in more than one (\"Hays 16270\")." : "That looks like an appraisal ID. Search by ID isn't available yet: enter the street address, or drop a pin on the tract.";
   if(/^https?:\/\//i.test(v)) return /@-?\d|[?&](q|ll)=-?\d|!3d/.test(v) ? "Map link recognized. The screen reads the pin from it." : "If that link carries a pin, the screen reads it. Coordinates work best.";
   if(/\d/.test(v) && v.length > 8) return "Looks like an address. The screen finds the parcel at that address.";
   if(v.length > 3) return "Add a street number or city, or paste coordinates, for the best match.";

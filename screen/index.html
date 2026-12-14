@@ -27,7 +27,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
-<link rel="stylesheet" href="screen.css?v=20261213c">
+<link rel="stylesheet" href="screen.css?v=20261214a">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -113,13 +113,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <form class="sh-search" id="console" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Where is the site?</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates or a map link" aria-describedby="guide">
+      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, appraisal ID, coordinates or a map link" aria-describedby="guide">
       <button class="btn btn-red" id="go" type="submit"><span>Screen this site</span></button>
     </form>
     <p class="notice" id="notice" role="alert" hidden></p>
     <div class="picks notice-picks" id="noticePicks" hidden></div>
     <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
-    <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
+    <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, an appraisal ID, a plus code or a Google Maps link.</p>
     <p class="sh-alt">No site handy? Open a sample: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Industrial tract</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
@@ -488,7 +488,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261213c"></script>
-<script src="screen.js?v=20261213c"></script>
+<script src="checks.js?v=20261214a"></script>
+<script src="screen.js?v=20261214a"></script>
 </body>
 </html>
