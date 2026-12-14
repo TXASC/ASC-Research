@@ -224,11 +224,12 @@ async function parseLocation(raw){
   return {...g, kind:"Address"};
 }
 /* an appraisal account number, alone or with its county: 6 or more digits (dashes allowed), or a letter and digits like R123456.
+   A zero decimal tail ("286998.00000000", as some rolls export it) is dropped.
    A street number never stands alone, a ZIP has 5 digits and coordinates are caught before this. */
 function appraisalId(raw){ const t = String(raw||"").trim().replace(/\s+/g," ");
-  const m = t.match(/^(?:([A-Za-z][A-Za-z .'-]{1,24}?)\s+(?:county\s+)?(?:cad|appraisal(?: district)?|county)\s*[,:#-]?\s*)?((?:prop(?:erty)?|appraisal|account|acct|cad|parcel|geo)\s*(?:id|no\.?|number|#)?\s*[:#-]?\s*)?([A-Za-z]{0,2}\d[\d-]{2,24}[A-Za-z]?)$/i);
+  const m = t.match(/^(?:([A-Za-z][A-Za-z .'-]{1,24}?)\s+(?:county\s+)?(?:cad|appraisal(?: district)?|county)\s*[,:#-]?\s*)?((?:prop(?:erty)?|appraisal|account|acct|cad|parcel|geo)\s*(?:id|no\.?|number|#)?\s*[:#-]?\s*)?([A-Za-z]{0,2}\d[\d-]{2,24}[A-Za-z]?)(?:\.0+)?$/i);
   if(!m){ // a county name and a number, like "Hays 16270" (a 5-digit Texas ZIP after a name stays an address)
-    const c = t.match(/^([A-Za-z][A-Za-z .'-]{1,24}?)\s+([A-Za-z]{0,2}\d[\d-]{3,24}[A-Za-z]?)$/), cn = c && c[1].trim().toUpperCase();
+    const c = t.match(/^([A-Za-z][A-Za-z .'-]{1,24}?)\s+([A-Za-z]{0,2}\d[\d-]{3,24}[A-Za-z]?)(?:\.0+)?$/), cn = c && c[1].trim().toUpperCase();
     if(!c || !countyFips(cn) || /^(7[5-9]\d{3}|885\d{2})$/.test(c[2])) return null;
     return {propId:c[2].toUpperCase(), county:cn}; }
   const raw2 = m[3], digits = raw2.replace(/\D/g,""), named = !!(m[1] || m[2]);
@@ -880,7 +881,9 @@ async function siteFromId(raw, p){
   let hits; try { hits = await lookupId(p.propId, p.county); }
   catch(e){ throw new Error("We couldn't look up appraisal IDs right now. Try the address, or drop a pin on the tract."); }
   if(!hits.length) throw new Error(`Appraisal ID ${p.propId} isn't in the statewide parcel roll${p.county?` for ${titleCase(p.county)} County`:""}. Check the number on the appraisal district's site, or enter the address.`);
-  if(hits.length > 1){ const picks = hits.slice(0,8).map(x => `<button type="button" class="pick" data-ll="${x.lat.toFixed(6)}, ${x.lng.toFixed(6)}"><b>${esc(titleCase(x.county))} County</b> <span>Appraisal ID ${esc(p.propId)}</span></button>`).join("");
+  // a short number repeats across many rolls: past eight counties a list of buttons stops helping, so ask for the county
+  if(hits.length > 8) throw new Error(`Appraisal ID ${p.propId} is used in ${hits.length} counties. Add the county to the number, like "${titleCase(hits[0].county)} ${p.propId}".`);
+  if(hits.length > 1){ const picks = hits.map(x => `<button type="button" class="pick" data-ll="${x.lat.toFixed(6)}, ${x.lng.toFixed(6)}"><b>${esc(titleCase(x.county))} County</b> <span>Appraisal ID ${esc(p.propId)}</span></button>`).join("");
     throw Object.assign(new Error(`Appraisal ID ${p.propId} is used in ${hits.length} counties. Pick the one you mean, or add the county ("${titleCase(hits[0].county)} ${p.propId}").`), {picksHTML:picks}); }
   const hit = hits[0];
   let parcel; try { parcel = await parcelForId(hit); }

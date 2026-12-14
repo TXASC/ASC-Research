@@ -72,4 +72,6 @@ test("appraisalId still reads bare, named and county-number forms", () => {
   assert.deepEqual({...F.appraisalId("Dallas CAD 00000101154000000")}, {propId:"00000101154000000", county:"DALLAS"});
   assert.equal(F.appraisalId("00000101154000000").propId, "00000101154000000");
   assert.equal(F.appraisalId("Hays 78666"), null); // a ZIP after a county name stays an address
+  assert.deepEqual({...F.appraisalId("Hays 16270.00000000")}, {propId:"16270", county:"HAYS"});
+  assert.equal(F.appraisalId("286998.00000000").propId, "286998");
 });
