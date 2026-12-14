@@ -1488,7 +1488,7 @@ function recommend(s){
   if(L.flood && L.flood.status==="ok" && L.flood.shareSFHA > 0.005) notes.push("Floodplain on the tract: a survey locates the line on the ground from the base flood elevation.");
   if(L.wet && L.wet.status==="ok" && L.wet.share > 0.002) notes.push("Mapped wetlands: a survey locates the flagged limits after delineation.");
   if(L.terrain && L.terrain.status==="ok" && L.terrain.relief >= 15) notes.push(`${fmt(L.terrain.relief,0)} ft of relief: get design topography early.`);
-  if(s.refs && s.refs.abstract && !s.refs.platted) notes.push("Unplatted abstract land: lines come from deed calls, so expect more record research.");
+  if(s.refs && s.refs.abstract && !s.refs.platted) notes.push("Reads as unplatted abstract land: lines come from deed calls, so expect more record research.");
   if(s.added.length) notes.push(`Assemblage of ${s.parcels.length} parcels: the survey resolves the common lines and any gaps.`);
   if(big) notes.push("At this size, we fly the topo on the boundary visit: one basis, one trip.");
   return {pri, add, why, notes};
@@ -2232,7 +2232,7 @@ function insights(s){
   if(wetOn || strOn) out.push({c:"#5fd3a8", h:"Water features", p:`${wetOn?`${fmt(L.wet.share*100,1)}% mapped wetland or water`:""}${wetOn&&strOn?". A":strOn?"A":""}${strOn?` mapped stream touches the tract${L.water.names&&L.water.names.length?` (${L.water.names[0]})`:""}`:""}.`});
   const r = s.refs || {};
   if(!s.sample && !s.sketch && !s.pin){ if(r.lot && r.block) out.push({c:"#ff6a5e", h:"Record", p:`Platted: Lot ${r.lot}, Block ${r.block}${r.addition?`, ${titleCase(r.addition)}`:""}.`});
-    else if(r.abstract) out.push({c:"#ff6a5e", h:"Record", p:`Unplatted acreage, Abstract ${r.abstract}. Lines come from deed calls.`});
+    else if(r.abstract) out.push({c:"#ff6a5e", h:"Record", p:`Reads as unplatted acreage, Abstract ${r.abstract}. Lines come from deed calls.`});
     if(s.added.length) out.push({c:"#ff6a5e", h:"Assemblage", p:`${s.parcels.length} appraisal parcels combined.`}); }
   if(ok("power") && (type==="dc" || type==="ind" || s.acres >= 40)){ const n = L.power.nearest;
     out.push({c:"#f0b35a", h:"Transmission", p:`${n ? lineDistText(n.d) + (n.kv?` (${fmt(n.kv,0)} kV)`:"") : `No transmission line mapped within ${s.powerMi||CONFIG.powerRadiusMi} mi`}.`}); }
