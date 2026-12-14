@@ -1,5 +1,5 @@
 # Download the TxGIO StratMap Land Parcels county zips (the newest "Land Parcels" release) into a cache folder.
-# Step 1 of the appraisal ID index rebuild; build.py is step 2. About 9 GB for all 254 counties.
+# Step 1 of the appraisal ID index rebuild; build.py is step 2. About 6 GB for the 253 county files (Donley is not in the 2026 release).
 # A zip already in the cache at the published size is skipped, so a rerun only fetches what is missing.
 #   powershell -File tools\appraisal-index\download.ps1 -Cache C:\path\to\txgio-parcels
 #   powershell -File tools\appraisal-index\download.ps1 -Cache C:\path\to\txgio-parcels -Counties 48365,48209
@@ -13,7 +13,9 @@ $api = "https://api.tnris.org/api/v1"
 $cat = Invoke-RestMethod "$api/collections_catalog?limit=24&offset=0&ordering=-acquisition_date&search=land%20parcels" -TimeoutSec 120
 $col = $cat.results | Where-Object { $_.name.Trim() -eq "Land Parcels" } | Select-Object -First 1
 if (-not $col) { throw "no Land Parcels collection in the TxGIO catalog" }
-$res = (Invoke-RestMethod "$api/resources/?collection_id=$($col.collection_id)&limit=1000" -TimeoutSec 120).results
+# county zips only: the release also has one statewide zip (_48_lp.zip, 2.7 GB) with the same parcels
+$res = (Invoke-RestMethod "$api/resources/?collection_id=$($col.collection_id)&limit=1000" -TimeoutSec 120).results |
+  Where-Object { $_.resource -match "_48\d{3}_lp\.zip$" }
 $want = if ($Counties) { $Counties.Split(",") } else { @() }
 New-Item -ItemType Directory -Force $Cache | Out-Null
 # build.py reads this to name the release and to find the files
@@ -23,6 +25,7 @@ $res | ForEach-Object { [pscustomobject]@{ name = $_.area_type_name; url = $_.re
   ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Cache "collection.json")
 "$($col.name) $($col.acquisition_date): $($res.Count) county files"
 $i = 0
+$failed = @()
 foreach ($r in ($res | Sort-Object resource)) {
   $i++
   $file = Split-Path $r.resource -Leaf
@@ -40,8 +43,9 @@ foreach ($r in ($res | Sort-Object resource)) {
     } catch {
       "   retry $file ($try): $($_.Exception.Message)"
       Start-Sleep -Seconds (5 * $try)
-      if ($try -eq 4) { throw "could not download $($r.resource)" }
+      if ($try -eq 4) { $failed += $file; Remove-Item -ErrorAction SilentlyContinue "$path.part" }
     }
   }
 }
+if ($failed.Count) { "not downloaded, run again: $($failed -join ', ')"; exit 1 }
 "downloads complete"

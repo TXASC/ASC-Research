@@ -14,7 +14,7 @@ Output (default ./out):
                                           LON  round((lon + 107) * 1e5) in base 36
 The browser normalizes the typed ID the same way, hashes it (FNV-1a 32) and reads one shard.
 
-Run (step 1 downloads about 9 GB the first time; a rerun only fetches what changed):
+Run (step 1 downloads about 6 GB the first time; a rerun only fetches what changed):
   powershell -File tools/appraisal-index/download.ps1 -Cache C:/data/txgio-parcels
   python -I tools/appraisal-index/build.py --cache C:/data/txgio-parcels --out C:/data/txgio-parcels/index
   (add --counties 48365,48209 to both for a test run on two counties)
@@ -175,6 +175,8 @@ def read_cache(cache):
     for r in res:
         fname = os.path.basename(r["url"])
         fips = fname.rsplit("_", 2)[-2]
+        if len(fips) != 5:
+            continue  # the statewide zip
         out.append({"name": r["name"], "file": os.path.join(cache, fname), "size": r["size"], "fips": fips})
     return col, sorted(out, key=lambda r: r["fips"])
 

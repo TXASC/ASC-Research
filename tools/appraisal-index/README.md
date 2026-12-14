@@ -9,8 +9,8 @@ powershell -File tools\appraisal-index\download.ps1 -Cache C:\data\txgio-parcels
 python -I tools\appraisal-index\build.py --cache C:\data\txgio-parcels --out C:\data\txgio-parcels\index
 ```
 
-1. `download.ps1` reads the newest "Land Parcels" release from the TxGIO catalog (api.tnris.org) and downloads each county zip (about 9 GB, 254 files). A zip already in the cache at the published size is skipped.
-2. `build.py` reads each shapefile straight from its zip (nothing is extracted; Python 3.9+, standard library only) and writes the index to `--out`: `manifest.json` plus 4,096 shards `<h>/<hh>.txt`.
+1. `download.ps1` reads the newest "Land Parcels" release from the TxGIO catalog (api.tnris.org) and downloads each county zip (about 6 GB, 253 files; the statewide zip is skipped). A zip already in the cache at the published size is skipped.
+2. `build.py` reads each shapefile straight from its zip (nothing is extracted; Python 3.9+, standard library only) and writes the index to `--out`: `manifest.json` plus up to 4,096 shards `<h>/<hh>.txt`.
 3. Publish the `--out` folder where `CONFIG.idIndex` in `screen/screen.js` points, replacing the old copy whole.
 
 Add `-Counties 48365,48209` / `--counties 48365,48209` for a two-county test run.
