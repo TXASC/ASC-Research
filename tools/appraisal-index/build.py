@@ -171,13 +171,17 @@ def read_cache(cache):
         raise SystemExit("no download in %s: run download.ps1 -Cache %s first" % (cache, cache))
     if isinstance(res, dict):
         res = [res]
+    try:
+        sizes = load("sizes.json")  # zips whose served size differs from the catalog's, checked by download.ps1
+    except FileNotFoundError:
+        sizes = {}
     out = []
     for r in res:
         fname = os.path.basename(r["url"])
         fips = fname.rsplit("_", 2)[-2]
         if len(fips) != 5:
             continue  # the statewide zip
-        out.append({"name": r["name"], "file": os.path.join(cache, fname), "size": r["size"], "fips": fips})
+        out.append({"name": r["name"], "file": os.path.join(cache, fname), "size": sizes.get(fname, r["size"]), "fips": fips})
     return col, sorted(out, key=lambda r: r["fips"])
 
 

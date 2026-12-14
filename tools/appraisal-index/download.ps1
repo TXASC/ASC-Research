@@ -24,6 +24,16 @@ $res | ForEach-Object { [pscustomobject]@{ name = $_.area_type_name; url = $_.re
 @{ name = $col.name; acquisition_date = $col.acquisition_date; collection_id = $col.collection_id } |
   ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Cache "collection.json")
 "$($col.name) $($col.acquisition_date): $($res.Count) county files"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+# The catalog's file size is sometimes stale (Hunt, 2026 release: listed 49.7 MB, served 30.8 MB, a complete zip).
+# A zip whose size differs is kept only if every entry reads back with a good CRC; its size goes in sizes.json.
+$sizesPath = Join-Path $Cache "sizes.json"
+$sizes = @{}
+if (Test-Path $sizesPath) { (Get-Content $sizesPath -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $sizes[$_.Name] = [int64]$_.Value } }
+function Test-Zip($p) {
+  try { $z = [System.IO.Compression.ZipFile]::OpenRead($p)
+    try { foreach ($e in $z.Entries) { $st = $e.Open(); try { $st.CopyTo([System.IO.Stream]::Null) } finally { $st.Dispose() } }; return $true } finally { $z.Dispose() }
+  } catch { return $false } }
 $i = 0
 $failed = @()
 foreach ($r in ($res | Sort-Object resource)) {
@@ -32,11 +42,16 @@ foreach ($r in ($res | Sort-Object resource)) {
   $fips = ($file -split "_")[-2]
   if ($want.Count -and $want -notcontains $fips) { continue }
   $path = Join-Path $Cache $file
-  if ((Test-Path $path) -and (Get-Item $path).Length -eq $r.filesize) { continue }
+  if ((Test-Path $path) -and ((Get-Item $path).Length -eq $r.filesize -or (Get-Item $path).Length -eq $sizes[$file])) { continue }
   for ($try = 1; $try -le 4; $try++) {
     try {
       Invoke-WebRequest -UseBasicParsing $r.resource -OutFile "$path.part" -TimeoutSec 1800
-      if ((Get-Item "$path.part").Length -ne $r.filesize) { throw "size mismatch" }
+      $got = (Get-Item "$path.part").Length
+      if ($got -ne $r.filesize) {
+        if (-not (Test-Zip "$path.part")) { throw "size mismatch ($got, catalog $($r.filesize)) and the zip doesn't read back" }
+        $sizes[$file] = $got; $sizes | ConvertTo-Json | Set-Content -Encoding utf8 $sizesPath
+        "   $file is $got bytes, not the catalog's $($r.filesize); the zip reads back whole, so it is kept"
+      }
       Move-Item -Force "$path.part" $path
       "{0,3}/{1} {2,-14} {3,8:N1} MB" -f $i, $res.Count, $r.area_type_name, ($r.filesize / 1MB)
       break
