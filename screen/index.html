@@ -27,7 +27,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
-<link rel="stylesheet" href="screen.css?v=20261213c">
+<link rel="stylesheet" href="screen.css?v=20261214a">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -109,7 +109,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <p class="eyebrow"><a href="https://www.txasc.com/tools" data-tools-link>Free tools</a><span aria-hidden="true"> / </span>Site Screen</p>
     <button type="button" class="sh-back" id="shBack" hidden></button>
     <h1 id="h1" class="sh-h1"><span>Screen</span> <span>any</span> <span>Texas</span> <span>site.</span></h1>
-    <p class="sh-sub">One address. The public record for the tract, the four questions buyers ask first, and the survey that fits.</p>
+    <p class="sh-sub">Flood, water and sewer, city or county, road access and dirt for any Texas tract. Straight from the public record. Free.</p>
     <form class="sh-search" id="console" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Where is the site?</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -147,16 +147,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
           <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
           <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
         </div>
-        <p class="res-acts-note">Quote: four short steps, with this site filled in. Packet: free with your name and email.</p>
       </div>
     </div>
     <div class="covers" id="covers" hidden>
       <p class="covers-h">What this covers</p>
       <ul>
-        <li>Every figure comes from public maps, read live and kept in this browser for up to a week. Each layer's source is named beside it.</li>
-        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey.</li>
-        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map.</li>
-        <li>The screen reads public maps and records. A survey is the next step for the boundary, easements and topography.</li>
+        <li>Every figure is read live from the public agency named beside it, and kept in this browser for a week.</li>
+        <li>Owners, neighbors and deed references come from the county appraisal roll. Map lines and flood shares are from agency maps, not a survey.</li>
       </ul>
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
@@ -217,8 +214,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <section class="checks" id="checks" aria-labelledby="chkH">
           <div class="checks-head">
             <p class="kicker">Site checks</p>
-            <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
-            <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so. Each check can light its layer on the sheet.</p>
+            <h2 id="chkH">What the record says</h2>
+            <p class="checks-lede">Public records, each with its source and date. Map data, not a survey.</p>
           </div>
           <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
         </section>
@@ -269,14 +266,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <div class="wrap packet-grid">
       <div class="packet-copy">
         <p class="kicker">The full packet</p>
-        <h2>Download the complete screen.</h2>
-        <p>Everything above is free and open. The PDF of the sheet and the layer-by-layer brief is what you forward to a partner, a lender or your engineer: add your name and email and download it here.</p>
+        <h2>Get the PDF.</h2>
+        <p>The full sheet and every finding in one file to send your lender, partner or engineer.</p>
         <ul class="pk-list" id="pkList">
-          <li><b>Full-size 17 × 11 sheet</b> to send with your survey quote request</li>
-          <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
-          <li><b>Record references</b> read from the appraisal description</li>
-          <li><b>Terrain and rough earthwork</b> from public lidar, with 3D model views</li>
-          <li><b>The survey that fits</b> where your site stands, and what a licensed survey still has to answer</li>
+          <li><b>17 × 11 sheet</b></li>
+          <li><b>Every finding</b> with its source and date</li>
+          <li><b>Terrain and dirt</b> with 3D views</li>
+          <li><b>The survey that fits</b> your stage</li>
           <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
         </ul>
       </div>
@@ -451,9 +447,8 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   <div class="wrap kept-grid">
     <div>
       <p class="kicker light">From screen to survey</p>
-      <h2 id="keptH">We start from your screen and deliver the signed and sealed survey.</h2>
-      <p>The record research on this screen is ready to go. Send it with your quote request, and our team starts from it: the parcel, deed references, flood zone and terrain carry into the survey. In the field, we verify the records and site conditions, and a Texas-licensed land surveyor signs and seals the final deliverable.</p>
-      <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
+      <h2 id="keptH">Your screen is our starting point.</h2>
+      <p>Send it with your quote and the research carries into the survey. One crew ties the boundary and flies the site on the same visit, and a Texas-licensed surveyor signs and seals it.</p>
     </div>
     <div class="kept-side">
       <p class="facts-line">Surveying land across Texas since 2009. FAA Part 107 drone pilots on staff. Veteran owned and operated.</p>
@@ -488,7 +483,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261213c"></script>
-<script src="screen.js?v=20261213c"></script>
+<script src="checks.js?v=20261214a"></script>
+<script src="screen.js?v=20261214a"></script>
 </body>
 </html>
