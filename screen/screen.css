@@ -1519,3 +1519,5 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 /* round 5 R4-6: upright phone, full-screen sheet is drawn tall (see sheetPortrait in screen.js); sideways drag pans it */
 .sheet-wrap.tall #sheet{touch-action:pan-y;cursor:grab}
 .sheet-wrap.tall.zoomed #sheet{touch-action:none}
+/* plain results pass (Dec 14): the work strip only shows while records load */
+.wf-strip-wrap.done{display:none!important}
