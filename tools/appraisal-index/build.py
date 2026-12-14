@@ -186,24 +186,27 @@ def read_cache(cache):
 
 
 def county_entries(zpath):
-    """yield (prop_id, county_name, lon, lat) for one county zip"""
+    """yield (prop_id, county_name, lon, lat) for one county zip. Big counties come in parts (Harris: east and west),
+    one shapefile each."""
     with zipfile.ZipFile(zpath) as z:
         names = z.namelist()
-        shp = [n for n in names if n.lower().endswith(".shp")]
-        if len(shp) != 1:
-            raise ValueError("expected one .shp in %s, found %s" % (zpath, shp))
-        base = shp[0][:-4]
-        dbf = [n for n in names if n.lower() == (base + ".dbf").lower()][0]
-        prj = [n for n in names if n.lower() == (base + ".prj").lower()]
-        if prj and b"WGS_1984" not in z.read(prj[0]) and b"NAD_1983" not in z.read(prj[0]):
-            raise ValueError("unexpected coordinate system in %s" % zpath)
-        sbuf, dbuf = z.read(shp[0]), z.read(dbf)
-    for rec, rings in zip(dbf_rows(dbuf, ["PROP_ID", "COUNTY"]), shp_shapes(sbuf)):
-        if rec is None or not rings or not rec["PROP_ID"]:
-            continue
-        pt = inside_point(rings)
-        if pt:
-            yield rec["PROP_ID"], rec["COUNTY"], pt[0], pt[1]
+        shps = [n for n in names if n.lower().endswith(".shp")]
+        if not shps:
+            raise ValueError("no .shp in %s" % zpath)
+        for shp in shps:
+            base = shp[:-4]
+            dbf = [n for n in names if n.lower() == (base + ".dbf").lower()][0]
+            prj = [n for n in names if n.lower() == (base + ".prj").lower()]
+            if prj and b"WGS_1984" not in z.read(prj[0]) and b"NAD_1983" not in z.read(prj[0]):
+                raise ValueError("unexpected coordinate system in %s" % shp)
+            sbuf, dbuf = z.read(shp), z.read(dbf)
+            for rec, rings in zip(dbf_rows(dbuf, ["PROP_ID", "COUNTY"]), shp_shapes(sbuf)):
+                if rec is None or not rings or not rec["PROP_ID"]:
+                    continue
+                pt = inside_point(rings)
+                if pt:
+                    yield rec["PROP_ID"], rec["COUNTY"], pt[0], pt[1]
+            del sbuf, dbuf
 
 
 def main():
