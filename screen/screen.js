@@ -1164,13 +1164,13 @@ function heroDemo(){
   if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
   document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
-/* the original Site Screen demo in the lower right corner: muted, looping, loads after the page and only while on screen */
+/* the txasc.com home page montage in the lower right corner: muted, looping, loads after the page and only while on screen */
 function heroCorner(){
   const v = $("#heroCorner"); if(!v) return;
   const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
   const still = mm("(prefers-reduced-motion: reduce)") || conn.saveData;
-  const file = mm("(max-width: 700px)") ? "site-screen-hero-m.mp4" : "site-screen-hero.mp4";
+  const file = "asc-hero-montage.mp4";
   let inView = false, ready = false, loaded = false;
   const play = () => { if(still || !ready || !inView || document.hidden) return; if(!loaded){ loaded = true; v.preload = "auto"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
   const pause = () => { if(loaded) v.pause(); };
