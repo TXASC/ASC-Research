@@ -1521,3 +1521,18 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 .sheet-wrap.tall.zoomed #sheet{touch-action:none}
 /* plain results pass (Dec 14): the work strip only shows while records load */
 .wf-strip-wrap.done{display:none!important}
+
+/* hero recrop (Dec 15): the record clips sit in the open part of the left steps instead of filling all of it */
+@media (min-width:981px){
+  .dl-media .wk-m>img,.dl-media .wk-m>video{inset:auto;left:30%;top:170px;width:68%;height:auto;aspect-ratio:4/5;transform:scale(1.04);
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(180deg,transparent,#000 20%);-webkit-mask-composite:source-in;
+    mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(180deg,transparent,#000 20%);mask-composite:intersect}
+  .dl-media .wk-m.on>img,.dl-media .wk-m.on>video{transform:none}
+}
+/* the explainer run is off for now */
+.sh-run[hidden]{display:none!important}
+/* the original Site Screen demo, cropped to a screen in the lower right corner of the right steps */
+.dr-corner{position:absolute;z-index:4;right:24px;bottom:158px;width:min(calc(500%/12.6*.78 - 24px),430px);aspect-ratio:16/9;margin:0;border-radius:10px;overflow:hidden;background:#0d0b09;border:1px solid rgba(239,228,207,.22);box-shadow:0 30px 60px -18px rgba(0,0,0,.9),0 0 0 5px rgba(9,7,5,.35);opacity:0;animation:sh-in 1s cubic-bezier(.2,.7,.2,1) 1.3s forwards}
+.dr-corner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+@media (max-width:980px){.dr-corner{position:relative;right:auto;bottom:auto;width:auto;opacity:1;animation:none;border-radius:14px;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.dr-corner{animation:none;opacity:1}}

@@ -1164,6 +1164,21 @@ function heroDemo(){
   if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.25 }).observe(v);
   document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
+/* the original Site Screen demo in the lower right corner: muted, looping, loads after the page and only while on screen */
+function heroCorner(){
+  const v = $("#heroCorner"); if(!v) return;
+  const mm = q => window.matchMedia && matchMedia(q).matches, conn = navigator.connection || {};
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("webkit-playsinline", "");
+  const still = mm("(prefers-reduced-motion: reduce)") || conn.saveData;
+  const file = mm("(max-width: 700px)") ? "site-screen-hero-m.mp4" : "site-screen-hero.mp4";
+  let inView = false, ready = false, loaded = false;
+  const play = () => { if(still || !ready || !inView || document.hidden) return; if(!loaded){ loaded = true; v.preload = "auto"; v.src = BASE + "media/" + file; v.load(); } const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
+  const pause = () => { if(loaded) v.pause(); };
+  const start = () => setTimeout(() => { if(v.dataset.poster) v.setAttribute("poster", v.dataset.poster); ready = true; play(); }, 800);
+  if(document.readyState === "complete") start(); else addEventListener("load", start, {once:true});
+  if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.2 }).observe(v); else inView = true;
+  document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
+}
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
@@ -2406,7 +2421,7 @@ function init(){
   $("#samples").innerHTML = SAMPLES.map(s=>`<button type="button" class="linkbtn" data-s="${s.id}">${s.label}</button>`).join("");
   $("#types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setType(b.dataset.k); });
   $("#stages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) setStage(b.dataset.k); });
-  fitFold(); heroDemo(); heroStage();
+  fitFold(); heroDemo(); heroCorner(); heroStage();
   // the terrain backdrop (300 KB) waits for the load event, so it doesn't compete with the first paint
   { const ter = document.querySelector(".sh-terrain"); if(ter){ const on = () => { ter.style.backgroundImage = `url("${BASE}img/hero-terrain.jpg")`; };
     if(document.readyState === "complete") on(); else addEventListener("load", on, {once:true}); } }
