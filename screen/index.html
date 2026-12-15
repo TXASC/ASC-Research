@@ -27,7 +27,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
-<link rel="stylesheet" href="screen.css?v=20261214a">
+<link rel="stylesheet" href="screen.css?v=20261215a">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -95,10 +95,11 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   </div>
   <div class="sh-disp sh-dr" id="shStage">
     <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async" loading="lazy"><span class="dr-scrim"></span></figure>
+    <figure class="dr-corner" aria-hidden="true"><video id="heroCorner" data-poster="img/hero/corner.jpg" muted loop playsinline preload="none"></video></figure>
     <div class="dr-card">
       <h3>Address in. Survey-style sheet out.</h3><p class="dr-gets">Free with every screen: site checks, dirt estimate, broker card, watch for changes, short list and the PDF packet.</p></div>
   </div>
-  <div class="sh-run">
+  <div class="sh-run" hidden>
       <div class="dr-pop" id="drPop"><p class="dr-bar"><span class="sh-live">The 40-second run</span><button type="button" class="dr-x" id="drBig" aria-label="Play the run full size"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg></button><button type="button" class="dr-x" id="drClose" aria-label="Close the run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></p><video id="heroDemo" data-poster="img/demo-poster.jpg" muted loop playsinline preload="none" aria-label="A Site Screen run on a sample tract: the public record is read, the survey-style sheet and terrain model are drawn, and the packet and quote follow"></video><button type="button" class="dr-play" id="drPlay" aria-label="Play the run (40 seconds)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z"/></svg><span>Play the run</span></button>
         <ol class="dr-steps" id="drSteps"><li data-t="0"><button type="button" title="Jump to Find">1 Find</button></li><li data-t="3"><button type="button" title="Jump to Run">2 Run</button></li><li data-t="6"><button type="button" title="Jump to Read">3 Read</button></li><li data-t="27"><button type="button" title="Jump to Draw">4 Draw</button></li><li data-t="34"><button type="button" title="Jump to Deliver">5 Deliver</button></li></ol></div>
       <button type="button" class="dr-open" id="drOpen" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>Watch the 40-second run</button>
@@ -483,7 +484,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261214a"></script>
-<script src="screen.js?v=20261214a"></script>
+<script src="checks.js?v=20261215a"></script>
+<script src="screen.js?v=20261215a"></script>
 </body>
 </html>
