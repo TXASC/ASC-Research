@@ -401,7 +401,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
       const wrap = $i("sheetWrap");
       if(matchMedia("(max-width: 720px)").matches) openStage().then(() => setTimeout(() => pulse(k), 250));
       else if(wrap && inView(wrap)) pulse(k);
-      else { const st = stage(); if(st) st.scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => pulse(k), 650); }
+      else { const t = wrap || stage(); if(t) t.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => pulse(k), 650); }
       if(typeof track === "function") track("sheet_show", {item:k}); }); };
   const full = () => { const b = $i("btnStageFull"), st = stage(); if(!b || !st || b._wired) return; b._wired = true;
     b.addEventListener("click", () => { if(isOpen()) closeStage(); else { openStage(); if(typeof track === "function") track("sheet_full", {}); } });

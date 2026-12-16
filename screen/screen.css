@@ -1540,3 +1540,86 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 .dr-corner::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,7,5,.92),rgba(9,7,5,.55) 30%,transparent 58%)}
 @media (max-width:980px){.dr-corner{position:relative;right:auto;bottom:auto;width:auto;height:auto;aspect-ratio:16/9;opacity:1;animation:none;border-radius:14px;-webkit-mask-image:none;mask-image:none}.dr-corner::after{display:none}}
 @media (prefers-reduced-motion:reduce){.dr-corner{animation:none;opacity:1}}
+
+/* Dec 16: the ASC site sheet leads the results.
+   The sheet is the first thing shown after a search, full width and set off in brass. The site name sits in the sheet's own head,
+   the next steps sit under it, and the breakdown (at a glance, site checks, record panel) falls in below. */
+.stage-star{position:relative;margin:4px 0 30px;padding:22px 24px 20px;border:1px solid rgba(201,154,75,.55);border-radius:16px;background:radial-gradient(120% 60% at 50% 0%,rgba(201,154,75,.10),transparent 60%),linear-gradient(180deg,#1d1712,#120e0b);box-shadow:0 0 0 1px rgba(201,154,75,.16),0 0 70px -12px rgba(201,154,75,.30),0 40px 90px -40px rgba(0,0,0,.95);scroll-margin-top:78px}
+.stage-star::before{content:"";position:absolute;left:28px;right:28px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--brass-l),transparent);pointer-events:none}
+.results:not([hidden]) .stage-star{animation:starIn .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes starIn{0%{opacity:0;transform:translateY(14px) scale(.985);box-shadow:0 0 0 1px rgba(201,154,75,0),0 0 0 0 rgba(201,154,75,0),0 40px 90px -40px rgba(0,0,0,.95)}
+  60%{opacity:1;box-shadow:0 0 0 2px rgba(217,179,111,.55),0 0 110px 0 rgba(201,154,75,.45),0 40px 90px -40px rgba(0,0,0,.95)}
+  100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.results:not([hidden]) .stage-star{animation:none}}
+.stage-star .stage-head{align-items:flex-end;margin:0 0 14px}
+.stage-star .res-head{flex:1 1 420px;min-width:0;margin:0;padding:0;border:0}
+.stage-star .res-title{font:500 clamp(30px,3vw,44px)/1.05 var(--hd)!important;color:#fff;margin:8px 0 6px}
+.stage-star .res-sub{margin:0}
+.star-badge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-l)}
+.star-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:3px;background:var(--red,#b3201b);color:#fff;font:700 13px/1 var(--bd);letter-spacing:0}
+.star-kind{padding:4px 9px;border:1px solid rgba(239,228,207,.22);border-radius:999px;color:var(--muted);font-size:10.5px;letter-spacing:.1em}
+.stage-star .wf-strip-wrap{margin:0 0 14px}
+.stage-star .res-grid,.stage-star:fullscreen .res-grid,.stage-star.is-overlay .res-grid{display:block}
+.stage .sheet-col,.stage-star .sheet-col{position:static}
+.stage-star .sheet-wrap{box-shadow:0 0 0 1px rgba(201,154,75,.55),0 30px 70px -28px rgba(0,0,0,.95)}
+.stage-star:fullscreen .sheet-col,.stage-star.is-overlay .sheet-col{max-width:calc((100vh - 170px) * 1.5);margin:0 auto}
+.stage-foot{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(239,228,207,.12)}
+.stage-star:fullscreen .stage-foot,.stage-star.is-overlay .stage-foot{display:none}
+.breakdown{display:flex;flex-direction:column;gap:16px;margin:0 0 12px}
+.breakdown .insights{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+.breakdown .checks{margin:10px 0 0}
+.breakdown .chk-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+@media (max-width:1100px){.breakdown .insights{grid-template-columns:1fr 1fr}}
+@media (max-width:980px){.stage-star{padding:16px 14px;margin:0 -6px 24px}}
+@media (max-width:640px){.breakdown .insights,.breakdown .chk-grid{grid-template-columns:1fr}.stage-star .res-title{font-size:28px!important}.stage-foot .res-acts .btn{flex:1 1 calc(50% - 8px);text-align:center}}
+@media print{.stage-star{border:0;box-shadow:none;background:none;animation:none}.stage-star::before,.star-badge,.stage-foot{display:none!important}}
+/* desktop: the sheet takes the stage; the site name and next steps sit in a slim rail at its left, so the whole sheet shows at once */
+.results{padding-top:22px}
+@media (min-width:1101px){
+  .stage-star{display:grid;grid-template-columns:286px minmax(0,1fr);grid-template-areas:"wf wf" "ask ask" "done done" "head sheet" "foot sheet";grid-template-rows:auto auto auto auto 1fr;column-gap:24px;padding:20px 22px 20px 24px}
+  .stage-star>.wf-strip-wrap{grid-area:wf}
+  .stage-star>.stage-ask{grid-area:ask}
+  .stage-star>.stage-done{grid-area:done}
+  .stage-star>.stage-head{grid-area:head;display:flex;flex-direction:column;align-items:stretch;gap:16px;margin:0}
+  .stage-star>.res-grid{grid-area:sheet;min-width:0}
+  .stage-star>.stage-foot{grid-area:foot;align-self:start;margin:16px 0 0}
+  .stage-star .res-head{flex:0 0 auto}
+  .stage-star .res-title{font-size:clamp(28px,2.4vw,38px)!important}
+  .stage-star .res-sub .tag{margin-bottom:6px}
+  .stage-star .res-rec{font-size:14px;line-height:1.45}
+  .stage-star .stage-acts{flex-direction:column;gap:8px}
+  .stage-star .stage-acts .btn,.stage-star .stage-foot .res-acts .btn{width:100%;text-align:center;justify-content:center}
+  .stage-star .stage-acts #btnStagePdf{order:-1;padding:13px 16px;font-size:15px}
+  .stage-foot .res-acts{flex-direction:column;gap:8px}
+  .stage-foot #btnPacket{display:none}
+  .stage-star .viewbar{margin-bottom:8px}
+  .stage-star .layers{margin-bottom:10px}
+  .stage-star:fullscreen,.stage-star.is-overlay{grid-template-columns:240px minmax(0,1fr)}
+  .stage-star:fullscreen .sheet-col,.stage-star.is-overlay .sheet-col{max-width:calc((100vh - 120px) * 1.5)}
+}
+/* tablets and phones: name, then the sheet straight away, then the PDF and next steps */
+@media (max-width:1100px){
+  .stage-star{display:flex;flex-direction:column}
+  .stage-star>.stage-head,.stage-star .res-head{display:contents}
+  .stage-star .star-badge{order:0;margin-bottom:8px}
+  .stage-star .res-title{order:1}
+  .stage-star .res-sub{order:2;margin-bottom:12px}
+  .stage-star .res-status{order:3}
+  .stage-star>.wf-strip-wrap{order:4}
+  .stage-star>.stage-ask{order:5}
+  .stage-star>.stage-done{order:6}
+  .stage-star>.res-grid{order:7}
+  .stage-star .res-rec{order:8;margin:12px 0 0}
+  .stage-star .stage-acts{order:9;margin-top:14px;flex-direction:row-reverse}
+  .stage-star>.stage-foot{order:10}
+  .stage-star .sheet-note{display:none}
+}
+@media (max-width:640px){
+  .stage-star .layers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin-right:-14px}
+  .stage-star .layers::-webkit-scrollbar{display:none}
+  .stage-star .layers>*{flex:0 0 auto}
+  .stage-star .stage-acts{flex-direction:column}
+  .stage-star .stage-acts .btn{width:100%}
+}
+.stage-star .stage-acts #btnStagePdf{order:-1}
+.stage-foot #btnPacket{display:none}
