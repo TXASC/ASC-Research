@@ -1575,7 +1575,7 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 @media print{.stage-star{border:0;box-shadow:none;background:none;animation:none}.stage-star::before,.star-badge,.stage-foot{display:none!important}}
 /* desktop: the sheet takes the stage; the site name and next steps sit in a slim rail at its left, so the whole sheet shows at once */
 .results{padding-top:22px}
-@media (min-width:1101px){
+@media screen and (min-width:1101px){
   .stage-star{display:grid;grid-template-columns:286px minmax(0,1fr);grid-template-areas:"wf wf" "ask ask" "done done" "head sheet" "foot sheet";grid-template-rows:auto auto auto auto 1fr;column-gap:24px;padding:20px 22px 20px 24px}
   .stage-star>.wf-strip-wrap{grid-area:wf}
   .stage-star>.stage-ask{grid-area:ask}
@@ -1598,7 +1598,7 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
   .stage-star:fullscreen .sheet-col,.stage-star.is-overlay .sheet-col{max-width:calc((100vh - 120px) * 1.5)}
 }
 /* tablets and phones: name, then the sheet straight away, then the PDF and next steps */
-@media (max-width:1100px){
+@media screen and (max-width:1100px){
   .stage-star{display:flex;flex-direction:column}
   .stage-star>.stage-head,.stage-star .res-head{display:contents}
   .stage-star .star-badge{order:0;margin-bottom:8px}
