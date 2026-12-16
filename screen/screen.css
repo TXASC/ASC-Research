@@ -1622,3 +1622,23 @@ body.has-results:not(.ex-shown) .explain{padding-top:34px;padding-bottom:34px}
 }
 .stage-star .stage-acts #btnStagePdf{order:-1}
 .stage-foot #btnPacket{display:none}
+/* hero left, round 4 (Dec 16): the record clips mirror the right side (columns 1 to 5, under each column cap) and the words step out of the way */
+@media (min-width:981px){
+  .dl-media .wk-m>img,.dl-media .wk-m>video{inset:auto;left:0;top:118px;width:100%;height:calc(100% - 118px);object-fit:cover;object-position:50% 30%;
+    clip-path:polygon(0 0,20% 0,20% 70px,40% 70px,40% 150px,60% 150px,60% 280px,80% 280px,80% 370px,100% 370px,100% 100%,0 100%);-webkit-mask-image:none;mask-image:none}
+  .dl-media .wk-m[data-k="boundary"] img{object-position:50% 30%}
+  .dl-media .wk-scrim{background:linear-gradient(0deg,rgba(9,7,5,.94),rgba(9,7,5,.55) 20%,transparent 34%)}
+  /* the list is one row of small tabs just above the caption, and the caption is title, stat and button */
+  .sh-dl .wk-head{top:auto;bottom:146px;left:20px;height:27px}
+  .sh-dl .wk-head>span{display:none}
+  .sh-dl .wk-list{top:auto;bottom:146px;left:54px;right:auto;width:calc(500%/12.6 - 74px);display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 4px;padding:0;margin:0;background:none;box-shadow:none;border-radius:0}
+  .sh-dl .wk-list li{flex:none}
+  .sh-dl .wk-list button{padding:4px 9px 5px!important;font-size:12.5px;border-left:0;border:1px solid rgba(239,228,207,.18);border-radius:999px;background:rgba(9,7,5,.62);backdrop-filter:blur(3px)}
+  .sh-dl .wk-list button[aria-selected="true"]{border-color:var(--brass);background:rgba(201,154,75,.22);padding-left:9px!important;color:#fff}
+  .sh-dl .wk-list button i{display:none}
+  .sh-dl .wk-cards{height:auto;top:auto;bottom:26px}
+  .sh-dl .wk-c p:not(.wk-src):not(.wk-stat){display:none}
+  .sh-dl .wk-c h3{font-size:24px;margin-bottom:4px}
+  .sh-dl .wk-c .wk-stat{margin-top:4px}
+  .sh-dl .wk-go{margin-top:8px}
+}
