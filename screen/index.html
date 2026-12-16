@@ -27,7 +27,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
-<link rel="stylesheet" href="screen.css?v=20261215b">
+<link rel="stylesheet" href="screen.css?v=20261216b">
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -133,23 +133,6 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
 <section class="results" id="results" hidden aria-label="Site screen results">
   <div class="wrap">
-    <div class="res-head">
-      <div>
-        <p class="kicker" id="resKind">Site screen</p>
-        <p class="res-title" id="resTitle">Site</p>
-        <p class="res-sub" id="resSub"></p>
-        <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
-        <p class="res-rec" id="resRec" hidden></p>
-      </div>
-      <div class="res-actions">
-        <div class="res-acts" role="group" aria-label="Next steps">
-          <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
-          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Full packet (PDF)</a>
-          <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
-          <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
-        </div>
-      </div>
-    </div>
     <div class="covers" id="covers" hidden>
       <p class="covers-h">What this covers</p>
       <ul>
@@ -159,13 +142,18 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
 
-    <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
-
-    <section class="stage" id="sheetStage" aria-labelledby="stageH">
+    <section class="stage stage-star" id="sheetStage" aria-labelledby="resTitle">
       <div class="stage-head">
-        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it.</p></div>
+        <div class="res-head">
+          <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span></p>
+          <h2 class="res-title" id="resTitle">Site</h2>
+          <p class="res-sub" id="resSub"></p>
+          <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
+          <p class="res-rec" id="resRec" hidden></p>
+        </div>
         <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full-size sheet (PDF)</a></div>
       </div>
+      <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
         <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
         <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
@@ -210,7 +198,18 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
       </div>
 
-      <div class="res-side">
+    </div>
+      <div class="res-actions stage-foot">
+        <div class="res-acts" role="group" aria-label="Next steps">
+          <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
+          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Full packet (PDF)</a>
+          <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
+          <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="breakdown res-side" id="breakdown" aria-labelledby="chkH">
         <div class="insights" id="insights" aria-live="polite"></div>
         <section class="checks" id="checks" aria-labelledby="chkH">
           <div class="checks-head">
@@ -229,8 +228,6 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
           <summary class="panel-h"><span>Public record, layer by layer</span><span class="panel-live" id="panelLive">Live</span></summary>
           <ol class="readout" id="readout"></ol>
         </details>
-      </div>
-    </div>
     </section>
 
     <div class="checks-more" id="checksMore">
@@ -484,7 +481,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261215b"></script>
-<script src="screen.js?v=20261215b"></script>
+<script src="checks.js?v=20261216b"></script>
+<script src="screen.js?v=20261216b"></script>
 </body>
 </html>
