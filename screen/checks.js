@@ -401,7 +401,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
       const wrap = $i("sheetWrap");
       if(matchMedia("(max-width: 720px)").matches) openStage().then(() => setTimeout(() => pulse(k), 250));
       else if(wrap && inView(wrap)) pulse(k);
-      else { const st = stage(); if(st) st.scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => pulse(k), 650); }
+      else { const t = wrap || stage(); if(t) t.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => pulse(k), 650); }
       if(typeof track === "function") track("sheet_show", {item:k}); }); };
   const full = () => { const b = $i("btnStageFull"), st = stage(); if(!b || !st || b._wired) return; b._wired = true;
     b.addEventListener("click", () => { if(isOpen()) closeStage(); else { openStage(); if(typeof track === "function") track("sheet_full", {}); } });
@@ -415,8 +415,8 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
     if(!ask || (done && !done.hidden)){ if(done && !done.hidden){ done.scrollIntoView({behavior:"smooth", block:"center"}); done.focus({preventScroll:true}); } else goPacket(); return; }
     const rf = $i("reqForm"); if(rf){ for(const k of ["name","email"]) if(rf.elements[k] && rf.elements[k].value && !ask.elements[k].value) ask.elements[k].value = rf.elements[k].value; }
     ask.hidden = false; if(pdfb) pdfb.setAttribute("aria-expanded","true");
-    if(from !== "stage" && !isOpen()) ask.scrollIntoView({behavior:"smooth", block:"center"});
-    const n = !ask.elements.name.value ? ask.elements.name : !ask.elements.email.value ? ask.elements.email : ask.querySelector('button[type="submit"]'); setTimeout(() => n.focus({preventScroll:true}), from === "stage" ? 0 : 450);
+    const go = !isOpen() && (from !== "stage" || !inView(ask)); if(go) ask.scrollIntoView({behavior:"smooth", block:"center"});
+    const n = !ask.elements.name.value ? ask.elements.name : !ask.elements.email.value ? ask.elements.email : ask.querySelector('button[type="submit"]'); setTimeout(() => n.focus({preventScroll:true}), go ? 450 : 0);
     if(typeof track === "function") track("packet_ask_open", {from}); }
   document.addEventListener("click", e => { const a = e.target.closest('a[href="#packet"]'); if(!a || e.defaultPrevented) return; e.preventDefault();
     const res = $i("results"), ready = typeof current !== "undefined" && current && res && !res.hidden;
