@@ -30,11 +30,13 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <style>
 /* The film is a backdrop, not another panel competing with the search. */
-.sh-center-film{position:absolute;inset:0 0 auto;height:clamp(420px,49vw,610px);pointer-events:none;overflow:hidden;background:#090705 url("https://cdn.prod.website-files.com/688241b065a92cf70b5b8969/6afe893780523ccef7e60855_asc-v3-hero-poster.jpg") center 44%/cover no-repeat;mask-image:linear-gradient(#000 67%,transparent);isolation:isolate}
+.sh-center-film{position:absolute;inset:0 0 auto;height:clamp(420px,49vw,610px);pointer-events:none;overflow:hidden;background:#090705 url("img/hero/montage.jpg") center 44%/cover no-repeat;mask-image:linear-gradient(#000 67%,transparent);isolation:isolate}
 .sh-center-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 44%;opacity:0}
 .sh-center-film video[data-playing]{opacity:1}
 .sh-center-film::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 58% 65% at 50% 46%,rgba(9,7,5,.78),rgba(9,7,5,.48) 66%,rgba(9,7,5,.28)),linear-gradient(180deg,rgba(9,7,5,.45),transparent 34%,rgba(9,7,5,.38) 77%,#090705)}
 .sh .sh-c .sh-search{background:#19130f;border-color:#bb925e;box-shadow:0 14px 38px rgba(0,0,0,.58);animation:none;transform:none;opacity:1}
+.sh .sh-c .sh-h1 span,.sh .sh-c .sh-sub{opacity:1;filter:none;transform:none;animation:none}
+.sh .sh-c .sh-sub{color:#efe4cf;text-shadow:0 1px 6px #090705}
 .sh .sh-c input::placeholder,.sh .sh-c .sh-guide,.sh .sh-c .sh-alt,.sh .sh-c .sh-for{color:#dbc9b2}
 .sh .sh-c .sh-search #go{background:#9e2428;color:#fff6e8}
 .sh .sh-c .sh-search #go:hover{background:#842025}
@@ -67,7 +69,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <main>
 <section class="hero sh" aria-labelledby="h1">
   <div class="sh-center-film" aria-hidden="true">
-    <video id="centerFilm" data-film="https://cdn.prod.website-files.com/688241b065a92cf70b5b8969/6b04973d03352165756fa568_asc-v4-hero-sequence.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+    <video id="centerFilm" data-film="media/asc-hero-montage.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
   </div>
   <span class="hud-tr" id="hudCoord" hidden></span>
   <div class="sh-disp sh-dl" id="shWalk" aria-label="What the screen reads" role="region">
@@ -111,7 +113,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
   </div>
   <div class="sh-disp sh-dr" id="shStage">
     <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async" loading="lazy"><span class="dr-scrim"></span></figure>
-    <figure class="dr-corner" aria-hidden="true"><video id="heroCorner" data-poster="img/hero/montage.jpg" muted loop playsinline preload="none"></video></figure>
+    <figure class="dr-corner" aria-hidden="true"><video poster="img/hero/montage.jpg" muted playsinline preload="none"></video></figure>
     <div class="dr-card">
       <h3>Address in. Survey-style sheet out.</h3><p class="dr-gets">Free with every screen: site checks, dirt estimate, broker card, watch for changes, short list and the PDF packet.</p></div>
   </div>
