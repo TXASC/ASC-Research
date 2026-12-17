@@ -28,6 +28,21 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
 <link rel="stylesheet" href="screen.css?v=20261216c">
+<style>
+/* The film is a backdrop, not another panel competing with the search. */
+.sh-center-film{position:absolute;inset:0 0 auto;height:clamp(420px,49vw,610px);pointer-events:none;overflow:hidden;background:#090705 url("https://cdn.prod.website-files.com/688241b065a92cf70b5b8969/6afe893780523ccef7e60855_asc-v3-hero-poster.jpg") center 44%/cover no-repeat;mask-image:linear-gradient(#000 67%,transparent);isolation:isolate}
+.sh-center-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 44%;opacity:0}
+.sh-center-film video[data-playing]{opacity:1}
+.sh-center-film::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 58% 65% at 50% 46%,rgba(9,7,5,.78),rgba(9,7,5,.48) 66%,rgba(9,7,5,.28)),linear-gradient(180deg,rgba(9,7,5,.45),transparent 34%,rgba(9,7,5,.38) 77%,#090705)}
+.sh .sh-c .sh-search{background:#19130f;border-color:#bb925e;box-shadow:0 14px 38px rgba(0,0,0,.58);animation:none;transform:none;opacity:1}
+.sh .sh-c input::placeholder,.sh .sh-c .sh-guide,.sh .sh-c .sh-alt,.sh .sh-c .sh-for{color:#dbc9b2}
+.sh .sh-c .sh-search #go{background:#9e2428;color:#fff6e8}
+.sh .sh-c .sh-search #go:hover{background:#842025}
+.sh-film-toggle{border:1px solid #735e49;background:#19130f;color:#dbc9b2;border-radius:6px;min-height:44px;padding:0 12px;margin:6px 0 0;font:500 12px var(--bd);cursor:pointer}
+.sh-film-toggle:focus-visible{outline:2px solid #f0cd8c;outline-offset:2px}
+@media(max-width:600px){.sh-center-film{height:480px;background-position:58% center}.sh-center-film video{object-position:58% center}.sh .sh-c .sh-search{gap:8px}.sh .sh-c .sh-search .btn{white-space:normal}}
+@media print{.sh-center-film,.sh-film-toggle{display:none!important}}
+</style>
 </head>
 <body>
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -51,8 +66,9 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
 <main>
 <section class="hero sh" aria-labelledby="h1">
-  <div class="sh-terrain" aria-hidden="true"></div>
-  <div class="sh-grid" aria-hidden="true"></div>
+  <div class="sh-center-film" aria-hidden="true">
+    <video id="centerFilm" data-film="https://cdn.prod.website-files.com/688241b065a92cf70b5b8969/6b04973d03352165756fa568_asc-v4-hero-sequence.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+  </div>
   <span class="hud-tr" id="hudCoord" hidden></span>
   <div class="sh-disp sh-dl" id="shWalk" aria-label="What the screen reads" role="region">
     <div class="dl-media">
@@ -122,6 +138,7 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
     <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
     <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
     <p class="sh-alt">No site handy? Open a sample: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Industrial tract</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
+    <button class="sh-film-toggle" id="centerMotion" type="button" hidden>Pause backdrop</button>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
       <textarea id="bulkText" rows="4" placeholder="32.6411, -97.0583&#10;FM 664 and I-45, Ennis TX&#10;8644R2XQ+5C"></textarea>
@@ -483,5 +500,48 @@ if(/\.github\.io$/.test(location.hostname) && !/[?&](staff|preview)=1/.test(loca
 
 <script src="checks.js?v=20261216c"></script>
 <script src="screen.js?v=20261216c"></script>
+<script>
+(() => {
+  const film = document.getElementById("centerFilm");
+  const toggle = document.getElementById("centerMotion");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false, ready = false, pausedByUser = false, unavailable = false;
+  const sync = () => {
+    const allowed = ready && visible && !document.hidden && !reduced.matches && !pausedByUser && !unavailable;
+    toggle.hidden = !ready || reduced.matches || unavailable || (!film.hasAttribute("data-playing") && !pausedByUser);
+    toggle.textContent = pausedByUser ? "Play backdrop" : "Pause backdrop";
+    if (!allowed) {
+      film.pause();
+      if (reduced.matches) film.removeAttribute("data-playing");
+      return;
+    }
+    if (!film.src) film.src = film.dataset.film;
+    film.muted = true;
+    film.play().catch(error => {
+      if (error.name === "AbortError") return;
+      if (error.name === "NotAllowedError") {
+        pausedByUser = true;
+        sync();
+        return;
+      }
+      unavailable = true;
+      film.removeAttribute("data-playing");
+      sync();
+    });
+  };
+  film.addEventListener("playing", () => { if (!reduced.matches) film.setAttribute("data-playing", ""); toggle.hidden = reduced.matches; });
+  film.addEventListener("error", () => { unavailable = true; film.removeAttribute("data-playing"); sync(); });
+  toggle.addEventListener("click", () => { pausedByUser = !pausedByUser; sync(); });
+  reduced.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, {threshold:0.15}).observe(film.parentElement);
+  } else { visible = true; }
+  const finish = () => { ready = true; sync(); };
+  const later = () => window.requestIdleCallback ? requestIdleCallback(finish, {timeout:1200}) : setTimeout(finish, 200);
+  if (document.readyState === "complete") later();
+  else window.addEventListener("load", later, {once:true});
+})();
+</script>
 </body>
 </html>
