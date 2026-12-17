@@ -1,0 +1,56 @@
+.fp-caption{position:absolute;bottom:23px;z-index:4;width:calc(500%/12.6 - 44px);max-width:560px;padding:10px 0;color:#fff4e5;pointer-events:auto;text-shadow:0 1px 8px #090705}
+.fp-caption[data-fp=left]{left:22px}
+.fp-caption[data-fp=right]{right:22px}
+.fp-caption h3{font:500 clamp(22px,2vw,32px)/1.12 var(--hd);margin:3px 0}
+.fp-source{margin:0;color:#efd1a1;font:.74rem var(--mono);letter-spacing:.035em}
+.fp-detail{margin:6px 0 10px;min-height:2.7em;font:400 .9rem/1.4 var(--sans)}
+.fp-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fp-caption button{font-size:.76rem;font-weight:600;line-height:1.3;min-height:36px;padding:6px 9px;border:1px solid #9c8871;border-radius:5px;color:#fff2df;background:#241a12;cursor:pointer}
+.fp-caption button:focus-visible{outline:2px solid #ffe0ab;outline-offset:2px}
+[data-fm] .fp-view,[data-fm] .fp-still{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:50% 50%;filter:none;pointer-events:none}
+.sh [data-fm=left] .fp-still,.sh [data-fm=left] .fp-view{top:118px;height:calc(100% - 118px)}
+[data-fm] .fp-view{opacity:0}
+[data-fm].fp-motion .fp-view{opacity:1}
+[data-fm]::after{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#090705 0%,#090705a8 17%,transparent 40%);pointer-events:none}
+.sh-dr [data-fm=right]::after{background:linear-gradient(0deg,#090705 0%,#090705a8 17%,transparent 40%)}
+.fp-sample-note{margin:0;color:#d7c6ad;font-size:.74rem}
+@media(max-width:980px){
+.sh .sh-dl,.sh .sh-dr{height:auto;overflow:visible;border:0;min-height:0}
+.sh .sh-dl [data-fm],.sh .sh-dr [data-fm]{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:4/5;overflow:hidden;border:1px solid #584431;border-radius:14px;opacity:1;animation:none;clip-path:none}
+.sh [data-fm=left] .fp-still,.sh [data-fm=left] .fp-view{inset:0;height:100%}
+.sh .sh-dl [data-fm]::after,.sh .sh-dr [data-fm]::after{display:none}
+.fp-caption,.fp-caption[data-fp]{position:relative;inset:auto;width:auto;max-width:none;text-shadow:none;padding:12px 0 2px}
+.fp-caption button{min-height:44px}
+.fp-detail{min-height:0}
+}
+#shWalk[hidden]{display:none!important}
+
+/* The stepped record cards are the film controls. Only their labeled
+   faces accept pointer input; the decorative pillars don't block the hero. */
+#shCols .fp-card{appearance:none;background:none;border:0;border-radius:0;pointer-events:auto;cursor:pointer;color:inherit;min-height:44px;width:100%;padding-bottom:12px;outline-offset:-4px}
+#shCols .fp-card:focus-visible{outline:2px solid #ffe0ab}
+#shCols .fp-card:hover b,#shCols .fp-card:focus-visible b{color:#ffe0ab}
+#shCols .fp-card[aria-pressed=true]{box-shadow:inset 0 -2px #f0cd8c}
+#shCols .fp-card[aria-pressed=true] small{color:#f0cd8c}
+@media(max-width:980px){
+  #shCols .fp-card{height:100%;padding-bottom:10px}
+  #shCols>i.lit:not(.sh-mid){background:#302212!important;box-shadow:inset 0 3px #f0cd8c}
+}
+/* Let the clear area beside the search controls pass clicks through. */
+@media(min-width:981px){
+  .sh-c{pointer-events:none}
+  .sh-c :is(a,button,input,select,textarea,label,form,[role=alert]){pointer-events:auto}
+}
+/* At extreme desktop proportions keep the overview in frame, rather
+   than losing a corner to cover-cropping. Other chapters keep their framing. */
+@media (min-width:1600px), (min-width:981px) and (max-width:1210px){
+  .sh :is([data-fm=left][data-beat=parcel],[data-fm=right][data-beat=power]) :is(.fp-view,.fp-still){object-fit:contain}
+}
+.fp-legend{display:inline-flex;gap:5px 13px;flex-wrap:wrap;padding-top:4px;font:500 .75rem/1.3 var(--sans);color:#fff0db}
+.fp-legend[hidden]{display:none}
+.fp-key{display:inline-flex;align-items:center;gap:5px}
+.fp-key::before{display:inline-block;content:"";width:12px;height:9px;flex:none;border-radius:2px;box-sizing:border-box;background:#d8bb80;border:1px solid currentColor}
+.fp-key[data-key=soil-a]::before{color:#f4d37e;background:radial-gradient(#fff3be 1px,transparent 1.5px) 0 0/4px 4px #8c6a2e}
+.fp-key[data-key=soil-b]::before{color:#f38675;background:repeating-linear-gradient(130deg,#763b30 0 2px,#f38675 2px 3px,#763b30 3px 5px)}
+.fp-key[data-key=water]::before{color:#8ee0fa;background:#225168}
+.fp-key[data-key=sewer]::before{color:#e1c6ff;background:#51446d;border-style:dashed}
