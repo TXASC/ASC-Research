@@ -44,7 +44,6 @@
       const plate=plates.get(key), old=plate.querySelector('.pl');
       const b=document.createElement('button');
       b.type='button';b.className='pl fp-card';b.dataset.beatKey=key;
-      b.setAttribute('aria-label',old.querySelector('b').textContent);
       b.setAttribute('aria-controls',root.id);
       b.append(...old.childNodes);old.replaceWith(b);
       b.addEventListener('click',event=>{
@@ -57,7 +56,7 @@
           const below=scene.top+scene.height*.76+16-innerHeight;
           if(below>12)window.scrollBy({top:below,behavior:'instant'});
         }
-        if(userPaused || motion.matches || save){pending=null;chapter=null;v.pause();hideMotion();return;}
+        if(phone.matches || userPaused || motion.matches || save){pending=null;chapter=null;v.pause();hideMotion();return;}
         chapter=i;holding=false;pending=i;hideMotion();begin(true);
       });
       return b;
@@ -95,7 +94,7 @@
       paint(active);
     }
     function begin(manual=false){
-      if(!manual&&(motion.matches||save||userPaused||holding||!visible||document.hidden)) return;
+      if(!manual&&(phone.matches||motion.matches||save||userPaused||holding||!visible||document.hidden)) return;
       if(!started){started=true;v.src=phone.matches?v.dataset.srcMobile:v.dataset.src;}
       if(!showMotion && pending===null)pending=selected;
       goSeek();
@@ -116,7 +115,7 @@
       if(!started)return;
       const wasPlaying=!v.paused;v.pause();hideMotion();
       started=false;pending=null;v.removeAttribute('src');v.load();
-      if(wasPlaying)begin();
+      if(wasPlaying && !phone.matches)begin();
     });
     if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)begin();else v.pause();},{threshold:.15}).observe(media);
     else {visible=true;begin();}

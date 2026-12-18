@@ -26,9 +26,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="preload" as="image" href="img/hero/boundary.webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/hero/montage.jpg" fetchpriority="high">
 <link rel="stylesheet" href="screen.css?v=20261216c">
-<link rel="stylesheet" href="hero-films.css?v=6">
+<link rel="stylesheet" href="hero-films.css?v=7">
 <style>
 /* The film is a backdrop, not another panel competing with the search. */
 .sh-center-film{position:absolute;inset:0 0 auto;height:clamp(420px,49vw,610px);pointer-events:none;overflow:hidden;background:#090705 url("img/hero/montage.jpg") center 44%/cover no-repeat;mask-image:linear-gradient(#000 67%,transparent);isolation:isolate}
@@ -76,7 +76,7 @@
   <section class="sh-disp sh-dl" aria-label="Left site illustration">
     <figure class="dl-media" data-fm="left" aria-hidden="true" style="margin:0">
       <img class="fp-still" width="576" height="720" src="media/films/parcel-closed.jpg?v=6" alt="" decoding="async" loading="lazy">
-      <video class="fp-view" data-src="media/films/left-review.mp4?v=6" data-src-mobile="media/films/left-mobile.mp4?v=6" muted loop playsinline preload="none" tabindex="-1"></video>
+      <video class="fp-view" data-src="media/films/left-review.mp4?v=6" data-src-mobile="media/films/left-mobile-webops.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
     </figure>
     <div class="fp-caption" id="film-left" data-fp="left"><p class="fp-sample-note">Illustrative site</p><p class="fp-source">TxGIO appraisal</p><h3>Parcel</h3><p class="fp-detail"></p>
     <div class="fp-controls"><button type="button" class="fp-play" aria-label="Play left film">Play</button></div></div>
@@ -84,7 +84,7 @@
   <section class="sh-disp sh-dr" aria-label="Right site illustration">
     <figure class="dr-corner" data-fm="right" aria-hidden="true" style="margin:0">
       <img class="fp-still" width="576" height="720" src="media/films/right-1.jpg" alt="" decoding="async" loading="lazy">
-      <video class="fp-view" data-src="media/films/right-review.mp4?v=6" data-src-mobile="media/films/right-mobile.mp4?v=6" muted loop playsinline preload="none" tabindex="-1"></video>
+      <video class="fp-view" data-src="media/films/right-review.mp4?v=6" data-src-mobile="media/films/right-mobile-webops.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
     </figure>
     <div class="fp-caption" id="film-right" data-fp="right"><p class="fp-sample-note">Illustrative site</p><p class="fp-source">USGS 3DEP</p><h3>Lidar terrain</h3><p class="fp-detail"></p>
     <div class="fp-controls"><button type="button" class="fp-play" aria-label="Play right film">Play</button></div></div>
@@ -92,7 +92,7 @@
   <div class="sh-disp sh-dl" id="shWalk" hidden inert aria-label="What the screen reads" role="region">
     <div class="dl-media">
       <div class="wk-media" aria-hidden="true">
-        <div class="wk-m on" data-k="boundary"><img class="wk-still" src="img/hero/boundary.webp" alt="" width="720" height="900" fetchpriority="high" decoding="async"><video data-v="hero/boundary.mp4" poster="img/hero/boundary.webp" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m on" data-k="boundary"><img class="wk-still" data-src="img/hero/boundary.webp" alt="" width="720" height="900" loading="lazy" decoding="async"><video data-v="hero/boundary.mp4" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" data-poster="img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" data-poster="img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" data-poster="img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
@@ -146,7 +146,7 @@
       <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates or a map link" aria-describedby="guide">
       <button class="btn btn-red" id="go" type="submit"><span>Screen this site</span></button>
     </form>
-    <p class="notice" id="notice" role="alert" hidden></p>
+    <div class="notice" id="notice" hidden><p id="noticeText" role="alert"></p><button type="button" class="btn btn-line btn-sm" id="retryParcel" hidden>Retry parcel lookup</button></div>
     <div class="picks notice-picks" id="noticePicks" hidden></div>
     <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
     <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
@@ -172,7 +172,9 @@
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
 
+    <div class="review-results-grid">
     <section class="stage stage-star" id="sheetStage" aria-labelledby="resTitle">
+      <div class="review-fullbar"><button type="button" id="reviewExit" class="btn btn-line btn-sm">Exit full screen</button></div>
       <div class="stage-head">
         <div class="res-head">
           <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span></p>
@@ -260,6 +262,7 @@
         </details>
     </section>
 
+    </div>
     <div class="checks-more" id="checksMore">
       <div class="dd-wrap">
         <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
@@ -512,21 +515,22 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="checks.js?v=20261216c"></script>
-<script src="screen-webops-dec17.js?v=7"></script>
-<script src="hero-films.js?v=6" defer></script>
+<script src="screen-webops-dec17.js?v=8"></script>
+<script src="hero-films.js?v=7" defer></script>
 <script>
 (() => {
   const film = document.getElementById("centerFilm");
   const toggle = document.getElementById("centerMotion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const phone = matchMedia("(max-width: 980px)");
   let visible = false, ready = false, pausedByUser = false, unavailable = false;
   const sync = () => {
-    const allowed = ready && visible && !document.hidden && !reduced.matches && !pausedByUser && !unavailable;
-    toggle.hidden = !ready || reduced.matches || unavailable || (!film.hasAttribute("data-playing") && !pausedByUser);
+    const allowed = ready && visible && !document.hidden && !reduced.matches && !phone.matches && !navigator.connection?.saveData && !pausedByUser && !unavailable;
+    toggle.hidden = !ready || phone.matches || reduced.matches || unavailable || (!film.hasAttribute("data-playing") && !pausedByUser);
     toggle.textContent = pausedByUser ? "Play backdrop" : "Pause backdrop";
     if (!allowed) {
       film.pause();
-      if (reduced.matches) film.removeAttribute("data-playing");
+      if (reduced.matches || phone.matches) film.removeAttribute("data-playing");
       return;
     }
     if (!film.src) film.src = film.dataset.film;
@@ -547,6 +551,7 @@
   film.addEventListener("error", () => { unavailable = true; film.removeAttribute("data-playing"); sync(); });
   toggle.addEventListener("click", () => { pausedByUser = !pausedByUser; sync(); });
   reduced.addEventListener("change", sync);
+  phone.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, {threshold:0.15}).observe(film.parentElement);

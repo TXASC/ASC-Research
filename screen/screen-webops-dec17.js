@@ -377,7 +377,7 @@ function normCounty(f, fb){ const a = {}; for(const [k,v] of Object.entries(f.at
   const d = deedFrom(f.attributes); if(d) p.deed = d; return p; }
 async function fallbackQuery(fb, geom, gtype, ms){
   const j = await getJSON(fb.url + "/query?" + qs({geometry:geom, geometryType:gtype, inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"*", returnGeometry:true, outSR:4326,
-    geometryPrecision:7, maxAllowableOffset:0.000002, resultRecordCount:400, f:"json"}), {}, ms);
+    geometryPrecision:7, maxAllowableOffset:0.000002, resultRecordCount:400, f:"json"}), {}, ms, {tries:1});
   return (j.features||[]).map(f=>normCounty(f, fb)).filter(p=>p.ringsLL.length); }
 async function fetchParcelAt(p){
   try { return await fetchParcelAtTx(p); }
@@ -386,7 +386,7 @@ async function fetchParcelAt(p){
 async function fetchParcelAtTx(p){
   const d = 0.003, ext = [p.lng-d, p.lat-d, p.lng+d, p.lat+d].join(",");
   const j = await getJSON(CONFIG.parcels + "/identify?" + qs({geometry:p.lng+","+p.lat, geometryType:"esriGeometryPoint", sr:4326, layers:"all:0", tolerance:0,
-    mapExtent:ext, imageDisplay:"600,600,96", returnGeometry:true, maxAllowableOffset:0.000002, f:"json"}));
+    mapExtent:ext, imageDisplay:"600,600,96", returnGeometry:true, maxAllowableOffset:0.000002, f:"json"}), {}, 12000, {tries:1});
   const hit = (j.results||[]).map(normParcel).find(realParcel); if(hit) return hit;
   const fb = fallbackFor(p);
   if(fb){ try { const c = (await fallbackQuery(fb, p.lng+","+p.lat, "esriGeometryPoint", 10000)).find(realParcel); if(c) return c; } catch(_){} }
@@ -844,7 +844,7 @@ async function runLive(raw, opts={}){
   setStatus("parcel","wait");
   let parcel;
   try { parcel = await fetchParcelAt(center); }
-  catch(e){ throw new Error("The statewide parcel service didn't answer, so nothing was drawn. Try again in a minute, use Sketch a tract, or call (469) 317-0250."); }
+  catch(e){ throw Object.assign(new Error("The parcel service didn't respond. We haven't verified a parcel at this location. Retry the lookup or edit the address."), {parcelUnavailable:true}); }
   // an address that lands on the street, or on the house next door, is moved to the parcel the roll lists at that address
   if(p.kind === "Address" && p.askNum && (!parcel || !situsMatches(parcel.situs, p))){
     try { const near = await parcelByAddress(center, p); if(near) parcel = near; } catch(_){} }
@@ -1652,7 +1652,8 @@ function onMatch(k){ const s = current; if(!s) return;
 let RUN = 0; const SETTLE_MS = 6000;
 function waitWorklist(ms=4000){ return new Promise(res=>{ const t0 = performance.now(); (function chk(){ if(WF_SHOWN >= WF.length || performance.now()-t0 > ms) return res(); setTimeout(chk, 150); })(); }); }
 async function screen(raw, {quiet=false}={}){
-  const my = ++RUN, t0 = performance.now(); note(null); $("#noticePicks").hidden = true;
+  const my = ++RUN, t0 = performance.now(); if(SKETCH) endSketch(); note(null); $("#noticePicks").hidden = true;
+  current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning");
   const go = $("#go"), gl = go.querySelector("span"); go.disabled = true; gl.textContent = "Screening…";
   // the box and the address bar always name the site being screened, even if this screen fails
   if(!/^sample:/.test(raw.trim())){ $("#loc").value = raw; safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
@@ -1681,7 +1682,7 @@ async function screen(raw, {quiet=false}={}){
     // fail closed: no stale exhibit from another site stays on screen
     current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning"); resetMonitor();
     // one message at a time: the red notice carries the reason, and the line under the search box stays quiet
-    note(e.message || "Something went wrong."); guide(e.outside ? "Nothing was screened: the point is outside Texas." : "");
+    note(e.message || "Something went wrong.", !quiet && e.parcelUnavailable === true); guide(e.outside ? "Nothing was screened: the point is outside Texas." : "");
     if(e.water && e.center) noticePicks(e.center, my);
     if(e.picksHTML){ const box = $("#noticePicks"); box.innerHTML = `<p>Parcels with that ID:</p>${e.picksHTML}`; box.hidden = false; }
     return null;
@@ -1698,7 +1699,7 @@ async function noticePicks(center, my){ const P = proj(center), d = 900, a = P.i
   const html = pickItems(nb, P); if(!html) return; const box = $("#noticePicks"); box.innerHTML = `<p>Closest parcels to that point:</p>${html}`; box.hidden = false; }
 function prefillContact(){ try { const c = JSON.parse(sessionStorage.getItem("asc_contact")||"null"); if(!c) return; const f = $("#reqForm"); for(const [k,v] of Object.entries(c)) if(f.elements[k] && !f.elements[k].value) f.elements[k].value = v; } catch(_){} }
 function relock(){ if(typeof window.resetStageAsk === "function") window.resetStageAsk(); if(document.body.classList.contains("staff")) return; document.body.classList.remove("unlocked"); $("#reqForm").hidden = false; $("#reqDone").hidden = true; prefillContact(); resetQuote(); }
-function note(msg){ const n = $("#notice"); if(msg){ n.textContent = msg; n.hidden = false; } else n.hidden = true; }
+function note(msg, retry=false){ const n = $("#notice"); $("#noticeText").textContent = msg || ""; $("#retryParcel").hidden = !retry; n.hidden = !msg; }
 /* ===== Sketch mode ===== */
 function startSketch(){ if(!current) return; SKETCH = {pts:[], base:current}; LAYER_ON.aerial = true; $("#sheetWrap").classList.add("sketching"); $("#sketchBar").hidden = false; setView("sheet"); updSketch(); }
 function endSketch(){ SKETCH = null; $("#sheetWrap").classList.remove("sketching"); $("#sketchBar").hidden = true; if(current) drawSheet(current); }
@@ -2077,7 +2078,7 @@ async function runBulk(){
   for(let i=0;i<lines.length;i++){
     st.textContent = `Screening ${i+1} of ${lines.length}…`; res[i].st = "run"; paint();
     const s = await screen(lines[i], {quiet:true});
-    if(!s){ res[i].st = "failed"; res[i].why = ($("#notice").textContent || "not found").replace(/\.$/,""); }
+    if(!s){ res[i].st = "failed"; res[i].why = ($("#noticeText").textContent || "not found").replace(/\.$/,""); }
     else if(s.pin){ res[i].st = "failed"; res[i].why = "no parcel at that point; open it to pick one or outline the tract"; }
     else { if(s._all) await s._all; if(s !== current){ res[i].st = "failed"; res[i].why = "interrupted"; }
       else { addCurrentToList(); const c = layerCounts(s); res[i].st = c.fail.length ? "partial" : "added"; res[i].why = c.fail.length ? `${nameList(c.fail)} not read` : ""; } }
@@ -2314,7 +2315,7 @@ const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","
 const dayTxt = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d||""); return m ? `${MON[+m[2]-1]} ${+m[3]}` : ""; };
 const daysAgo = d => { const t = Date.parse(d+"T12:00:00"); return isFinite(t) ? Math.max(0, Math.round((Date.now()-t)/864e5)) : null; };
 function heroStage(){
-  const walk = $("#shWalk"); if(!walk) return;
+  const walk = $("#shWalk"); if(!walk || walk.hidden) return;
   const films = !!document.querySelector("[data-fp]");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, save = (navigator.connection||{}).saveData;
   const tabs = [...walk.querySelectorAll(".wk-list button")], ORDER = ["boundary","flood","water","governs","access","topo","dirt","soils"], DUR = 7000;
@@ -2430,6 +2431,20 @@ function init(){
     paintHs(); hs.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; setStage(b.dataset.k); paintHs(); }); }
   $("#samples").addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b){ $("#loc").value = ""; screen("sample:"+b.dataset.s); } });
   $("#console").addEventListener("submit", e=>{ e.preventDefault(); screen($("#loc").value); });
+  $("#retryParcel").addEventListener("click", ()=>{ if($("#go").disabled) return; $("#loc").focus({preventScroll:true}); screen($("#loc").value); });
+  const stage = $("#sheetStage"), exit = $("#reviewExit"), full = $("#btnStageFull");
+  const fullState = () => stage.classList.contains("is-overlay") || document.fullscreenElement === stage || document.webkitFullscreenElement === stage;
+  let wasFull = false;
+  const syncExit = () => {
+    const open = fullState();
+    if(open && !wasFull) exit.focus({preventScroll:true});
+    if(!open && wasFull) full.focus({preventScroll:true});
+    wasFull = open;
+  };
+  exit.addEventListener("click", ()=>{ if(fullState()) full.click(); });
+  new MutationObserver(syncExit).observe(stage,{attributes:true,attributeFilter:["class"]});
+  document.addEventListener("fullscreenchange",syncExit);
+  document.addEventListener("webkitfullscreenchange",syncExit);
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });
   $("#bulkGo").addEventListener("click", runBulk);
   $("#layers").addEventListener("click", e=>{ const b = e.target.closest(".lyr"); if(!b) return; const k = b.dataset.k; LAYER_ON[k] = !LAYER_ON[k]; if(LAYER_ON[k] && (k==="aerial"||k==="ghost")) LAYER_ON[k==="aerial"?"ghost":"aerial"] = false; document.querySelectorAll("#layers .lyr").forEach(x=>x.setAttribute("aria-pressed", String(!!LAYER_ON[x.dataset.k]))); drawSheet(current); });

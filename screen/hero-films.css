@@ -54,3 +54,36 @@
 .fp-key[data-key=soil-b]::before{color:#f38675;background:repeating-linear-gradient(130deg,#763b30 0 2px,#f38675 2px 3px,#763b30 3px 5px)}
 .fp-key[data-key=water]::before{color:#8ee0fa;background:#225168}
 .fp-key[data-key=sewer]::before{color:#e1c6ff;background:#51446d;border-style:dashed}
+
+/* Review route only: search first, then the proof, with no mobile video transfer before Play. */
+#notice{margin:12px auto 0;max-width:620px;text-align:left}
+#notice[hidden],#retryParcel[hidden]{display:none!important}
+#noticeText{margin:0}
+#retryParcel{margin-top:8px;min-height:44px}
+.review-fullbar{display:none}
+.stage-star:is(:fullscreen,.is-overlay)>.review-fullbar{display:flex;position:sticky;top:0;z-index:30;justify-content:flex-end;padding:6px 2px;background:#1d1712}
+.stage-star:is(:fullscreen,.is-overlay) #btnStageFull{display:none}
+#reviewExit{min-height:44px}
+@media screen and (max-width:1100px){
+  .stage-star:is(:fullscreen,.is-overlay)>.review-fullbar{order:-10;align-self:stretch}
+  .stage-star:is(:fullscreen,.is-overlay) :is(.star-badge,.res-sub,.res-rec,.wf-strip-wrap){display:none}
+}
+@media screen and (min-width:981px){
+  .sh{height:clamp(780px,calc(100svh - 28px),1120px)}
+  .fp-caption{bottom:26px;padding:10px 12px;background:linear-gradient(90deg,#19130ff7,#19130fdf);border-left:2px solid #bb925e;border-radius:0 6px 6px 0}
+  .fp-caption .fp-detail{min-height:0}
+}
+@media screen and (min-width:1101px){
+  .review-results-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:24px}
+  .review-results-grid .stage-star:not(:fullscreen):not(.is-overlay){display:block;position:sticky;top:calc(var(--hdr-over,72px) + 12px);max-height:calc(100svh - var(--hdr-over,72px) - 24px);overflow:auto;overscroll-behavior:auto}
+  .review-results-grid .stage-star:not(:fullscreen):not(.is-overlay) .stage-head{display:block}
+  .review-results-grid .stage-star:not(:fullscreen):not(.is-overlay) .stage-acts{flex-direction:row;margin:10px 0}
+  .review-results-grid .stage-star:not(:fullscreen):not(.is-overlay) .stage-acts .btn{width:auto}
+  .review-results-grid .breakdown :is(.insights,.chk-grid){grid-template-columns:1fr}
+  .stage-star:fullscreen>.review-fullbar{grid-column:1/-1;grid-row:1}
+}
+/* Keep the search column off the stepped controls on shorter desktops. */
+@media screen and (min-width:981px) and (max-height:1040px){
+  .sh .sh-c{width:42vw;padding-inline:12px}
+  .sh .sh-c .sh-h1{font-size:clamp(42px,5vw,76px)}
+}
