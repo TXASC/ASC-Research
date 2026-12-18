@@ -317,7 +317,10 @@ function cardLines(s){
   const f = L.flood; if(f && f.status === "ok") add("Flood", floodFinding(f), "FEMA NFHL" + (X.flood2 && X.flood2.eff ? `, panel effective ${X.flood2.eff}` : ""));
   const w = X.water; if(w && w.status === "ok"){ const uc = utilCtx(s), u = v => !v ? "Not read this time" : v.length ? v.join("; ") : uc.city ? `City of ${uc.city} (inside city limits; no CCN map needed)` : uc.serve ? `${uc.serve} (mapped on the tract)` : "No certificated provider mapped"; add("Water", u(w.water), "PUC CCN map"); add("Sewer", u(w.sewer), "PUC CCN map"); }
   const j = L.juris; if(j && j.status === "ok") add("Jurisdiction", j.name ? `City of ${titleCase(j.name)}` : j.text || "Outside mapped city limits", "TxGIO city boundaries");
-  const r = L.road; if(r && r.status === "ok") add("Road", r.touches ? "A mapped public road touches the tract" : "No mapped public road touches the tract", "TxDOT roadway inventory");
+  const r = L.road;
+  if(s.sample) add("Nearby roads", "Illustrative sample; no road proximity calculated", "No source queried");
+  else if(r && r.status === "ok") add("Nearby roads", roadText(r), r.src || "Road source not identified");
+  else add("Nearby roads", (r && r.status === "fail" ? "Road data unavailable" : "Road data not read") + ". Legal access not checked.", "No road result");
   const t = L.terrain; if(t && t.status === "ok") add("Terrain", `About ${fmt(t.relief,0)} ft of relief, average slope about ${fmt(t.meanSlope,1)}%`, "USGS 3DEP lidar");
   const wet = L.wet; if(wet && wet.status === "ok") add("Wetlands", wet.share > 0 ? `Mapped wetlands on about ${fmt(wet.share*100,0)}% of the tract` : "None mapped on the tract", "USFWS NWI");
   return out;
@@ -328,11 +331,11 @@ function cardAcres(s){ const a = typeof acreage === "function" ? acreage(s) : {r
   return roll && Math.abs(s.acres - roll) / Math.max(s.acres, roll) > 0.1 ? `${drawn}; the appraisal roll lists ${esc(acTxt(roll))} acres. A boundary survey sets it` : drawn; }
 function openCard(){
   const s = current; if(!s) return; const dlg = document.getElementById("cardDlg"), box = document.getElementById("ssCard");
-  const lines = cardLines(s), when = today();
+  const lines = cardLines(s), when = today(), reopen = typeof paperShareLink === "function" ? paperShareLink(s,"overview") : shareURL(s);
   box.innerHTML = `<p class="sscard-k">Site screened · ${esc(when)}</p><h2>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</h2>`
     + `<p class="sscard-sub">${s.pin ? "" : cardAcres(s)}${s.county ? ` · ${esc(titleCase(s.county))} County` : ""}</p>`
-    + `<dl>${lines.map(x=>`<dt>${esc(x.k)}</dt><dd>${esc(x.v)}<small>${esc(x.src)}</small></dd>`).join("")}</dl>`
-    + `<p class="sscard-foot">Public records, read ${esc(when)}, with the free ASC Site Screen. Tract lines are from appraisal mapping; a boundary survey sets them. Re-run it: ${esc(shareURL(s))}</p>`;
+    + `<dl>${lines.map(x=>`<dt>${esc(x.k)}</dt><dd>${esc(x.v)}<small>${esc(s.sample ? "Illustrative sample" : x.src)}</small></dd>`).join("")}</dl>`
+    + `<p class="sscard-foot">${s.sample ? "Illustrative example. No live records." : `Public records, read ${esc(when)}, with the free ASC Site Screen. This is not a survey.`} Re-run it: <a href="${esc(reopen)}">${esc(reopen)}</a></p>`;
   if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); track("card_open", {});
 }
 function initChecksUI(){
@@ -347,7 +350,7 @@ function initChecksUI(){
       dd{margin:0}dd small{display:block;font:11.5px ui-monospace,monospace;color:#8a7a65}.sscard-foot{font-size:12px;color:#5b4f42;border-top:1px solid #e2d9c9;padding-top:12px;word-break:break-all}`;
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Site screened</title><style>${css}</style></head><body><div class="sscard">${card.innerHTML}</div></body></html>`);
     w.document.close(); w.focus(); setTimeout(()=>{ w.print(); }, 300); });
-  on("cardCopy", "click", async ()=>{ if(!current) return; try { await navigator.clipboard.writeText(shareURL(current)); toast("Link copied."); } catch(_){ prompt("Copy this link", shareURL(current)); } });
+  on("cardCopy", "click", async ()=>{ if(!current) return; const reopen = typeof paperShareLink === "function" ? paperShareLink(current,"overview") : shareURL(current); try { await navigator.clipboard.writeText(reopen); toast("Link copied."); } catch(_){ prompt("Copy this link", reopen); } });
   on("btnWatch", "click", ()=>{ const b = document.getElementById("watchBox"); b.hidden = !b.hidden; if(!b.hidden){ track("watch_open", {}); b.querySelector("input").focus(); } });
   on("watchForm", "submit", async e=>{ e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f).entries()), err = document.getElementById("watchErr"); err.hidden = true;
     if(!validEmail(d.email)){ err.textContent = "Please add a valid email."; err.hidden = false; return; }

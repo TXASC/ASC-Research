@@ -80,7 +80,7 @@ function paperShareLink(s,key){
   if(s.sample) q.set("loc","sample:"+s.sampleId);
   else if(s.sketch) q.set("sketch",s.sketchLL.map(([lng,lat])=>lat.toFixed(7)+","+lng.toFixed(7)).join(";"));
   else {
-    if(s.pin) q.set("loc",s.center.lat.toFixed(7)+","+s.center.lng.toFixed(7));
+    if(s.pin){ q.set("loc",s.center.lat.toFixed(7)+","+s.center.lng.toFixed(7)); q.set("area","pin"); }
     else {
       const p=s.parcels[0], pt=n=>{const [lng,lat]=s.P.i(interiorPoint(n.ringsLL.map(r=>r.map(s.P.f))));return lat.toFixed(7)+","+lng.toFixed(7)};
       q.set("loc",pt(p)); q.set("parcel",String(p.oid));
@@ -100,10 +100,11 @@ async function paperCopy(s){
 }
 function paperVerifyLink(s,q){
   const parcel=q.get("parcel"), ids=(q.get("ids")||"").split(",").filter(Boolean);
-  const match = !parcel || (!s.pin && String(s.parcels?.[0]?.oid)===parcel && (!ids.length || ids.slice().sort().join(",")===s.parcels.map(p=>String(p.oid)).sort().join(",")));
+  const expectedPin = q.get("area")==="pin";
+  const match = expectedPin ? !!s.pin : !parcel || (!s.pin && String(s.parcels?.[0]?.oid)===parcel && (!ids.length || ids.slice().sort().join(",")===s.parcels.map(p=>String(p.oid)).sort().join(",")));
   if(!match){
     const box=paperGet("paperLinkNotice"); box.hidden=false;
-    box.textContent="The original appraisal outline could not be restored exactly. This is a fresh match. Check it before relying on or forwarding this brief.";
+    box.textContent=expectedPin ? "This link originally screened the area around a pin. The lookup now matches an appraisal parcel, so the area and findings may differ. Check the new outline before relying on it." : "The original appraisal outline could not be restored exactly. This is a fresh match. Check it before relying on or forwarding this brief.";
     paperGet("sheetStage").dataset.shareMismatch="1";
     paperGet("btnShare").disabled=true;
   }
