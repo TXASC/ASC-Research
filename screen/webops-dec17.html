@@ -3,32 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://www.txasc.com/site-screen">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Web Ops test · Site Screen | Adams Surveying Company</title>
-<meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
+<title>Site Screen v2 · Full-page review | Adams Surveying Company</title>
+<meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Adams Surveying Company">
-<meta property="og:title" content="Site Screen | Adams Surveying Company">
-<meta property="og:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
+<meta property="og:title" content="Texas Site Screen | Adams Surveying Company">
+<meta property="og:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
 <meta property="og:url" content="https://txasc.github.io/ASC-Research/screen/">
-<meta property="og:image" content="https://txasc.github.io/ASC-Research/screen/img/og.jpg">
+<meta property="og:image" content="https://txasc.github.io/ASC-Research/screen/paper-preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Adams Surveying Company Texas Site Screen with an illustrative preliminary site sheet">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Site Screen | Adams Surveying Company">
-<meta name="twitter:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, road frontage and city limits. ASC turns it into a signed and sealed survey.">
-<meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/img/og.jpg">
+<meta name="twitter:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
+<meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/paper-preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" href="img/hero/montage.jpg" fetchpriority="high">
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="hero-films.css?v=7">
+<link rel="stylesheet" href="paper-review.css?v=1">
 <style>
 /* The film is a backdrop, not another panel competing with the search. */
 .sh-center-film{position:absolute;inset:0 0 auto;height:clamp(420px,49vw,610px);pointer-events:none;overflow:hidden;background:#090705 url("img/hero/montage.jpg") center 44%/cover no-repeat;mask-image:linear-gradient(#000 67%,transparent);isolation:isolate}
@@ -121,7 +122,7 @@
         <article class="wk-c" data-k="flood"><p class="wk-src">FEMA flood maps (NFHL)</p><h3>How much is in the mapped floodplain</h3><p>Zone, share of the tract in the 1% floodplain and floodway, and the map panel date.</p><p class="wk-stat"><b>~28%</b> in the 1% floodplain on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="water"><p class="wk-src">Water and sewer service areas &middot; PUC, TCEQ</p><h3>Who serves water and sewer</h3><p>Mapped water and sewer providers, and whether the tract likely leans on a well or septic. The provider confirms service.</p><p class="wk-stat"><b>Sample Water Supply Corp</b> mapped on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="governs"><p class="wk-src">City limits and ETJ &middot; TxGIO</p><h3>Who governs this land</h3><p>City, extraterritorial jurisdiction or county, and what that usually means for platting and permits.</p><p class="wk-stat"><b>Unincorporated</b>, 1.4 mi from city limits on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="access"><p class="wk-src">TxDOT roads &middot; appraisal roll</p><h3>How you get in</h3><p>Mapped road frontage, owner of record and tax status, from public records.</p><p class="wk-stat"><b>Frontage mapped</b> on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="access"><p class="wk-src">TxDOT roads &middot; appraisal roll</p><h3>How you get in</h3><p>Nearby mapped roads and appraisal records. Legal access not checked.</p><p class="wk-stat"><b>Roads mapped</b> on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="topo"><p class="wk-src">USGS 3DEP lidar</p><h3>How the ground moves</h3><p>Contours, relief and slope from public lidar, with a labeled estimate of rough cut and fill.</p><p class="wk-stat"><b>11 ft</b> of relief on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="dirt"><p class="wk-src">Labeled estimate from public lidar</p><h3>Rough cut and fill</h3><p>A first look at the dirt to move for a level pad, in cubic yards and truck loads. Grade Check refines it.</p><p class="wk-stat"><b>6,700&ndash;17,000 CY</b> of cut on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="soils"><p class="wk-src">NRCS soil survey (SSURGO)</p><h3>What's under it</h3><p>Mapped soil units, hydrologic group and drainage class for the tract.</p><p class="wk-stat"><b>Houston Black clay</b>, about 58% of the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
@@ -134,7 +135,7 @@
       <button type="button" class="dr-open" id="drOpen" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>Watch the 40-second run</button>
   </div>
   <a class="sh-cue" href="#whatH">How it works <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></a>
-  <div class="sh-cols" id="shCols" role="list" aria-label="Public records the screen reads"><i role="listitem" data-k="parcel" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2240%22%3E%3Cpath%20d%3D%22M4%2030%20L10%206%20L34%204%20L44%2016%20L38%2034%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 30 L14 8 L44 6 L56 18 L50 34 Z"/><circle cx="8" cy="30" r="1.8"/><circle cx="14" cy="8" r="1.8"/><circle cx="44" cy="6" r="1.8"/><circle cx="56" cy="18" r="1.8"/><circle cx="50" cy="34" r="1.8"/></svg><b>Parcel</b><small>TxGIO appraisal</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="flood" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2024%20L24%200%20M12%2024%20L36%200%20M-12%2024%20L12%200%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path class="hatch" d="M4 34 L16 22 M10 34 L22 22 M16 34 L28 22 M22 34 L34 22 M28 34 L40 22"/><path d="M2 20c5-4 9-4 14 0s9 4 14 0 9-4 14 0 9 4 14 0"/><path class="a" d="M2 12c5-4 9-4 14 0s9 4 14 0 9-4 14 0 9 4 14 0"/></svg><b>Floodplain</b><small>FEMA NFHL</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="wet" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M6%2018h12M12%2018v-5M9%2018l-2-3M15%2018l2-3%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 30h12M24 30h12M42 30h12M15 20h12M33 20h12"/><path class="a" d="M12 30v-6M9 30l-2-4M15 30l2-4M30 30v-6M27 30l-2-4M33 30l2-4M48 30v-6M45 30l-2-4M51 30l2-4M21 20v-6M39 20v-6"/></svg><b>Wetlands</b><small>USFWS NWI</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="water" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2012c6%200%206-8%2012-8s6%208%2012%208%206-8%2012-8%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.8%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 32c8 0 8-10 16-10s8 8 16 8 6-14 14-14 8 4 14 4"/><path class="a" d="M2 28c8 0 8-10 16-10s8 8 16 8 6-14 14-14 8 4 14 4"/></svg><b>Streams</b><small>USGS NHD</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="soils" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%225%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2211%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2218%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2221%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 26c2-12 18-18 30-14s22 4 22 12-14 12-26 10S4 36 6 26z"/><g class="dots"><circle cx="18" cy="22" r="1"/><circle cx="26" cy="18" r="1"/><circle cx="34" cy="24" r="1"/><circle cx="42" cy="20" r="1"/><circle cx="22" cy="28" r="1"/><circle cx="30" cy="30" r="1"/><circle cx="46" cy="28" r="1"/><circle cx="38" cy="28" r="1"/></g></svg><b>Soils</b><small>NRCS SSURGO</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" class="sh-mid"><span class="pl"><b>The sheet</b><span class="wf-bar"><i></i></span><small id="monState">Builds as records come in</small></span></i><i role="listitem" data-k="terrain" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%208c8-4%2016%204%2024%200M0%2016c8-4%2016%204%2024%200M0%2024c8-4%2016%204%2024%200%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M32 20m-24 0a24 14 0 1 0 48 0a24 14 0 1 0-48 0"/><path d="M32 20m-16 0a16 9 0 1 0 32 0a16 9 0 1 0-32 0"/><path class="a" d="M32 20m-8 0a8 4.5 0 1 0 16 0a8 4.5 0 1 0-16 0"/></svg><b>Lidar terrain</b><small>USGS 3DEP</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="road" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M6%200v24M18%200v24%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3Cpath%20d%3D%22M12%202v6M12%2014v6%22%20stroke%3D%22%23efe4cf%22%20stroke-width%3D%22.6%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 14 L62 22M2 26 L62 34"/><path class="a" d="M2 20 L10 21M16 22 L24 23M30 24 L38 25M44 26 L52 27"/></svg><b>Road frontage</b><small>TxDOT</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="power" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M12%200v24M6%206h12M8%2014h8%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 12 Q17 20 32 12 T62 12"/><path class="a" d="M12 36 L16 10 L20 36M13 28h6M14 20h4M44 36 L48 10 L52 36M45 28h6M46 20h4"/></svg><b>Power lines</b><small>HIFLD</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="juris" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2012h6M10%2012h1.5M15%2012h6%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34 V8 H60 V34" stroke-dasharray="7 3 1.5 3"/><path class="a" d="M14 30v-10h8v10M26 30v-14h8v14M38 30v-8h8v8"/></svg><b>City limits</b><small>TxGIO</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="util" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2010h24M0%2014h24%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.7%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%20fill%3D%22none%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 24 H62"/><path d="M2 28 H62"/><circle class="a" cx="32" cy="26" r="6"/><path class="a" d="M28 22l8 8M36 22l-8 8"/></svg><b>Water and sewer</b><small>PUC · TCEQ</small><span class="pv"></span><em>Ready</em></span></i></div>
+  <div class="sh-cols" id="shCols" role="list" aria-label="Public records the screen reads"><i role="listitem" data-k="parcel" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2240%22%3E%3Cpath%20d%3D%22M4%2030%20L10%206%20L34%204%20L44%2016%20L38%2034%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 30 L14 8 L44 6 L56 18 L50 34 Z"/><circle cx="8" cy="30" r="1.8"/><circle cx="14" cy="8" r="1.8"/><circle cx="44" cy="6" r="1.8"/><circle cx="56" cy="18" r="1.8"/><circle cx="50" cy="34" r="1.8"/></svg><b>Parcel</b><small>TxGIO appraisal</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="flood" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2024%20L24%200%20M12%2024%20L36%200%20M-12%2024%20L12%200%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path class="hatch" d="M4 34 L16 22 M10 34 L22 22 M16 34 L28 22 M22 34 L34 22 M28 34 L40 22"/><path d="M2 20c5-4 9-4 14 0s9 4 14 0 9-4 14 0 9 4 14 0"/><path class="a" d="M2 12c5-4 9-4 14 0s9 4 14 0 9-4 14 0 9 4 14 0"/></svg><b>Floodplain</b><small>FEMA NFHL</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="wet" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M6%2018h12M12%2018v-5M9%2018l-2-3M15%2018l2-3%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 30h12M24 30h12M42 30h12M15 20h12M33 20h12"/><path class="a" d="M12 30v-6M9 30l-2-4M15 30l2-4M30 30v-6M27 30l-2-4M33 30l2-4M48 30v-6M45 30l-2-4M51 30l2-4M21 20v-6M39 20v-6"/></svg><b>Wetlands</b><small>USFWS NWI</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="water" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2012c6%200%206-8%2012-8s6%208%2012%208%206-8%2012-8%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.8%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 32c8 0 8-10 16-10s8 8 16 8 6-14 14-14 8 4 14 4"/><path class="a" d="M2 28c8 0 8-10 16-10s8 8 16 8 6-14 14-14 8 4 14 4"/></svg><b>Streams</b><small>USGS NHD</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="soils" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%225%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2211%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2218%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2221%22%20r%3D%22.9%22%20fill%3D%22%23c99a4b%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 26c2-12 18-18 30-14s22 4 22 12-14 12-26 10S4 36 6 26z"/><g class="dots"><circle cx="18" cy="22" r="1"/><circle cx="26" cy="18" r="1"/><circle cx="34" cy="24" r="1"/><circle cx="42" cy="20" r="1"/><circle cx="22" cy="28" r="1"/><circle cx="30" cy="30" r="1"/><circle cx="46" cy="28" r="1"/><circle cx="38" cy="28" r="1"/></g></svg><b>Soils</b><small>NRCS SSURGO</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" class="sh-mid"><span class="pl"><b>The sheet</b><span class="wf-bar"><i></i></span><small id="monState">Builds as records come in</small></span></i><i role="listitem" data-k="terrain" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%208c8-4%2016%204%2024%200M0%2016c8-4%2016%204%2024%200M0%2024c8-4%2016%204%2024%200%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22%20fill%3D%22none%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M32 20m-24 0a24 14 0 1 0 48 0a24 14 0 1 0-48 0"/><path d="M32 20m-16 0a16 9 0 1 0 32 0a16 9 0 1 0-32 0"/><path class="a" d="M32 20m-8 0a8 4.5 0 1 0 16 0a8 4.5 0 1 0-16 0"/></svg><b>Lidar terrain</b><small>USGS 3DEP</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="road" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M6%200v24M18%200v24%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3Cpath%20d%3D%22M12%202v6M12%2014v6%22%20stroke%3D%22%23efe4cf%22%20stroke-width%3D%22.6%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 14 L62 22M2 26 L62 34"/><path class="a" d="M2 20 L10 21M16 22 L24 23M30 24 L38 25M44 26 L52 27"/></svg><b>Nearby roads</b><small>TxDOT</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="power" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M12%200v24M6%206h12M8%2014h8%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 12 Q17 20 32 12 T62 12"/><path class="a" d="M12 36 L16 10 L20 36M13 28h6M14 20h4M44 36 L48 10 L52 36M45 28h6M46 20h4"/></svg><b>Power lines</b><small>HIFLD</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="juris" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2012h6M10%2012h1.5M15%2012h6%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.8%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34 V8 H60 V34" stroke-dasharray="7 3 1.5 3"/><path class="a" d="M14 30v-10h8v10M26 30v-14h8v14M38 30v-8h8v8"/></svg><b>City limits</b><small>TxGIO</small><span class="pv"></span><em>Ready</em></span></i><i role="listitem" data-k="util" style='--pat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M0%2010h24M0%2014h24%22%20stroke%3D%22%237aa0c8%22%20stroke-width%3D%22.7%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%20fill%3D%22none%22%20stroke%3D%22%23c99a4b%22%20stroke-width%3D%22.7%22/%3E%3C/svg%3E")'><span class="pl"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 24 H62"/><path d="M2 28 H62"/><circle class="a" cx="32" cy="26" r="6"/><path class="a" d="M28 22l8 8M36 22l-8 8"/></svg><b>Water and sewer</b><small>PUC · TCEQ</small><span class="pv"></span><em>Ready</em></span></i></div>
   <div class="wrap sh-c">
     <p class="eyebrow"><a href="https://www.txasc.com/tools" data-tools-link>Free tools</a><span aria-hidden="true"> / </span>Site Screen</p>
     <button type="button" class="sh-back" id="shBack" hidden></button>
@@ -150,7 +151,7 @@
     <div class="picks notice-picks" id="noticePicks" hidden></div>
     <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
     <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
-    <p class="sh-alt">No site handy? Open a sample: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Industrial tract</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
+    <p class="sh-alt">See what you get: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Open the sample sheet</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
     <button class="sh-film-toggle" id="centerMotion" type="button" hidden>Pause backdrop</button>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
@@ -183,7 +184,7 @@
           <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
           <p class="res-rec" id="resRec" hidden></p>
         </div>
-        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full-size sheet (PDF)</a></div>
+        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
       </div>
       <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
@@ -195,17 +196,25 @@
         <p class="notice" id="stageAskErr" role="alert" hidden></p>
       </form>
       <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
-      <div class="res-grid">
+      <div class="res-grid paper-workspace" id="site-brief">
       <div class="sheet-col">
+        <div class="paper-eyebrow"><span>Drawing / Site screen</span><span id="paperEdition">Preliminary</span></div>
+        <div class="paper-topic" id="paperTopic" role="group" aria-label="Focus the exhibit">
+          <button type="button" data-finding="overview" aria-pressed="true">Overview</button>
+          <button type="button" data-finding="flood" aria-pressed="false">Flood</button>
+          <button type="button" data-finding="wetlands" aria-pressed="false">Wetlands</button>
+          <button type="button" data-finding="terrain" aria-pressed="false">Terrain</button>
+          <button type="button" data-finding="roads" aria-pressed="false">Roads</button>
+        </div>
         <div class="viewbar">
           <div class="vb-tabs" role="tablist" aria-label="Exhibit view">
           <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
           <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
           </div>
           <span class="vb-gap"></span>
+          <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
         </div>
-        <div class="layers" id="layers" aria-label="Layers"></div>
         <div class="sheet-wrap" id="sheetWrap">
           <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
           <div class="cursor-hud" id="cursorHud" hidden></div>
@@ -227,16 +236,35 @@
           <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
           <p class="model-cap" id="modelCap"></p>
         </div>
-        <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
+        <details class="paper-advanced"><summary>Map layers</summary><div class="layers" id="layers" aria-label="Layers"></div></details>
+        <p class="sheet-note paper-note">Appraisal lines and public map data. Not a survey. <span id="paperScale"></span></p>
       </div>
-
+      <aside class="paper-docket" aria-labelledby="paperFinding">
+        <p class="paper-overline">Read the sheet</p>
+        <p id="paperLinkNotice" class="paper-status" role="status" hidden></p>
+        <div class="paper-finding" aria-live="polite">
+          <p class="paper-measure" id="paperMeasure"></p>
+          <h3 id="paperFinding">The site at a glance</h3>
+          <p id="paperExplain"></p>
+          <p class="paper-source" id="paperSource"></p>
+        </div>
+        <div class="paper-utility">
+          <p><strong>Send this view.</strong> Opens to this site and finding with the latest available public records.</p>
+          <button class="btn btn-red" type="button" id="btnShare">Copy site brief link</button>
+          <p id="paperShareStatus" class="paper-status" role="status" hidden></p>
+          <div id="paperCopyFallback" hidden><label for="paperShareUrl">Share link</label><input type="url" id="paperShareUrl" readonly></div>
+        </div>
+        <div class="paper-next">
+          <button type="button" class="linkbtn" id="paperAnother">Screen another site</button>
+          <button type="button" class="linkbtn" id="paperCompare">Compare two sites</button>
+        </div>
+      </aside>
     </div>
       <div class="res-actions stage-foot">
         <div class="res-acts" role="group" aria-label="Next steps">
           <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
-          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Full packet (PDF)</a>
-          <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
-          <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Get the full packet (PDF)</a>
+                    <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
         </div>
       </div>
     </section>
@@ -451,7 +479,7 @@
       </div>
       <div class="faq-q">
         <h3>What does the Site Screen show?</h3>
-        <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, road frontage, transmission lines and city limits, each with its source.</p>
+        <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, nearby mapped roads, transmission lines and city limits, each with its source.</p>
       </div>
     </div>
     </div>
@@ -469,7 +497,7 @@
     </div>
     <p class="sl-note">Saved in this browser only. Nothing on the list reaches Adams Surveying Company unless you ask for a packet.</p>
     <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
-    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Road frontage means a mapped public road line runs within about 100 ft of the tract. Each link reruns the screen with today's data.</p>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Nearby mapped roads are based on road centerlines within about 100 ft of the tract. Legal access not checked. Each link reruns the screen with today's data.</p>
     <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
   </div>
 </section>
@@ -514,8 +542,9 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks.js?v=20261216c"></script>
-<script src="screen-webops-dec17.js?v=8"></script>
+<script src="checks-webops-paper.js?v=1"></script>
+<script src="screen-webops-dec17.js?v=9"></script>
+<script src="paper-review.js?v=1"></script>
 <script src="hero-films.js?v=7" defer></script>
 <script>
 (() => {
