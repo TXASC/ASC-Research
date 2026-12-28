@@ -453,3 +453,10 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 
 /* iPhone Safari has no element full screen, so the sheet opens as an overlay: the site header must not sit on its tools */
 .lot-map-page.stage-open :is(.hdr,.qbar){visibility:hidden}
+@media(max-height:520px) and (orientation:landscape){
+  /* phone on its side: one row of tools, the rest is sheet */
+  .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay){gap:2px;padding-block:4px}
+  .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay) .paper-topic{display:none}
+  .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay) .viewbar{grid-column:1/-1}
+  .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay) :is(.sheet-wrap,.model-wrap){width:min(100%,calc((100dvh - 112px)*1.5))}
+}
