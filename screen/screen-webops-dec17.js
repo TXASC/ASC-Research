@@ -128,6 +128,7 @@ async function fetchOnce(url, opt, ms, post){
 }
 const retryable = e => !e.status || e.status === 429 || e.status >= 500 || e.name === "AbortError";
 async function getJSON(url, opt={}, ms=12000, {cache=true, tries=3}={}){
+  if(typeof window!=="undefined"&&window.LotMap) cache=false; // Review map stores no agency lookup responses in persistent CacheStorage.
   const key = cacheKey(url, opt);
   if(cache){ const hit = await cacheGet(key); if(hit){ try { return await hit.json(); } catch(_){} } }
   const arc = ARC_RE.test(url) && !opt.method;
@@ -1035,7 +1036,7 @@ function readoutRow(k, label, value, sub, st){
 function failText(l){ return !l || l.status==="wait" ? "Loading…" : l.status==="none" ? (l.noneText || "Nothing mapped here.") : l.status==="fail" ? "Not read this time" : ""; }
 /* once the screen has finished, a layer that missed gets one more quiet try before "not read this time" stays up */
 // soils and terrain (the two that drop most under load) get a second quiet pass 10 s after the first
-function quietRetry(s){ const n = s._quiet || 0; if(s.sample || n >= 2) return;
+function quietRetry(s){ const n = s._quiet || 0; if(s.sample || s.mapSelected || n >= 2) return;
   const keys = (n ? ["soils","terrain"] : ["soils","terrain","wet","flood","water","road"]).filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
   s._quiet = n + 1; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); quietRetry(s); } }); }, n ? 10000 : 3000); }
 async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
@@ -1558,7 +1559,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     s.sample?"Illustrative sample":`USGS 3DEP${lid&&lid.project?`; lidar project ${esc(lid.project)}`:""}${lid&&lid.end?`, collected ${esc(yrs(lid.start, lid.end))}`:""}${lid&&lid.gsd?`, ${esc(lid.gsd)} m DEM`:""}`, st("terrain"));
   const pw = L.power; row("Transmission", pw&&pw.status==="ok"?(pw.nearest?lineDistText(pw.nearest.d)+(pw.nearest.kv?`, ${fmt(pw.nearest.kv,0)} kV class.`:"."):`None mapped within ${s.powerMi||CONFIG.powerRadiusMi} miles.`):"",
     "Distance only, not capacity.", s.sample?"Illustrative sample":"HIFLD Electric Power Transmission Lines (public dataset, last edited 2023)", st("power"));
-  const j = L.juris; row("Jurisdiction", j&&j.status==="ok"?(j.text?esc(j.text):j.name?`Inside mapped city limits of ${esc(j.name)}. Zoning, platting and permits run through the city. <a href="https://www.google.com/search?q=${encodeURIComponent("City of "+j.name+" Texas zoning map")}" target="_blank" rel="noopener">Find the city's zoning map</a>.`:"Outside mapped city limits. A city's extraterritorial jurisdiction may still control platting; county rules apply to roads and drainage."):"",
+  const j = L.juris; row("Jurisdiction", j&&j.status==="ok"?((s.mapSelected?"At reference point only: ":"")+(j.text?esc(j.text):j.name?`Inside mapped city limits of ${esc(j.name)}. Zoning, platting and permits run through the city. <a href="https://www.google.com/search?q=${encodeURIComponent("City of "+j.name+" Texas zoning map")}" target="_blank" rel="noopener">Find the city's zoning map</a>.`:"Outside mapped city limits. A city's extraterritorial jurisdiction may still control platting; county rules apply to roads and drainage.")):"",
     "City limits only. The city confirms zoning.", s.sample?"Illustrative sample":`TxGIO / Comptroller city boundaries${j&&j.edited?`, edited ${esc(String(j.edited).split(" ")[0])}`:""}`, st("juris"));
   const rd = L.road; row("Nearby mapped roads", rd&&rd.status==="ok"?esc(roadText(rd))+".":"", `${rd&&rd.src==="OpenStreetMap"?"OpenStreetMap":"TxDOT roadway inventory"} road centerlines within about 100 ft of the tract line.`, s.sample?"Illustrative sample":(rd&&rd.src==="OpenStreetMap"?"OpenStreetMap contributors (ODbL)":"TxDOT Roadways (Geospatial Roadway Inventory)") + ", queried " + today(), st("road"));
   const refs = s.refs || {}, refList = [refs.addition&&`Addition: ${refs.addition}`, refs.lot&&`Lot ${refs.lot}`, refs.block&&`Block ${refs.block}`, refs.abstract&&`Abstract ${refs.abstract}`, refs.instrument&&`Instrument ${refs.instrument}`, refs.volPage, refs.plat&&`Plat ${refs.plat}`].filter(Boolean);
@@ -1609,7 +1610,7 @@ function layerCounts(s){ const L = s.layers, keys = LAYER_KEYS(), st = k => L[k]
   const read = keys.filter(k=>st(k)==="ok" || st(k)==="none"), wait = keys.filter(k=>st(k)==="wait"), fail = keys.filter(k=>st(k)==="fail");
   const n = keys.length + (s.pin ? 0 : 1), r = read.length + (s.pin ? 0 : 1); return {n, r, wait, fail}; }
 const nameList = ks => { const a = ks.map(k=>LOWER[k]||k); return a.length < 3 ? a.join(" and ") : a.slice(0,-1).join(", ") + " and " + a[a.length-1]; };
-function renderStatus(s){ if(s===current && typeof paperRender === "function") paperRender(s); const el = $("#resStatus"); if(!el) return; if(!s || s.sample){ el.innerHTML = s && s.sample ? `<button type="button" class="linkbtn" data-covers>What this covers</button>` : ""; return; }
+function renderStatus(s){ if(s===current&&window.LotMap) LotMap.updateReadiness(s); if(s===current && typeof paperRender === "function") paperRender(s); const el = $("#resStatus"); if(!el) return; if(!s || s.sample){ el.innerHTML = s && s.sample ? `<button type="button" class="linkbtn" data-covers>What this covers</button>` : ""; return; }
   const c = layerCounts(s), parts = [`${s.pin ? "Near this pin, " : ""}${c.r} of ${c.n} layers read`];
   if(c.wait.length) parts.push(c.wait.length > 2 ? "reading the rest" : `${nameList(c.wait)} still loading`);
   if(c.fail.length) parts.push(`${nameList(c.fail)} not read this time <button type="button" class="linkbtn" data-retry="all">Retry</button>`);
@@ -1918,9 +1919,9 @@ function unlockBrief(){ const was = ownersOpen(); document.body.classList.add("u
 const ownersOpen = () => document.body.classList.contains("owners-open"); // kept across sites and visits; "unlocked" is the per-site packet
 const maskWord = w => w.replace(/[A-Za-z0-9]/g, (c, i) => "ABCDEFGHJKLMNPRSTUVWXYZ"[(i * 13 + 5) % 23]);
 const ownerMask = name => String(name).split(/\s+/).map(w => "█".repeat(Math.min(w.length, 9))).join(" ");
-function ownerHTML(name){ if(!name) return ""; if(ownersOpen()) return esc(name);
+function ownerHTML(name){ if(!name) return ""; if(ownersOpen()) return esc(name); if(window.LotMap) return "<span class=\"own-lock\">Appraisal name hidden until packet opened</span>";
   return `<span class="own-lock" title="Save or export this site to see the owner of record"><span aria-hidden="true">${esc(maskWord(String(name)))}</span><span class="vh">Owner name shows once you save or export</span></span>`; }
-const ownerTxt = name => !name ? name : ownersOpen() ? name : ownerMask(name);
+const ownerTxt = name => !name ? name : ownersOpen() ? name : window.LotMap ? "Name hidden" : ownerMask(name);
 /* one request row for both the packet (PDF) and the survey quote; d = the visitor's answers */
 function buildRequest(d, mode){
   const s = current, rec = s ? recommend(s) : null, L = s ? s.layers : {};
@@ -1957,12 +1958,14 @@ function buildRequest(d, mode){
 }
 /* send a row the way the page is set up: Webflow's hidden form on txasc.com, nothing off the site or in test mode */
 async function sendRequest(row){
+  const requestSite=current;
   const dry = DRY || /^TEST\b/i.test(row.name);
   const wf = webflowForm();
   if(dry) await sleep(500);
   else if(wf) await sendWebflow(wf, requestFields(row, current));
   else if(ON_SITE) throw new Error("Site Screen request form missing"); // on txasc.com a request must never vanish silently
   else await sleep(200); // GitHub preview: nothing is sent
+  if(window.LotMap && current!==requestSite)throw new Error("The selected site changed. Reopen the packet for the current site.");
   unlockBrief();
   try { sessionStorage.setItem("asc_contact", JSON.stringify({name:row.name, email:row.email, company:row.company||"", phone:row.phone||"", role:row.role||""})); } catch(_){}
   prefillContact(); // the packet form picks up what the quote or watch form already asked for
@@ -2099,7 +2102,7 @@ async function sendQuote(e){ e.preventDefault(); if(QSTEP !== 4) return; const d
   const btn = $("#qSend"); btn.disabled = true; btn.textContent = "Sending…";
   try { const dry = await sendRequest(row);
     track("quote_sent", {need:d.need, from:QFROM, county:row.county||"none", acres_band:acreBand(row.acres)});
-    $("#qDoneReview").innerHTML = qReviewHTML(); $("#qDoneEmail").textContent = d.email; $("#qDoneH").textContent = current ? `Your request for ${current.sample?current.title:headTitle(current)} is in.` : "Your request is in.";
+    $("#qDoneReview").innerHTML = qReviewHTML(); $("#qDoneEmail").textContent = d.email; $("#qDoneH").textContent = DRY ? "Review request completed. Nothing sent." : current ? `Your request for ${current.sample?current.title:headTitle(current)} is in.` : "Your request is in.";
     $("#qForm").hidden = true; $("#qDone").hidden = false; $("#qDone").focus(); toast(dry ? "Test mode: nothing was sent." : "Request sent.");
   } catch(ex){ err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Survey quote: "+(current?current.title:"site"))}&body=${encodeURIComponent((current?shareURL(current)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false; }
   finally { btn.disabled = false; btn.textContent = "Send the request"; } }

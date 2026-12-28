@@ -109,3 +109,10 @@
  .lot-map-page #lotPrint h2{font-size:25pt;color:#111}
  .lot-map-page #lotPrint p{font-size:11pt;color:#222}
 }
+
+/* Strong contrast, legible tap targets and an unmistakable review label. */
+.lot-preview{display:inline-flex;align-items:center;min-height:24px;margin-left:10px;padding:2px 8px;font:600 11px/1.2 Inter,sans-serif;letter-spacing:.035em;color:#f2d4a0;border:1px solid #c9a36b66;border-radius:4px}
+.lot-form input{font-size:16px}.lot-label,.lot-list-label,.lot-footnote{font-size:13px}.lot-list button,.lot-inline,.lot-issue{font-size:14px;min-height:44px}.lot-map-page #lotQuickData{margin-top:10px;width:100%;min-height:44px}.lot-map-page #lotQuickData:disabled{opacity:.55}
+@media(max-width:700px){.lot-intro{font-size:14px}.lot-tools{display:flex;top:110px;right:12px}.lot-selection{padding-bottom:20px}.lot-map-page .paper-topic button{padding-inline:10px}.lot-preview{font-size:10px}}
+
+.lot-readiness{color:#e6d3ad;font-size:14px;line-height:1.45;margin:8px 0 0}.lot-map-page a[aria-disabled="true"]{opacity:.58;cursor:wait}.lot-map-page #lotReadiness[hidden]{display:none}
