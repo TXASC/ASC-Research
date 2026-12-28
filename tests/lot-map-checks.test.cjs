@@ -11,6 +11,7 @@ function load(answers = {}){
   const ctx = { console, Math, String, Number, Object, Array, Set, Map, Promise, JSON, Date, isNaN, isFinite, setTimeout, clearTimeout,
     document: { readyState: "complete", addEventListener(){}, getElementById(){ return null; }, querySelector(){ return null; } },
     addEventListener(){}, location: { search: "" }, ON_SITE: false, BASE: "",
+    wetPositive: w => w && (w.exact ? w.share>0 : w.share>0.002), wetPercent: w => `${(w.share*100).toFixed(1)}%`,
     esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
     qs: o => Object.entries(o).map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&"),
     fmt: (n, d=0) => n == null || !isFinite(n) ? "–" : Number(n).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:d}),
@@ -46,4 +47,13 @@ test("failed utility and unmapped FEMA are not clearance",()=>{
 test("BFE is context at center, not a tract-wide design height",()=>{
  const F=load().__;const s=site({mapSelected:true});s.layers.flood.bfe={ft:11,datum:"NAVD88"};
  assert.match(F.checksFor(s),/Base flood elevation 11 ft \(NAVD 88\)<\/b> at the tract center/);
+});
+test("wetlands and streams get their own card on map screens only",()=>{
+ const F=load().__, s=site({mapSelected:true});s.layers.wet={status:"ok",share:.031,exact:true,typesOnTract:["Riverine"]};s.layers.water={status:"ok",crossing:true,names:["Trinity River"]};
+ const html=F.checksFor(s);assert.match(html,/Wetlands and streams/);assert.match(html,/About 3\.1% mapped wetland or water/);assert.match(html,/Trinity River/);
+ s.layers.wet={status:"fail"};assert.match(F.checksFor(s),/wetlands inventory service didn't answer/);assert.doesNotMatch(F.checksFor(site()),/Wetlands and streams/);
+});
+test("relief still shows when only the lidar catalog is silent",()=>{
+ const F=load().__, s=site({mapSelected:true});s.layers.terrain.grid={lidar:{unknown:true}};const html=F.checksFor(s);
+ assert.match(html,/About 9 ft of relief/);assert.match(html,/Cut and fill aren't sized/);assert.doesNotMatch(html,/Not sized/);
 });

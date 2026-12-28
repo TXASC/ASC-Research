@@ -137,7 +137,7 @@ function dirtAnswer(s){
 }
 
 /* ===== Rendering ===== */
-const CHK_SHOW = {flood:1, access:1, dirt:1};
+const CHK_SHOW = {flood:1, wet:1, access:1, dirt:1};
 const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}${opt.wait ? "" : `<button type="button" class="chk-more" aria-expanded="false">Details</button>`}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
 const waitBody = `<p class="chk-wait">Reading public records…</p>`;
 const failBody = what => `<p class="chk-fail">The ${what} service didn't answer this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
@@ -193,6 +193,14 @@ function checksFor(s){
     else if(sp && sp.status === "ok" && !sp.rating && !s.sample) b += `<p class="chk-sub muted">The soil survey has no septic rating for this ground.</p>`;
     b += `<p class="chk-next">${s.mapSelected?"Confirm actual water and sewer availability, line location and capacity with the provider. Ask for a will-serve letter.":"A service area is the right to serve, not a line at the tract. Ask for a will-serve letter."}${onSewer || s.mapSelected ? "" : ` Wells answer to the <a href="${CHK.link.gcd}" target="_blank" rel="noopener">groundwater district</a>.`}</p>`;
     cards.push(CHK_CARD("water", "Water and sewer", b, `PUC service areas (CCN), TCEQ water districts, NRCS soil survey, read ${today()}.`, {tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="water" data-need="boundary">Survey for a utility easement or plat</a>`})); }
+  // Wetlands and streams (map screens): both layers were read and drawn but had no answer card
+  if(s.mapSelected){ const w = L.wet, h = L.water, names = h && h.status === "ok" ? [...new Set(h.names||[])].filter(Boolean) : []; let b;
+    if(!w || w.status === "wait") b = waitBody;
+    else if(w.status !== "ok") b = failBody("wetlands inventory");
+    else b = `<div><p class="chk-big">${wetPositive(w) ? `About ${wetPercent(w)} mapped wetland or water` : "No mapped wetlands"}</p><p>${wetPositive(w) ? esc(w.typesOnTract.join(", ")) : w.nearby ? "None on the selected lots. Some mapped nearby." : "None on or next to the selected lots."}</p></div>`;
+    b += !h || h.status === "wait" ? `<p>Streams: reading…</p>` : h.status !== "ok" ? `<p>Streams weren't read this time.</p>` : `<p>${h.crossing ? `Mapped stream or water body on the lots${names.length ? `: ${esc(names.join(", "))}` : ""}.` : "No mapped stream crosses the lots."}</p>`;
+    b += `<p class="chk-next">The inventory is drawn from aerials. A wetland consultant confirms what is on the ground.</p>`;
+    cards.push(CHK_CARD("wet", "Wetlands and streams", b, `USFWS National Wetlands Inventory and USGS hydrography, read ${today()}.`, {tag:"Public record", wait:!w || w.status === "wait"})); }
   // 3. Who governs this land
   { const j = L.juris, nr = X.near, r = s.refs || {}; let b = "";
     if(!j || j.status === "wait") b = waitBody;
@@ -231,6 +239,10 @@ function roadWords(rd){ try { return roadText(rd, false); } catch(_){ return "Ro
 function dirtCard(s){
   const t = s.layers.terrain; if(!t || t.status === "wait") return CHK_CARD("dirt", "Dirt", waitBody, "USGS 3D Elevation Program lidar.", {tag:"Estimate"});
   const d = dirtAnswer(s);
+  // elevation read, lidar catalog silent: give the relief and slope that did come back, and say what is missing
+  if(!d.ok && s.mapSelected && t.status === "ok" && t.ok && t.grid && t.grid.lidar && t.grid.lidar.unknown)
+    return CHK_CARD("dirt", "Dirt", `<div><p class="chk-big">About ${fmt(t.relief,0)} ft of relief</p><p>Average slope about ${fmt(t.meanSlope,1)}%${t.fallDir ? `, falling ${esc(t.fallDir)}` : ""}.</p></div><p>Cut and fill aren't sized. The lidar catalog didn't answer, so we can't tell if this ground was flown with lidar. <button type="button" class="linkbtn" data-retry="terrain">Try again</button></p>`,
+      `USGS 3D Elevation Program at about ${fmt(t.cellFt,0)} ft, read ${today()}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
   if(!d.ok) return CHK_CARD("dirt", "Dirt", `<p class="chk-big">Not sized</p><p>${esc(d.why)}</p>`, `USGS 3D Elevation Program, read ${today()}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
   const small = d.cut < 100, cy = small ? "Under 100" : `${fmt(d.band[0])}–${fmt(d.band[1])}`, ld = small ? "A few" : `${fmt(d.loadBand[0])}–${fmt(d.loadBand[1])}`;
   const b = `<div class="dirt-nums"><div><b>${cy}</b><span>CY cut</span></div><div><b>${cy}</b><span>CY fill</span></div><div><b>about 0</b><span>net, balanced on site</span></div><div><b>${ld}</b><span>truck loads if hauled</span></div></div>`
@@ -377,7 +389,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
    The stage goes full screen (or, where a browser has no element full screen, as an overlay), and its PDF button asks for
    name and email right there. */
 (function sheetLinks(){
-  const LYR = {flood:["flood"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
+  const LYR = {flood:["flood"], wet:["wet","water"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
   const $i = id => document.getElementById(id), svg = () => $i("sheet");
   const focus = k => { const el = svg(); if(!el) return; const ls = LYR[k];
     el.querySelectorAll("[data-l]").forEach(g => g.classList.toggle("hot", !!ls && ls.includes(g.dataset.l)));

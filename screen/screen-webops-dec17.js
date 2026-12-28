@@ -1052,6 +1052,11 @@ function failText(l){ return !l || l.status==="wait" ? "Loading…" : l.status==
 function quietRetry(s){ const n = s._quiet || 0; if(s.sample || s.mapSelected || n >= 2) return;
   const keys = (n ? ["soils","terrain"] : ["soils","terrain","wet","flood","water","road"]).filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
   s._quiet = n + 1; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); quietRetry(s); } }); }, n ? 10000 : 3000); }
+// Map screens: sources that missed get one more try before the PDF and data buttons open, so nothing changes under a print.
+async function secondPass(s){ if(!s.mapSelected || s !== current) return;
+  const keys = STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail"); if(!keys.length) return;
+  s._retrying = true; LotMap.updateReadiness(s); await sleep(1500);
+  try { if(s === current) await screenLayers(s, keys); } finally { s._retrying = false; } }
 async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
   if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(s.mapSelected){for(let i=keys.length-1;i>=0;i--)if(s.layers[keys[i]]?.status==="wait")keys.splice(i,1)} if(!keys.length) return; toast("Asking the public services again…");
   await screenLayers(s, keys); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
@@ -1497,7 +1502,9 @@ function titleStrip(s){
 let MODEL = {yaw:-0.7, pitch:0.85, drag:null, raf:0, auto:true};
 function drawModel(){
   const s = current, cv = $("#model"); if(!cv || !s) return; const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-  ctx.fillStyle = "#0E1F2D"; ctx.fillRect(0,0,W,H);
+  const warm = !!s.mapSelected; // the map page: warm backdrop, no cell lines, elevation range on the drawing
+  if(warm){ const bg = ctx.createRadialGradient(W/2,H*.45,H*.1,W/2,H*.5,W*.62); bg.addColorStop(0,"#2b231a"); bg.addColorStop(1,"#14110d"); ctx.fillStyle = bg; } else ctx.fillStyle = "#0E1F2D";
+  ctx.fillRect(0,0,W,H);
   const t = s.layers.terrain;
   if(!t || t.status!=="ok"){ ctx.fillStyle="#a9bdc8"; ctx.font="16px IBM Plex Sans, sans-serif"; ctx.textAlign="center"; ctx.fillText(t && t.status==="wait" ? "Loading USGS elevation…" : "Elevation is not available for this site, so the terrain model cannot be drawn.", W/2, H/2); $("#modelCap").textContent=""; return; }
   const g = t.grid, ex = 3, span = Math.max(g.nx*g.dx, g.ny*g.dy), sc = Math.min(W,H)*0.78/span;
@@ -1520,12 +1527,13 @@ function drawModel(){
     quads.push({P, d:(P[0][2]+P[2][2])/2, shade:m.shade, inT:m.inT, inF:m.inF, zr:m.zr}); }
   quads.sort((a,b)=>a.d-b.d);
   for(const q of quads){ ctx.beginPath(); ctx.moveTo(q.P[0][0],q.P[0][1]); for(let k=1;k<4;k++) ctx.lineTo(q.P[k][0],q.P[k][1]); ctx.closePath();
-    const base = q.inF ? (q.inT ? [150,182,214] : [92,124,160]) : q.inT ? [226,212,192] : [128,146,156], hi = q.inT ? [168,120,90] : [96,114,126], m = q.zr*0.3;
-    const col = base.map((c,k)=>Math.round((c*(1-m)+hi[k]*m)*q.shade)); ctx.fillStyle = `rgb(${col})`; ctx.fill(); ctx.strokeStyle="rgba(14,31,45,.12)"; ctx.lineWidth=.5; ctx.stroke(); }
+    const base = q.inF ? (q.inT ? [150,182,214] : [92,124,160]) : q.inT ? [226,212,192] : warm ? [134,124,110] : [128,146,156], hi = q.inT ? [168,120,90] : warm ? [104,92,78] : [96,114,126], m = q.zr*0.3;
+    const col = base.map((c,k)=>Math.round((c*(1-m)+hi[k]*m)*q.shade)); ctx.fillStyle = `rgb(${col})`; ctx.fill(); ctx.strokeStyle = warm ? ctx.fillStyle : "rgba(14,31,45,.12)"; ctx.lineWidth = warm ? .8 : .5; ctx.stroke(); }
   // tract outline draped
   ctx.strokeStyle = "#ff5a5f"; ctx.lineWidth = 2.5; ctx.beginPath();
   for(const r of s.rings){ r.forEach((p,i)=>{ const z = gridAt(g,p[0],p[1]); const q = pr(p[0],p[1],isNaN(z)?t.min:z+0.5); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
   ctx.stroke();
+  if(warm){ ctx.textAlign = "left"; ctx.font = "600 17px Inter, sans-serif"; ctx.fillStyle = "#f1d49e"; ctx.fillText(`${fmt(t.min,0)} to ${fmt(t.max,0)} ft · about ${fmt(t.relief,0)} ft of relief`, 22, 36); }
   $("#modelCap").textContent = `${s.mapSelected?"Public elevation grid (USGS 3DEP)":"Public lidar surface (USGS 3DEP)"}, vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
 }
 let reviewModelFrame=0,lastReviewModelFrame=0;
@@ -1721,7 +1729,9 @@ function siteFromSelectedParcels(list){
     oid:a.oid,county:a.county,counties,source:a.source,taxYear:a.taxYear,situs:a.situs,legal:many?null:a.legal,
     legalAcres:many?null:a.legalAcres,propId:list.map(p=>p.propId).filter(Boolean).join(", ")});
   s.areaSqft=LotGeo.area(outline);s.acres=ac(s.areaSqft);
-  s.title=(a.situs||"Appraisal parcel "+(a.propId||a.oid))+(many?` and ${list.length-1} adjoining parcel${list.length===2?"":"s"}`:"");
+  // several lots: street address only, so "1505 Oak Lawn Ave and 2 adjoining lots" fits the sheet's title block. The city and county have their own line.
+  const name=a.situs||"Appraisal parcel "+(a.propId||a.oid);
+  s.title=many?`${name.split(",")[0].trim()} and ${list.length-1} adjoining lot${list.length===2?"":"s"}`:name;
   s.area=counties.length?counties.join(" / ")+(counties.length===1?" County":" counties"):"Texas";
   s.confirm=many?"more":null;return s;
 }
@@ -1749,7 +1759,7 @@ async function screen(raw, {quiet=false,prepared=null,replace=false}={}){
       guide(s.pin ? "No appraisal parcel at that point. Reading the public layers around the pin and the closest parcels…" : `Parcel found: ${acTxt(s.acres)} acres${s.county?` in ${titleCase(s.county)} County`:""}. Reading the public layers…`, "busy");
       safeReplace(null, "", shareURL(s)); $("#sheetWrap").classList.add("scanning");
       // show what is in after a few seconds; slower layers slide in on their own and the status line follows them
-      const all = screenLayers(s).then(()=>{ s._done = true; quietRetry(s); if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); sinceLast(s); } });
+      const all = screenLayers(s).then(()=>secondPass(s)).then(()=>{ s._done = true; quietRetry(s); if(!s.sample) track("screen_run", {county:s.county||"none", acres_band:s.pin?"pin":acreBand(s.acres), kind:s.pin?"pin":s.sketch?"outline":"parcel"}); if(s === current){ $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); sinceLast(s); } });
       s._all = all;
       await Promise.race([all, sleep(SETTLE_MS)]);
       if(s === current){ s._settled = true; if(window.LotMap)LotMap.register(s); $("#sheetWrap").classList.remove("scanning"); renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s);
@@ -1803,6 +1813,7 @@ function sheetPortrait(){ const st = $("#sheetStage"), wrap = $("#sheetWrap"); i
   const open = document.fullscreenElement === st || st.classList.contains("is-overlay"), tall = innerWidth <= 720 && innerHeight > innerWidth;
   let r = tall && !open && typeof paperWhole !== 'undefined' && !paperWhole ? 1 : null; if(open && tall && (typeof paperWhole === 'undefined' || !paperWhole)){ const top = wrap.getBoundingClientRect().top + (st.scrollTop || 0) - (st.getBoundingClientRect().top || 0), w = wrap.clientWidth || 1;
     const avail = (st.clientHeight || innerHeight) - top - 56; r = Math.max(SH/SW, Math.min(2.2, avail / w)); }
+  wrap.style.aspectRatio = open && r ? `1 / ${r.toFixed(4)}` : "";
   if((ZM.r || null) === r) return; ZM.r = r; wrap.classList.toggle("tall", !!r); resetZoom(); }
 function initZoom(){
   const svg = $("#sheet"), wrap = $("#sheetWrap"); if(!svg || !wrap) return;
@@ -1877,8 +1888,10 @@ async function rebuildAssemblage(s){
 }
 
 /* ===== Share link ===== */
+// COUNTY|APPRAISAL ID, the lot identity a share link carries. ";" separates lots, so one inside an ID is escaped.
+const lotKey = p => (String(p.county||"").toUpperCase()+"|"+String(p.propId||"")).replace(/;/g,"%3B");
 function shareURL(s){ const base = location.origin + location.pathname;
-  if(s.mapSelected){const pt=p=>{const a=insideLL(p.ringsLL);return a.lat.toFixed(7)+","+a.lng.toFixed(7)};const ps=s.parcels;return keepFlags(base+"?"+qs({loc:pt(ps[0]),parcel:ps[0].oid,keys:ps.map(p=>encodeURIComponent(String(p.county||"").toUpperCase()+"|"+String(p.propId||""))).join(";"),...(ps.length>1?{add:ps.slice(1).map(pt).join(";"),ids:ps.map(p=>p.oid).join(",")}:{}),...(TYPE?{type:TYPE}:{}),stage:STAGE}));}
+  if(s.mapSelected){const pt=p=>{const a=insideLL(p.ringsLL);return a.lat.toFixed(7)+","+a.lng.toFixed(7)};const ps=s.parcels;return keepFlags(base+"?"+qs({loc:pt(ps[0]),parcel:ps[0].oid,keys:ps.map(lotKey).join(";"),...(ps.length>1?{add:ps.slice(1).map(pt).join(";"),ids:ps.map(p=>p.oid).join(",")}:{}),...(TYPE?{type:TYPE}:{}),stage:STAGE}));}
   if(s.sketch) return keepFlags(base + "?" + qs({sketch:s.sketchLL.map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";"), ...(TYPE?{type:TYPE}:{}), stage:STAGE}));
   const ip = p => { const P = proj(s.center), ll = P.i(interiorPoint(p.ringsLL.map(x=>x.map(P.f)))); return ll[1].toFixed(6)+","+ll[0].toFixed(6); };
   const moved = !s.sample && s.parcels && s.parcels.length && String(s.parcels[0].oid) !== String(s.oid);
@@ -2521,7 +2534,7 @@ function init(){
   let wasFull = false;
   const syncExit = () => {
     const open = fullState();
-    if(open && !wasFull) exit.focus({preventScroll:true});
+    if(open && !wasFull) (exit.offsetParent ? exit : full).focus({preventScroll:true});
     if(!open && wasFull) full.focus({preventScroll:true});
     wasFull = open;
   };

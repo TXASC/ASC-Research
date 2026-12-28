@@ -42,8 +42,8 @@ function paperFinding(s, key){
   if(!readKey){
     if(s.pin) return ["Pin screen", "No appraisal parcel matched", "The sheet covers the area around this pin. Choose a parcel or sketch the tract before treating these figures as parcel findings.", "Public maps · No parcel match"];
     return [`≈ ${acTxt(s.acres)} acres`, s.sample?"A first look at an industrial site":"The site at a glance",
-      s.mapSelected ? `This screen combines ${s.parcels.length} appraisal parcel${s.parcels.length===1?"":"s"}. The heavy line marks the mapped outer edges; dashed lines identify individual parcels. Choose a topic to see the public records on the same sheet.` : "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
-      s.sketch?"User-drawn outline · Approximate area":"County appraisal mapping · Not a boundary determination"];
+      s.mapSelected ? (s.parcels.length===1 ? "One appraisal lot. " : `${s.parcels.length} appraisal lots, combined. The heavy line is the outside edge and the dashed lines are the lots. `)+"Pick a topic to see that record on the sheet." : "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
+      s.sketch?"User-drawn outline · Approximate area":"County appraisal mapping · Not a survey"];
   }
   const x=L[readKey], [title,src]=topics[key];
   if(!x || x.status==="wait") return ["Reading…",title,"We’re checking the source. Nothing is assumed while it loads.",src];
@@ -132,7 +132,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       if(!addCurrentToList()){ const st=paperGet("paperShareStatus");st.hidden=false; st.textContent="Wait for the last layer to finish, then compare two sites."; return; }
     }
     if(LIST.length>1){ paperGet("shortlist").scrollIntoView({block:"start"}); return; }
-    another(); guide("First site saved. Screen another site, then add it to your short list to compare.", "ok");
+    another(); if(window.LotMap){ LotMap.say("First site saved. Pick the second one on the map, then generate."); return; }
+    guide("First site saved. Screen another site, then add it to your short list to compare.", "ok");
   });
   paperGet("layers").addEventListener("click",e=>{
     const b=e.target.closest("[data-k]"); if(!b || !current || b.dataset.k!==PAPER_FOCUS[paperKey] || LAYER_ON[b.dataset.k])return;
