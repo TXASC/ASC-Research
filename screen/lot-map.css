@@ -443,3 +443,10 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
   .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay) :is(.sheet-wrap,.model-wrap){width:100%}
 }
 @media print{.lot-layers,.lot-map-page .viewbar{display:none!important}.lot-map-page #sheetStage,.lot-map-page #sheet [data-l]{animation:none!important}}
+
+/* one slim scrollbar in the parcel panel, not two bright ones */
+.lot-selection,.lot-list{scrollbar-width:thin;scrollbar-color:#8a6d45 transparent}
+@media(min-width:761px){
+  .lot-map-page.lot-browse .lot-selection{max-height:66%}
+  .lot-map-page.lot-browse .lot-selection details .lot-list{max-height:none;overflow:visible}
+}
