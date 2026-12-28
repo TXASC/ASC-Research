@@ -42,7 +42,7 @@ function paperFinding(s, key){
   if(!readKey){
     if(s.pin) return ["Pin screen", "No appraisal parcel matched", "The sheet covers the area around this pin. Choose a parcel or sketch the tract before treating these figures as parcel findings.", "Public maps · No parcel match"];
     return [`≈ ${acTxt(s.acres)} acres`, s.sample?"A first look at an industrial site":"The site at a glance",
-      "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
+      s.mapSelected ? `This screen combines ${s.parcels.length} appraisal parcel${s.parcels.length===1?"":"s"}. The heavy line marks the mapped outer edges; dashed lines identify individual parcels. Choose a topic to see the public records on the same sheet.` : "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
       s.sketch?"User-drawn outline · Approximate area":"County appraisal mapping · Not a boundary determination"];
   }
   const x=L[readKey], [title,src]=topics[key];
@@ -57,8 +57,8 @@ function paperFinding(s, key){
     if(x.shareFloodway>.005) detail += ` About ${fmt(x.shareFloodway*100,0)}% is mapped floodway.`;
     return [measure,"Mapped 1% annual-chance floodplain",detail,src+srcDate];
   }
-  if(key==="wetlands") return [x.share>.002?`≈ ${fmt(x.share*100,1)}%`:"No mapped overlap","Mapped wetland or water",
-    (x.share>.002?`The inventory overlaps ${area}. `:`No overlap was reported for ${area}. `)+"The inventory is not a field delineation.",src];
+  if(key==="wetlands") return [wetPositive(x)?(x.share<.001?"<0.1%":`≈ ${fmt(x.share*100,1)}%`):"No mapped overlap","Mapped wetland or water",
+    (wetPositive(x)?`The inventory overlaps ${area}. `:`No overlap was reported for ${area}. `)+"The inventory is not a field delineation.",src];
   if(key==="terrain") return [`≈ ${fmt(x.relief,0)} ft`,"From high ground to low",
     `Approximate elevation relief across ${area}. Average slope is about ${fmt(x.meanSlope,1)}%${x.fallDir?", generally falling "+x.fallDir:""}. This is not design-grade topography.`,src];
   if(x.sample) return ["Illustrative only",title,"This example doesn’t calculate road proximity. Run a live screen to see nearby mapped road lines.", "No road lookup for the sample"];
@@ -77,7 +77,8 @@ function paperRender(s){
 }
 function paperShareLink(s,key){
   const base = new URL(location.pathname,location.origin), q=base.searchParams;
-  if(s.sample) q.set("loc","sample:"+s.sampleId);
+  if(s.mapSelected){const u=new URL(shareURL(s));for(const [k,v] of u.searchParams)if(k!=="staff")q.set(k,v);}
+  else if(s.sample) q.set("loc","sample:"+s.sampleId);
   else if(s.sketch) q.set("sketch",s.sketchLL.map(([lng,lat])=>lat.toFixed(7)+","+lng.toFixed(7)).join(";"));
   else {
     if(s.pin){ q.set("loc",s.center.lat.toFixed(7)+","+s.center.lng.toFixed(7)); q.set("area","pin"); }
