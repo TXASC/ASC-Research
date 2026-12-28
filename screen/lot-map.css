@@ -450,3 +450,6 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
   .lot-map-page.lot-browse .lot-selection{max-height:66%}
   .lot-map-page.lot-browse .lot-selection details .lot-list{max-height:none;overflow:visible}
 }
+
+/* iPhone Safari has no element full screen, so the sheet opens as an overlay: the site header must not sit on its tools */
+.lot-map-page.stage-open :is(.hdr,.qbar){visibility:hidden}
