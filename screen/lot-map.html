@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=5">
+<link rel="stylesheet" href="lot-map.css?v=6">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -105,14 +105,13 @@
       <div class="review-fullbar"><button type="button" id="reviewExit" class="btn btn-line btn-sm">Exit full screen</button></div>
       <div class="stage-head">
         <div class="res-head">
-          <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span></p>
+          <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span><button id="lotMobileBack" type="button" class="lot-mobile-back">← Map</button></p>
           <h2 class="res-title" id="resTitle">Site</h2>
           <p class="res-sub" id="resSub"></p>
           <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
-          <p id="lotReadiness" class="lot-readiness" role="status" hidden></p>
           <p class="res-rec" id="resRec" hidden></p>
         </div>
-        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">Change parcels</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
+        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
       </div>
       <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
@@ -134,12 +133,25 @@
           <button type="button" data-finding="terrain" aria-pressed="false">Terrain</button>
           <button type="button" data-finding="roads" aria-pressed="false">Roads</button>
         </div>
+        <section id="lotStatusDock" class="lot-status-dock" aria-label="Public record status" hidden>
+          <div class="lot-status-main">
+            <div id="lotProgressLine" class="lot-progress-line"><span id="lotReadiness" class="lot-readiness" role="status"></span><span id="lotElapsed" class="lot-elapsed" aria-hidden="true"></span></div>
+            <div class="lot-progress-track" role="progressbar" aria-label="Public layers checked" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="lotProgress"><i id="lotProgressFill"></i></div>
+            <div class="lot-source-actions"><button type="button" id="lotDetailsStatus" aria-expanded="false" aria-controls="lotSourceList">Source details</button><button type="button" id="lotRetryFailed" data-retry="all" hidden>Retry missing</button></div>
+          </div>
+          <div class="lot-terrain-status" id="lotTerrainStatus" data-state="wait">
+            <span class="lot-terrain-icon" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 20c8-12 16-12 24 0M5 23c6-9 12-9 18 0M9 26c3-6 7-6 10 0M3 14c6-7 16-7 22 0M5 8c6-5 12-5 18 0"/></svg></span>
+            <div><strong id="lotTerrainTitle">Elevation: waiting</strong><p id="lotTerrainText">Waiting for USGS 3DEP.</p></div>
+            <button type="button" id="lotTerrainRetry" data-retry="terrain" hidden>Retry</button><button type="button" id="lotTerrainToggle" hidden>Show</button>
+          </div>
+          <ul id="lotSourceList" class="lot-source-list" hidden></ul>
+        </section>
         <div class="viewbar">
           <div class="vb-tabs" role="tablist" aria-label="Exhibit view">
           <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
           <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
           </div>
-          <span class="vb-gap"></span>
+          <span id="lotSheetImagery" class="lot-sheet-imagery" role="status" hidden></span><button type="button" id="lotRetryImage" class="linkbtn small" hidden>Retry imagery</button><span class="vb-gap"></span>
           <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
         </div>
@@ -162,6 +174,7 @@
         <div class="model-wrap" id="modelWrap" hidden>
           <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
           <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
+          <button class="lot-model-rotate" type="button" id="lotModelRotate" aria-pressed="false">Rotate</button>
           <p class="model-cap" id="modelCap"></p>
         </div>
         <details class="paper-advanced"><summary>Map layers</summary><div class="layers" id="layers" aria-label="Layers"></div></details>
@@ -474,11 +487,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="checks-webops-paper.js?v=4"></script>
-<script src="screen-webops-dec17.js?v=12"></script>
-<script src="paper-review.js?v=3"></script>
+<script src="screen-webops-dec17.js?v=13"></script>
+<script src="paper-review.js?v=4"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js"></script>
-<script src="lot-map.js?v=5"></script>
+<script src="lot-map.js?v=6"></script>
 </body>
 </html>

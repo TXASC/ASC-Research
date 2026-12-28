@@ -67,10 +67,8 @@ function paperFinding(s, key){
 function paperRender(s){
   if(!s)return;
   const [measure,title,detail,src]=paperFinding(s,paperKey);
-  paperGet("paperMeasure").textContent=measure;
-  paperGet("paperFinding").textContent=title;
-  paperGet("paperExplain").textContent=detail;
-  paperGet("paperSource").textContent=s.sample?"Illustrative sample · No live records":src;
+  const put=(id,value)=>{const e=paperGet(id);if(e.textContent!==value)e.textContent=value};
+  put("paperMeasure",measure);put("paperFinding",title);put("paperExplain",detail);put("paperSource",s.sample?"Illustrative sample · No live records":src);
   paperGet("paperEdition").textContent=s.sample?"Illustrative sample":`Prepared ${today()}`;
   paperGet("paperScale").textContent=s.pin?"Pin-area screen, not a parcel.":"No field measurements.";
   paperGet("paperCompare").hidden=!!s.pin;

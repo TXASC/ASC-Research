@@ -524,31 +524,41 @@ from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STInte
   const rows = (j.Table||[]).slice(1); const tot = rows.reduce((s,r)=>s+(+r[3]||0),0) || 1;
   return rows.map(r=>({sym:r[1], name:r[2], share:(+r[3]||0)/tot, hyd:r[4], drain:r[5]})).sort((a,b)=>b.share-a.share);
 }
-async function fetchTerrain(site){
-  const [x0,y0,x1,y1] = site.frame, w = x1-x0, h = y1-y0, big = Math.max(w,h);
-  const a = site.P.i([x0,y0]), b = site.P.i([x1,y1]), [nx, ny] = degSize(a, b, 128).map(v=>Math.max(24, v));
-  const url = CONFIG.dem + "/exportImage?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:nx+","+ny, format:"tiff", pixelType:"F32", noData:-9999,
-    interpolation:"RSP_BilinearInterpolation", compression:"None", f:"image"});
-  let buf; const hit = await cacheGet(url); if(hit) buf = await hit.arrayBuffer();
-  for(let k=0; !buf && k<2; k++){ const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), k ? 24000 : 15000);
-    try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); buf = await r.arrayBuffer(); cachePut(url, buf.slice(0), "image/tiff"); }
-    catch(e){ if(k) throw e; await sleep(800); } finally { clearTimeout(t); } }
-  const tif = parseTiff(buf), z = new Float32Array(tif.W*tif.H);
-  let valid = 0; for(let i=0;i<z.length;i++){ const v = tif.data[i]; z[i] = (v < -1000 || v > 9000 || v === 0) ? NaN : v*FT; if(!isNaN(z[i])) valid++; }
-  if(valid < z.length*0.5) throw new Error("no elevation coverage here");
-  // which lidar project the surface comes from: the elevation service's own catalog at the center point
-  // (the separate 3DEP index's spatial query is out of order). 1 m items are lidar; 10 m and 30 m are the coarse national model.
-  let lidar = null;
+function terrainPhase(site,phase){
+  if(!site.mapSelected)return;site._terrainPhase=phase;
+  if(site===current&&typeof window!=="undefined"&&window.LotMap)LotMap.updateReadiness(site);
+}
+async function fetchTerrainCatalog(site){
   try {
-    const c = site.center, j = await getJSON(CONFIG.dem + "/identify?" + qs({geometry:JSON.stringify({x:c.lng, y:c.lat, spatialReference:{wkid:4326}}), geometryType:"esriGeometryPoint",
-      returnGeometry:false, returnCatalogItems:true, f:"json"}), {}, 12000);
-    const items = ((j.catalogItems && j.catalogItems.features) || []).map(f=>f.attributes||{}).filter(a=>a.LowPS != null);
-    const fine = items.filter(a=>+a.LowPS <= 3).sort((m,n)=>(+n.AcquisitionDate||0)-(+m.AcquisitionDate||0))[0];
-    if(fine) lidar = {project:fine.Name || null, start:fine.AcquisitionDate || null, end:fine.AcquisitionDate || null, gsd:+fine.LowPS};
-    else if(items.length) lidar = {project:null, start:null, end:null, gsd:Math.min(...items.map(a=>+a.LowPS))};
-    else lidar = {unknown:true};
-  } catch(e) { lidar = {unknown:true}; }
-  return {nx:tif.W, ny:tif.H, x0, ytop:y1, dx:w/tif.W, dy:h/tif.H, z, lidar};
+    const c=site.center, j=await getJSON(CONFIG.dem + "/identify?" + qs({geometry:JSON.stringify({x:c.lng,y:c.lat,spatialReference:{wkid:4326}}),geometryType:"esriGeometryPoint",returnGeometry:false,returnCatalogItems:true,f:"json"}),{},site.mapSelected?8000:12000,site.mapSelected?{cache:false,tries:1}:undefined);
+    const items=((j.catalogItems&&j.catalogItems.features)||[]).map(f=>f.attributes||{}).filter(a=>a.LowPS!=null);
+    const fine=items.filter(a=>+a.LowPS<=3).sort((m,n)=>(+n.AcquisitionDate||0)-(+m.AcquisitionDate||0))[0];
+    if(fine)return {project:fine.Name||null,start:fine.AcquisitionDate||null,end:fine.AcquisitionDate||null,gsd:+fine.LowPS};
+    if(items.length)return {project:null,start:null,end:null,gsd:Math.min(...items.map(a=>+a.LowPS))};
+  }catch(e){}
+  return {unknown:true};
+}
+function terrainCellFeet(v,mapSelected){return !Number.isFinite(v)||v < -1000||v > 9000||(!mapSelected&&v===0)?NaN:v*FT}
+async function fetchTerrain(site){
+  const [x0,y0,x1,y1] = site.frame, w=x1-x0,h=y1-y0,a=site.P.i([x0,y0]),b=site.P.i([x1,y1]),[nx,ny]=degSize(a,b,128).map(v=>Math.max(24,v));
+  const url=CONFIG.dem+"/exportImage?"+qs({bbox:[a[0],a[1],b[0],b[1]].join(","),bboxSR:4326,imageSR:4326,size:nx+","+ny,format:"tiff",pixelType:"F32",noData:-9999,interpolation:"RSP_BilinearInterpolation",compression:"None",f:"image"});
+  terrainPhase(site,"contacting USGS");
+  // Catalog and DEM are independent. A slow catalog must not consume the grid's time budget.
+  const catalog=site.mapSelected?fetchTerrainCatalog(site):null;
+  let buf; if(!site.mapSelected){const hit=await cacheGet(url);if(hit)buf=await hit.arrayBuffer()}
+  for(let k=0;!buf&&k<2;k++){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),site.mapSelected?14000:(k?24000:15000));
+    if(k)terrainPhase(site,"retrying USGS");
+    try{const r=await fetch(url,{signal:ctl.signal, ...(site.mapSelected?{cache:"no-store",referrerPolicy:"no-referrer"}:{})});if(!r.ok)throw new Error("HTTP "+r.status);buf=await r.arrayBuffer();if(!site.mapSelected)cachePut(url,buf.slice(0),"image/tiff")}
+    catch(e){if(k)throw e;await sleep(800)}finally{clearTimeout(t)}
+  }
+  terrainPhase(site,"processing elevation grid");
+  const tif=parseTiff(buf),z=new Float32Array(tif.W*tif.H);let valid=0;
+  for(let i=0;i<z.length;i++){const v=tif.data[i];z[i]=terrainCellFeet(v,site.mapSelected);if(!isNaN(z[i]))valid++}
+  if(valid<z.length*.5)throw new Error("no elevation coverage here");
+  terrainPhase(site,"checking source resolution");
+  const lidar=await(catalog||fetchTerrainCatalog(site));
+  terrainPhase(site,"drawing contours");
+  return {nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar};
 }
 async function fetchLines(c, mi){
   const d = mi*5280/FT/R*180/Math.PI, k = Math.cos(c.lat*Math.PI/180);
@@ -935,7 +945,10 @@ const titleCase = t => String(t||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperC
 const SLOW_RETRY = {soils:[1500,3000,4000], terrain:[1500,4000]};
 const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000, soils:30000}; // the elevation image and nearby mapped roads are the slow reads
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
-let REFRESH_T = 0;
+let REFRESH_T = 0, REVIEW_DRAW_RAF=0, REVIEW_DRAW_SITE=null;
+function queueReviewDraw(s){
+  REVIEW_DRAW_SITE=s;if(REVIEW_DRAW_RAF)return;REVIEW_DRAW_RAF=requestAnimationFrame(()=>{REVIEW_DRAW_RAF=0;const target=REVIEW_DRAW_SITE;REVIEW_DRAW_SITE=null;if(target!==current)return;renderReadout(target);drawSheet(target);renderInsights(target);if(VIEW==="model"&&!document.querySelector("#modelWrap").hidden&&document.body.classList.contains("lot-report")&&!MODEL.auto)drawModel()});
+}
 function refreshAfterLayer(s){ clearTimeout(REFRESH_T); REFRESH_T = setTimeout(()=>{ if(s !== current) return; renderBrief(s); renderMatch(s); renderStatus(s); if(s.pin) renderListBtn(s); }, 120); }
 async function screenLayers(s, only){
   if(s.sketch) s._settled = true; // a drawn outline has no parcel step to wait on: its layers report as they land
@@ -943,14 +956,14 @@ async function screenLayers(s, only){
   const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]), env = [a[0],a[1],b[0],b[1]];
   const c = s.center, toFt = rr => rr.map(r=>r.map(s.P.f));
   // each layer gets a fixed time budget: up to two quick retries, then "Not read this time". A slow layer never holds up the rest.
-  const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; renderReadout(s); const t0 = performance.now(), BUD = JOB_BUDGETS[key] || JOB_BUDGET;
+  const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; if(s.mapSelected&&s===current&&window.LotMap) {LotMap.updateReadiness(s);queueReviewDraw(s)}else renderReadout(s); const t0 = performance.now(), BUD = JOB_BUDGETS[key] || JOB_BUDGET;
     for(let n = 0; ; n++){ try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok", ...(s.mapSelected?{read_at:new Date().toISOString()}:{} )}; break; }
       catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg);
         if(final || n >= (SLOW_RETRY[key] ? SLOW_RETRY[key].length : 2) || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
         // soils (USDA) and terrain (USGS) drop queries under load: back off before asking again
         await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n, SLOW_RETRY[key].length-1)] : 400 + Math.random()*300); } }
-    if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); renderReadout(s); drawSheet(s); renderInsights(s); if(key==="adj") renderMatch(s);
+    if(s !== current) return; setStatus(key, L[key].status==="none" ? "na" : L[key].status); if(s.mapSelected&&window.LotMap){LotMap.updateReadiness(s);queueReviewDraw(s)}else{renderReadout(s);drawSheet(s);renderInsights(s)} if(key==="adj") renderMatch(s);
     if(s._settled) refreshAfterLayer(s); };
   // the state geometry is clipped to the frame it was read for, so a frame that grows (added parcels) reads it again
   const fk = s.frame.map(v=>Math.round(v)).join(",");
@@ -1040,7 +1053,7 @@ function quietRetry(s){ const n = s._quiet || 0; if(s.sample || s.mapSelected ||
   const keys = (n ? ["soils","terrain"] : ["soils","terrain","wet","flood","water","road"]).filter(k => s.layers[k] && s.layers[k].status === "fail"); if(!keys.length) return;
   s._quiet = n + 1; setTimeout(() => { if(s !== current) return; screenLayers(s, keys).then(() => { if(s === current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); quietRetry(s); } }); }, n ? 10000 : 3000); }
 async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
-  if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(!keys.length) return; toast("Asking the public services again…");
+  if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(s.mapSelected){for(let i=keys.length-1;i>=0;i--)if(s.layers[keys[i]]?.status==="wait")keys.splice(i,1)} if(!keys.length) return; toast("Asking the public services again…");
   await screenLayers(s, keys); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
 function renderRetry(s){ const b = $("#retryBox"); if(!b) return; b.hidden = true; return; const miss = STEPS.filter(([k])=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
   b.hidden = !miss.length || s.sample; if(miss.length) $("#retryTxt").textContent = `${miss.length===1?"One public service":miss.length+" public services"} didn't answer: ${miss.map(x=>x[1]).join(", ")}.`; }
@@ -1197,6 +1210,26 @@ function heroCorner(){
   if("IntersectionObserver" in window) new IntersectionObserver(es => { es.forEach(e => { inView = e.isIntersecting; inView ? play() : pause(); }); }, { threshold: 0.2 }).observe(v); else inView = true;
   document.addEventListener("visibilitychange", () => { document.hidden ? pause() : play(); });
 }
+function disposeReviewImages(s){if(!s?._reviewImages)return;for(const entry of s._reviewImages.values()){entry.controller?.abort();if(entry.blob)URL.revokeObjectURL(entry.blob)}s._reviewImages.clear()}
+function retryReviewImages(s){if(!s?._reviewImages)return;for(const [key,e] of s._reviewImages)if(e.state==="fail")s._reviewImages.delete(key);drawSheet(s)}
+function reviewSheetImage(s,key,url){
+  if(!s.mapSelected)return url;
+  const all=s._reviewImages||(s._reviewImages=new Map()),prior=all.get(key);if(prior?.url===url)return prior.state==="ok"?prior.blob:null;
+  if(prior){prior.controller?.abort();if(prior.blob)URL.revokeObjectURL(prior.blob)}
+  const controller=new AbortController(),entry={url,state:"wait",controller,blob:null};all.set(key,entry);
+  const timeout=setTimeout(()=>controller.abort(),14000);
+  fetch(url,{signal:controller.signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok||!r.headers.get("content-type")?.includes("image"))throw new Error("Image unavailable");const blob=await r.blob();if(all.get(key)!==entry)return;entry.blob=URL.createObjectURL(blob);entry.state="ok"}).catch(()=>{if(all.get(key)===entry)entry.state="fail"}).finally(()=>{clearTimeout(timeout);if(s===current&&all.get(key)===entry)queueReviewDraw(s)});
+  return null;
+}
+function sheetContourPaths(s,t,T){
+  const frameKey=s.frame.join(","),existing=s._contourDraw;
+    let d=existing&&existing.grid===t.grid&&existing.frameKey===frameKey?existing:null;
+    if(!d){const fr=frameRelief(t.grid),iv=[1,2,5,10,20,50,100].find(v=>fr/v<=16)||100,segs=contourSegs(t.grid,iv),major=iv*5,minor=[],maj=[];
+      for(const g of segs)(Math.abs(g[4]/major-Math.round(g[4]/major))<1e-6?maj:minor).push(`M${T.X(g[0]).toFixed(1)} ${T.Y(g[1]).toFixed(1)}L${T.X(g[2]).toFixed(1)} ${T.Y(g[3]).toFixed(1)}`);
+      d={grid:t.grid,frameKey,iv,count:segs.length,minor:minor.join(""),major:maj.join("")};s._contourDraw=d;
+    }
+  return d;
+}
 function drawSheet(s, target){
   if(!s) return; if(!target && ZM.s !== s){ ZM.s = s; resetZoom(); } const svg = target || $("#sheet"), T = sheetXform(s), L = s.layers, o = [];
   const [x0,y0,x1,y1] = s.frame, seen = s._seen || (s._seen = new Set());
@@ -1216,18 +1249,16 @@ function drawSheet(s, target){
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
   if(aerialOn || ghostOn){ const a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
     const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"});
-    o.push(aerialOn ? `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
-      : `<image href="${esc(url)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
+    const src=reviewSheetImage(s,"aerial",url);if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
+      : `<image data-basemap="ghost" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
   // contours: light index-and-intermediate pattern like a plotted topo
   const t = L.terrain;
   if(LAYER_ON.contours && t && t.status==="ok"){
-    const fr = frameRelief(t.grid), iv = [1,2,5,10,20,50,100].find(v => fr/v <= 16) || 100, segs = contourSegs(t.grid, iv);
-    const major = iv*5, minor = [], maj = [];
-    for(const g of segs) (Math.abs(g[4]/major-Math.round(g[4]/major))<1e-6 ? maj : minor).push(`M${T.X(g[0]).toFixed(1)} ${T.Y(g[1]).toFixed(1)}L${T.X(g[2]).toFixed(1)} ${T.Y(g[3]).toFixed(1)}`);
-    o.push(`<g${fx("contours")}><path d="${minor.join("")}" stroke="${aerialOn?"#fff":"#8c8c8c"}" stroke-width=".55" fill="none" opacity="${aerialOn?.55:.9}"/>`);
-    o.push(`<path d="${maj.join("")}" stroke="${aerialOn?"#fff":"#555"}" stroke-width="1" fill="none" opacity="${aerialOn?.85:.95}"/></g>`);
-    s._contourIv = iv;
+    const d=sheetContourPaths(s,t,T);
+    o.push(`<g${fx("contours")}><path d="${d.minor}" stroke="${aerialOn?"#fff":"#8c8c8c"}" stroke-width=".55" fill="none" opacity="${aerialOn?.55:.9}"/>`);
+    o.push(`<path d="${d.major}" stroke="${aerialOn?"#fff":"#555"}" stroke-width="1" fill="none" opacity="${aerialOn?.85:.95}"/></g>`);
+    s._contourIv=d.iv;
   }
   // flood
   const f = L.flood;
@@ -1310,6 +1341,7 @@ function drawSheet(s, target){
   o.push(`<rect x="5" y="5" width="${SW-10}" height="${SH-10}" rx="16" fill="none" stroke="#111" stroke-width="2.2"/>`);
   if(target){ target.innerHTML = o.join("").replace(/id="([^"]+)"/g, 'id="hs-$1"').replace(/url\(#/g, "url(#hs-").replace(/href="#/g, 'href="#hs-'); return; }
   svg.innerHTML = `<title id="sheetTitle">Preliminary site screen sheet for ${esc(s.title||"site")}</title>` + o.join("");
+  if(s.mapSelected&&s===current&&window.LotMap)LotMap.updateReadiness(s);
 }
 /* Adjoiner and road labels, plat style: owner, called acreage or lot/block, deed record; road name with right-of-way width.
    Labels that would collide or fall off the drawing are dropped rather than stacked. */
@@ -1359,7 +1391,7 @@ function notesColumn(s, T){
   const half = Math.max(5200, Math.sqrt(s.areaSqft)*7), hy = half*vh/vw;
   if(!s.sample){ const a = s.P.i([-half,-hy]), b = s.P.i([half,hy]);
     const url = CONFIG.vicinity + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.round(Math.max(vw,vh)*3)).join(","), format:"png", f:"image"});
-    o.push(`<image href="${esc(url)}" x="${vx}" y="${vy}" width="${vw}" height="${vh}" preserveAspectRatio="none" filter="url(#gray)"/>`); }
+    const src=reviewSheetImage(s,"vicinity",url);if(src)o.push(`<image href="${esc(src)}" x="${vx}" y="${vy}" width="${vw}" height="${vh}" preserveAspectRatio="none" filter="url(#gray)"/>`); }
   else for(let i=1;i<6;i++) o.push(`<path d="M${vx} ${vy+i*vh/6+((i*37)%11)}L${vx+vw} ${vy+i*vh/6-((i*23)%9)}M${vx+i*vw/6} ${vy}L${vx+i*vw/6+((i*13)%7)} ${vy+vh}" stroke="#c9c9c9" stroke-width="${i===3?2:.8}"/>`);
   const vk = vw/(2*half), VX = x=>vx+vw/2+x*vk, VY = y=>vy+vh/2-y*vk;
   const vr = s.rings.map(r=>r.map((p,i)=>(i?"L":"M")+VX(p[0]).toFixed(1)+" "+VY(p[1]).toFixed(1)).join("")+"Z").join("");
@@ -1402,9 +1434,10 @@ function notesColumn(s, T){
   const gn = [
     "Prepared from public data on " + today() + ". No field work; nothing shown was located on the ground.",
     "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. A boundary survey sets the lines.",
-    t && t.status==="ok" ? `Contours: USGS 3DEP public lidar${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
+    t && t.status==="ok" ? `Contours: USGS 3DEP ${s.mapSelected?"public elevation grid":"public lidar"}${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
     "Positions: WGS 84 from public map services. No survey datum or coordinate system is established.",
     "Transmission lines: HIFLD public dataset (last edited 2023). Proximity only; says nothing about capacity or service."];
+  if(s.mapSelected&&["wait","fail"].includes(s._reviewImages?.get("aerial")?.state))gn.splice(2,0,"Aerial imagery was not available when this sheet was drawn; mapped linework is shown without it.");
   gn.forEach(g=>{ para(g); y += 1.5*K; widen(); });
   y += 4; widen();
   head("FLOOD (FEMA)");
@@ -1466,7 +1499,7 @@ function drawModel(){
   const s = current, cv = $("#model"); if(!cv || !s) return; const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#0E1F2D"; ctx.fillRect(0,0,W,H);
   const t = s.layers.terrain;
-  if(!t || t.status!=="ok"){ ctx.fillStyle="#a9bdc8"; ctx.font="16px IBM Plex Sans, sans-serif"; ctx.textAlign="center"; ctx.fillText(t && t.status==="wait" ? "Loading public lidar…" : "Public lidar isn't available for this site, so there is no terrain model.", W/2, H/2); $("#modelCap").textContent=""; return; }
+  if(!t || t.status!=="ok"){ ctx.fillStyle="#a9bdc8"; ctx.font="16px IBM Plex Sans, sans-serif"; ctx.textAlign="center"; ctx.fillText(t && t.status==="wait" ? "Loading USGS elevation…" : "Elevation is not available for this site, so the terrain model cannot be drawn.", W/2, H/2); $("#modelCap").textContent=""; return; }
   const g = t.grid, ex = 3, span = Math.max(g.nx*g.dx, g.ny*g.dy), sc = Math.min(W,H)*0.78/span;
   const cy0 = Math.cos(MODEL.yaw), sy0 = Math.sin(MODEL.yaw), cp = Math.cos(MODEL.pitch), sp = Math.sin(MODEL.pitch);
   const zmid = (t.min+t.max)/2, cx = g.x0 + g.nx*g.dx/2, cyy = g.ytop - g.ny*g.dy/2;
@@ -1493,13 +1526,16 @@ function drawModel(){
   ctx.strokeStyle = "#ff5a5f"; ctx.lineWidth = 2.5; ctx.beginPath();
   for(const r of s.rings){ r.forEach((p,i)=>{ const z = gridAt(g,p[0],p[1]); const q = pr(p[0],p[1],isNaN(z)?t.min:z+0.5); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
   ctx.stroke();
-  $("#modelCap").textContent = `Public lidar surface (USGS 3DEP), vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
+  $("#modelCap").textContent = `${s.mapSelected?"Public elevation grid (USGS 3DEP)":"Public lidar surface (USGS 3DEP)"}, vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
 }
-function modelLoop(){ if(VIEW!=="model") return; if(MODEL.auto && !MODEL.drag) MODEL.yaw += 0.0035; drawModel(); MODEL.raf = requestAnimationFrame(modelLoop); }
+let reviewModelFrame=0,lastReviewModelFrame=0;
+function pauseReviewModel(){MODEL.auto=false;cancelAnimationFrame(MODEL.raf);cancelAnimationFrame(reviewModelFrame);reviewModelFrame=0;const b=$("#lotModelRotate");if(b){b.setAttribute("aria-pressed","false");b.textContent="Rotate"}}
+function requestReviewModel(){if(reviewModelFrame)return;reviewModelFrame=requestAnimationFrame(()=>{reviewModelFrame=0;if(VIEW==="model"&&document.body.classList.contains("lot-report")&&!document.hidden)drawModel()})}
+function modelLoop(now=performance.now()){if(VIEW!=="model")return;if(window.LotMap){if(!MODEL.auto||document.hidden||!document.body.classList.contains("lot-report")){pauseReviewModel();return}if(now-lastReviewModelFrame>=42){lastReviewModelFrame=now;if(!MODEL.drag)MODEL.yaw+=.008;drawModel()}MODEL.raf=requestAnimationFrame(modelLoop);return}if(MODEL.auto&&!MODEL.drag)MODEL.yaw+=.0035;drawModel();MODEL.raf=requestAnimationFrame(modelLoop)}
 function initModelInput(){ const cv = $("#model");
-  cv.addEventListener("pointerdown", e=>{ MODEL.drag=[e.clientX,e.clientY,MODEL.yaw,MODEL.pitch]; MODEL.auto=false; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener("pointermove", e=>{ if(!MODEL.drag) return; MODEL.yaw = MODEL.drag[2] + (e.clientX-MODEL.drag[0])*0.008; MODEL.pitch = Math.max(0.35, Math.min(1.35, MODEL.drag[3] + (e.clientY-MODEL.drag[1])*0.006)); });
-  cv.addEventListener("pointerup", ()=>{ MODEL.drag=null; }); }
+  cv.addEventListener("pointerdown", e=>{ MODEL.drag=[e.clientX,e.clientY,MODEL.yaw,MODEL.pitch]; MODEL.auto=false; if(window.LotMap)pauseReviewModel(); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e=>{ if(!MODEL.drag) return; MODEL.yaw = MODEL.drag[2] + (e.clientX-MODEL.drag[0])*0.008; MODEL.pitch = Math.max(0.35, Math.min(1.35, MODEL.drag[3] + (e.clientY-MODEL.drag[1])*0.006)); if(window.LotMap)requestReviewModel(); });
+  cv.addEventListener("pointerup", ()=>{ MODEL.drag=null; }); cv.addEventListener("pointercancel",()=>{MODEL.drag=null});if(window.LotMap){const b=$("#lotModelRotate");b?.addEventListener("click",()=>{if(MODEL.auto){pauseReviewModel();return}MODEL.auto=true;b.setAttribute("aria-pressed","true");b.textContent="Pause";lastReviewModelFrame=0;MODEL.raf=requestAnimationFrame(modelLoop)});document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseReviewModel()})} }
 
 /* ===== Brief ===== */
 const SURVEYS = {
@@ -1596,7 +1632,7 @@ function renderSite(s){
   $("#resTitle").textContent = headTitle(s);
   try { document.title = `${headTitle(s)} | Site Screen | Adams Surveying Company`; } catch(_){}
   const matchedAs = "";
-  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':'<span class="tag live">Live public data</span>'}${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}${typedDiffers(s)?`<span class="res-you">You entered: ${esc(fmtEntered(s.input))}</span>`:""}`;
+  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':(s.mapSelected?'<span class="tag live">Public records</span>':'<span class="tag live">Live public data</span>')}${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}${typedDiffers(s)?`<span class="res-you">You entered: ${esc(fmtEntered(s.input))}</span>`:""}`;
   $("#layers").innerHTML = LAYERS.map(([k,l,c])=>`<button type="button" class="lyr" data-k="${k}" aria-pressed="${LAYER_ON[k]}" ${s.sample&&(k==="aerial"||k==="ghost"||k==="adj")?"disabled":""}><i style="background:${c}"></i>${l}</button>`).join("");
   renderListBtn(s); renderStatus(s); if($("#covers")) $("#covers").hidden = true;
   if(typeof paperPrepare === "function"){ paperPrepare(s); paperRender(s); }
@@ -1695,7 +1731,7 @@ async function screenParcels(list,{replace=false}={}){
 }
 async function screen(raw, {quiet=false,prepared=null,replace=false}={}){
   const my = ++RUN, t0 = performance.now(); if(SKETCH) endSketch(); note(null); $("#noticePicks").hidden = true;
-  current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning");
+  if(current?.mapSelected)disposeReviewImages(current);current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning");
   const go = $("#go"), gl = go.querySelector("span"); go.disabled = true; gl.textContent = prepared ? "Find" : "Screening…";
   // the box and the address bar always name the site being screened, even if this screen fails
   if(!prepared && !/^sample:/.test(raw.trim())){ $("#loc").value = raw; safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
@@ -2140,7 +2176,7 @@ async function runBulk(){
 /* ===== View switching ===== */
 function setView(v){ VIEW = v; $("#tabSheet").setAttribute("aria-selected", String(v==="sheet")); $("#tabModel").setAttribute("aria-selected", String(v==="model"));
   $("#sheetWrap").hidden = v!=="sheet"; $("#modelWrap").hidden = v!=="model"; $("#layers").hidden = v!=="sheet";
-  cancelAnimationFrame(MODEL.raf); if(v==="model"){ MODEL.auto = !matchMedia("(prefers-reduced-motion: reduce)").matches; modelLoop(); } }
+  cancelAnimationFrame(MODEL.raf); if(window.LotMap){pauseReviewModel();if(v==="model")requestReviewModel();if(current)LotMap.updateReadiness(current)}else if(v==="model"){ MODEL.auto = !matchMedia("(prefers-reduced-motion: reduce)").matches; modelLoop(); } }
 const art = n => /^[AEIOU]/i.test(n) ? "an" : "a";
 function updRec(){ const el = $("#pfRec"), hd = $("#resRec"); if(!el) return; if(!current || current.pin || current.sketch && !current.layers.flood){ el.hidden = true; if(hd) hd.hidden = true; return; }
   const r = recommend(current); el.hidden = false;
@@ -2495,7 +2531,7 @@ function init(){
   document.addEventListener("webkitfullscreenchange",syncExit);
   $("#bulkToggle").addEventListener("click", ()=>{ const b = $("#bulk"); b.hidden = !b.hidden; if(!b.hidden) $("#bulkText").focus(); });
   $("#bulkGo").addEventListener("click", runBulk);
-  $("#layers").addEventListener("click", e=>{ const b = e.target.closest(".lyr"); if(!b) return; const k = b.dataset.k; LAYER_ON[k] = !LAYER_ON[k]; if(LAYER_ON[k] && (k==="aerial"||k==="ghost")) LAYER_ON[k==="aerial"?"ghost":"aerial"] = false; document.querySelectorAll("#layers .lyr").forEach(x=>x.setAttribute("aria-pressed", String(!!LAYER_ON[x.dataset.k]))); drawSheet(current); });
+  $("#layers").addEventListener("click", e=>{ const b = e.target.closest(".lyr"); if(!b) return; const k = b.dataset.k; LAYER_ON[k] = !LAYER_ON[k]; if(LAYER_ON[k] && (k==="aerial"||k==="ghost")) LAYER_ON[k==="aerial"?"ghost":"aerial"] = false; document.querySelectorAll("#layers .lyr").forEach(x=>x.setAttribute("aria-pressed", String(!!LAYER_ON[x.dataset.k]))); drawSheet(current); if(window.LotMap&&current)LotMap.updateReadiness(current); });
   $("#tabSheet").addEventListener("click", ()=>setView("sheet")); $("#tabModel").addEventListener("click", ()=>setView("model"));
   $("#btnRetry").addEventListener("click", ()=>retryMissing());
   document.addEventListener("click", e=>{ const r = e.target.closest("[data-retry]"); if(r){ retryMissing(r.dataset.retry === "all" ? undefined : r.dataset.retry); return; }
@@ -2555,7 +2591,7 @@ function init(){
     const q = new URLSearchParams(location.search), l = q.get("loc");
     if(l) fromLoc(q);
     else if(q.get("sketch")) location.reload();
-    else { ++RUN; current=null; if(window.LotMap){LotMap.register(null);LotMap.showMap({fresh:true})} $("#results").hidden=true; document.body.classList.remove("has-results"); const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
+    else { ++RUN; if(current?.mapSelected)disposeReviewImages(current);current=null; if(window.LotMap){LotMap.register(null);LotMap.showMap({fresh:true})} $("#results").hidden=true; document.body.classList.remove("has-results"); const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);
