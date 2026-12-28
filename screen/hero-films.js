@@ -108,6 +108,10 @@
     v.addEventListener('pause',()=>{play.textContent='Play';play.setAttribute('aria-label','Play '+side+' film');});
     v.addEventListener('error',()=>{media.classList.remove('fp-motion');showMotion=false;play.textContent='Video unavailable';play.disabled=true;});
     play.addEventListener('click',()=>{if(v.paused){userPaused=false;holding=false;chapter=null;begin(true);}else {userPaused=true;v.pause();}});
+    document.addEventListener('hero-motion',event=>{
+      if(event.detail.paused){userPaused=true;v.pause();}
+      else {userPaused=false;holding=false;chapter=null;begin();}
+    });
     const changed=()=>{if(document.hidden || motion.matches){v.pause();if(motion.matches){media.classList.remove('fp-motion');showMotion=false;}}else begin();};
     document.addEventListener('visibilitychange',changed);motion.addEventListener?.('change',changed);
     phone.addEventListener?.('change',()=>{
