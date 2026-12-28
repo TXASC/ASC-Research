@@ -49,7 +49,7 @@ function utilCtx(s){ const L = s.layers || {}, X = s._checks || {}, w = X.water 
   const dists = (w.districts || []), serve = dists.find(d => SERVE_DIST.test(d) && !/DRAINAGE/i.test(d)) || null;
   return {city, serve, taxDist: serve || dists.find(d => !NOT_SERVE.test(d)) || null}; }
 /* Texas cities with no zoning ordinance. The city's development rules and deed restrictions do that work there. */
-const NO_ZONING = {HOUSTON:"Houston has no zoning. Deed restrictions (which the city can help enforce) and its development rules in Chapter 42 of the City Code set lot size, setbacks and use limits"};
+const NO_ZONING = {HOUSTON:"Houston has no conventional citywide zoning. Verify applicable development rules and recorded restrictions with the city and title team"};
 const noZoning = name => name ? NO_ZONING[String(name).toUpperCase().replace(/^CITY OF\s+/,"").trim()] || null : null;
 /* cities that annex areas for limited purposes (strategic partnership agreements with MUDs) */
 const LPA_CITY = /^(CITY OF\s+)?(HOUSTON|SAN ANTONIO)$/i;
@@ -137,7 +137,7 @@ function dirtAnswer(s){
 }
 
 /* ===== Rendering ===== */
-const CHK_SHOW = {flood:1, access:1, dirt:1};
+const CHK_SHOW = {flood:1, wet:1, access:1, dirt:1};
 const CHK_CARD = (k, h, body, src, opt={}) => `<article class="chk${opt.wait?" wait":""}${opt.flag?" flag":""}" data-k="${k}"><header><h3>${h}</h3>${opt.tag?`<span class="chk-tag">${opt.tag}</span>`:""}</header>${body}${opt.wait ? "" : `<button type="button" class="chk-more" aria-expanded="false">Details</button>`}<p class="chk-src">${src}</p>${CHK_SHOW[k] && !opt.wait ? `<button type="button" class="chk-show" data-show="${k}">Show on the sheet</button>` : ""}${opt.cta||""}</article>`;
 const waitBody = `<p class="chk-wait">Reading public records…</p>`;
 const failBody = what => `<p class="chk-fail">The ${what} service didn't answer this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
@@ -166,6 +166,10 @@ function checksFor(s){
     if(!w || w.status === "wait") b = waitBody;
     else if(w.status === "fail") b = failBody("utility service-area");
     else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
+      if(s.mapSelected){
+        const show=(name,v)=>v==null?`<li><b>${name}:</b> not read this time.</li>`:v.length?`<li><b>${name}:</b> ${esc(v.join("; "))} (mapped service territory).</li>`:`<li><b>${name}:</b> no certificated service territory returned at the reference point. Ask the local utility.</li>`;
+        b=`<p class="chk-big">Mapped service territories</p><p>Reference-point lookup only. A service territory is not a connection or a capacity commitment.</p><ul class="chk-list">${show("Water",w.water)}${show("Sewer",w.sewer)}${w.districts?.length?`<li><b>Districts at reference point:</b> ${esc(w.districts.join("; "))}. Verify the district's service and tax status.</li>`:""}</ul>`;
+      }else{
       // the headline names the provider only; CCN numbers stay in the details below
       const short = n => String(n).replace(/\s*\((?:CCN|cert\.?)[^)]*\)/ig,"").replace(/\bCity Of\b/g,"City of").replace(/\bTown Of\b/g,"Town of").trim();
       const wN = w.water && w.water.length ? short(w.water[0]) : w.water ? (inCity ? `City of ${inCity}` : sd || "") : null,
@@ -179,21 +183,31 @@ function checksFor(s){
       b = `<p class="chk-big">${esc(head)}</p><ul class="chk-list"><li><b>Water:</b> ${w.water && w.water.length ? esc(w.water.join("; ")) : w.water ? (inCity ? `City of ${esc(inCity)} (inside city limits).` : sd ? `${esc(sd)}, mapped on the tract.` : "none mapped. Expect a well.") : "not read this time"}</li>`
         + `<li><b>Sewer:</b> ${w.sewer && w.sewer.length ? esc(w.sewer.join("; ")) : w.sewer ? (inCity ? `City of ${esc(inCity)} (inside city limits).` : sd ? `${esc(sd)}, mapped on the tract.` : "none mapped. Expect septic.") : "not read this time"}</li>`
         + (w.districts && w.districts.length ? `<li><b>Special districts:</b> ${esc(w.districts.join("; "))}. A MUD, WCID or FWSD can levy its own tax.</li>` : "")
-        + `</ul>`; }
+        + `</ul>`; }}
     const onSewer = !!(w && w.status === "ok" && ((w.sewer && w.sewer.length) || utilCtx(s).city || utilCtx(s).serve));
-    if(sp && sp.status === "ok" && sp.rating && onSewer) b += `<p class="chk-sub muted"><b>Septic soils:</b> ${esc(sp.rating)} (only matters off sewer).</p>`;
+    if(s.mapSelected && sp && sp.status === "ok" && sp.rating) b += `<p class="chk-sub"><b>Public soil rating:</b> ${esc(sp.rating)}. Relevant only if disposal needs evaluation; not a suitability finding.</p>`;
+    else if(sp && sp.status === "ok" && sp.rating && onSewer) b += `<p class="chk-sub muted"><b>Septic soils:</b> ${esc(sp.rating)} (only matters off sewer).</p>`;
     else if(sp && sp.status === "ok" && sp.rating) b += `<p class="chk-sub"><b>Septic soils:</b> ${esc(sp.rating)} on ${fmt(sp.share*100,0)}% of the tract${sp.why ? ` (${esc(sp.why)})` : ""}.</p>`;
     else if(sp && sp.status === "wait") b += `<p class="chk-sub muted">Reading the soil survey's septic rating…</p>`;
     else if(sp && sp.status === "fail") b += `<p class="chk-sub muted">The soil survey's septic rating wasn't read this time. <button type="button" class="linkbtn" data-rechk="1">Try again</button></p>`;
     else if(sp && sp.status === "ok" && !sp.rating && !s.sample) b += `<p class="chk-sub muted">The soil survey has no septic rating for this ground.</p>`;
-    b += `<p class="chk-next">A service area is the right to serve, not a line at the tract. Ask for a will-serve letter.${onSewer ? "" : ` Wells answer to the <a href="${CHK.link.gcd}" target="_blank" rel="noopener">groundwater district</a>.`}</p>`;
+    b += `<p class="chk-next">${s.mapSelected?"Confirm actual water and sewer availability, line location and capacity with the provider. Ask for a will-serve letter.":"A service area is the right to serve, not a line at the tract. Ask for a will-serve letter."}${onSewer || s.mapSelected ? "" : ` Wells answer to the <a href="${CHK.link.gcd}" target="_blank" rel="noopener">groundwater district</a>.`}</p>`;
     cards.push(CHK_CARD("water", "Water and sewer", b, `PUC service areas (CCN), TCEQ water districts, NRCS soil survey, read ${today()}.`, {tag:"Public record", cta:`<a class="chk-cta" href="#quote" data-from="water" data-need="boundary">Survey for a utility easement or plat</a>`})); }
+  // Wetlands and streams (map screens): both layers were read and drawn but had no answer card
+  if(s.mapSelected){ const w = L.wet, h = L.water, names = h && h.status === "ok" ? [...new Set(h.names||[])].filter(Boolean) : []; let b;
+    if(!w || w.status === "wait") b = waitBody;
+    else if(w.status !== "ok") b = failBody("wetlands inventory");
+    else b = `<div><p class="chk-big">${wetPositive(w) ? `About ${wetPercent(w)} mapped wetland or water` : "No mapped wetlands"}</p><p>${wetPositive(w) ? esc(w.typesOnTract.join(", ")) : w.nearby ? "None on the selected lots. Some mapped nearby." : "None on or next to the selected lots."}</p></div>`;
+    b += !h || h.status === "wait" ? `<p>Streams: reading…</p>` : h.status !== "ok" ? `<p>Streams weren't read this time.</p>` : `<p>${h.crossing ? `Mapped stream or water body on the lots${names.length ? `: ${esc(names.join(", "))}` : ""}.` : "No mapped stream crosses the lots."}</p>`;
+    b += `<p class="chk-next">The inventory is drawn from aerials. A wetland consultant confirms what is on the ground.</p>`;
+    cards.push(CHK_CARD("wet", "Wetlands and streams", b, `USFWS National Wetlands Inventory and USGS hydrography, read ${today()}.`, {tag:"Public record", wait:!w || w.status === "wait"})); }
   // 3. Who governs this land
   { const j = L.juris, nr = X.near, r = s.refs || {}; let b = "";
     if(!j || j.status === "wait") b = waitBody;
     else { const inside = j.status==="ok" && (j.name || (s.sample && j.text && !/outside/i.test(j.text)));
       const cityName = j.name ? titleCase(j.name) : null;
       if(j.status !== "ok") b = failBody("city limits");
+      else if(s.mapSelected) b = `<p class="chk-big">${cityName ? "City of "+esc(cityName) : "Outside mapped city limits"}</p><p>At the reference point only. Confirm jurisdiction, city limits, zoning (if applicable), ETJ and platting rules across the entire selection.${noZoning(cityName)?" "+esc(noZoning(cityName)):""}</p>`;
       else if(inside) b = `<p class="chk-big">${cityName ? `City of ${esc(cityName)}` : esc(j.text)}</p><p>${noZoning(cityName) ? `Inside city limits. ${esc(noZoning(cityName))}.` : "Inside city limits: city zoning, platting and permits."}</p>`;
       else { const etj = nr && nr.status === "ok" && nr.nearest && nr.mi != null;
         b = `<p class="chk-big">${etj && nr.mi <= 5 ? `Unincorporated, ${fmt(nr.mi,1)} mi from ${esc(nr.nearest)}` : "Unincorporated county land"}</p>`
@@ -225,6 +239,10 @@ function roadWords(rd){ try { return roadText(rd, false); } catch(_){ return "Ro
 function dirtCard(s){
   const t = s.layers.terrain; if(!t || t.status === "wait") return CHK_CARD("dirt", "Dirt", waitBody, "USGS 3D Elevation Program lidar.", {tag:"Estimate"});
   const d = dirtAnswer(s);
+  // elevation read, lidar catalog silent: give the relief and slope that did come back, and say what is missing
+  if(!d.ok && s.mapSelected && t.status === "ok" && t.ok && t.grid && t.grid.lidar && t.grid.lidar.unknown)
+    return CHK_CARD("dirt", "Dirt", `<div><p class="chk-big">About ${fmt(t.relief,0)} ft of relief</p><p>Average slope about ${fmt(t.meanSlope,1)}%${t.fallDir ? `, falling ${esc(t.fallDir)}` : ""}.</p></div><p>Cut and fill aren't sized. The lidar catalog didn't answer, so we can't tell if this ground was flown with lidar. <button type="button" class="linkbtn" data-retry="terrain">Try again</button></p>`,
+      `USGS 3D Elevation Program at about ${fmt(t.cellFt,0)} ft, read ${today()}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
   if(!d.ok) return CHK_CARD("dirt", "Dirt", `<p class="chk-big">Not sized</p><p>${esc(d.why)}</p>`, `USGS 3D Elevation Program, read ${today()}.`, {tag:"Estimate", cta:`<a class="chk-cta" href="#quote" data-from="dirt" data-need="topo">Topographic survey quote</a>`});
   const small = d.cut < 100, cy = small ? "Under 100" : `${fmt(d.band[0])}–${fmt(d.band[1])}`, ld = small ? "A few" : `${fmt(d.loadBand[0])}–${fmt(d.loadBand[1])}`;
   const b = `<div class="dirt-nums"><div><b>${cy}</b><span>CY cut</span></div><div><b>${cy}</b><span>CY fill</span></div><div><b>about 0</b><span>net, balanced on site</span></div><div><b>${ld}</b><span>truck loads if hauled</span></div></div>`
@@ -236,7 +254,7 @@ function dirtCard(s){
 }
 function gradeLink(s){
   const base = (document.querySelector("[data-grade-url]") || {}).dataset ? (document.querySelector("[data-grade-url]")||{dataset:{}}).dataset.gradeUrl : null;
-  const url = base || (ON_SITE ? null : (BASE || "./") + "../grade/"); if(!url || s.sample || s.pin) return url && s.sample ? url : null;
+  const url = base || (ON_SITE ? null : (BASE || "./") + "../grade/"); if(!url || s.sample || s.pin || (s.mapSelected && s.unionOutline && (s.unionOutline.length!==1 || s.unionOutline[0].length!==1))) return url && s.sample ? url : null;
   const r = s.rings[0].map(s.P.i), step = Math.ceil(r.length/40);
   return url + "?outline=" + r.filter((_,i)=>i%step===0).map(([lng,lat])=>lat.toFixed(6)+","+lng.toFixed(6)).join(";");
 }
@@ -270,8 +288,8 @@ function ddItems(s){
     else if(ww.water && u.serve) add(`Ask ${u.serve} for a will-serve letter and where the nearest water and sewer lines are.`, "The district's operator or engineer", "TCEQ water districts");
     else if(ww.water) add("No water provider appears in the data checked. Verify options with the local utility or district.", "The groundwater conservation district", "PUC water CCN map");
     if(ww.sewer && !ww.sewer.length && !u.city && !u.serve) add("No sewer provider appears in the data checked. Confirm service or disposal options before lot layout.", "A licensed site evaluator; county septic office", "PUC sewer CCN map; NRCS soil survey");
-    if(u.taxDist) add(`The tract sits in ${u.taxDist}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
-  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(j.name && noZoning(titleCase(j.name))) add(`${titleCase(j.name)} has no zoning. Check the deed restrictions and the city's development rules (Chapter 42) for lot size, setbacks and use.`, "A title commitment (deed restrictions); the city planning department", "TxGIO city boundaries");
+    if(u.taxDist) add(s.mapSelected?`The reference point falls in mapped ${u.taxDist}. Verify service area, tax rate and bond status for each parcel.`:`The tract sits in ${u.taxDist}. Ask for its tax rate and bond status.`, "The district or the county tax office", "TCEQ water districts"); }
+  const j = L.juris, nr = X.near; if(j && j.status === "ok"){ if(s.mapSelected) add("Verify city limits, ETJ, platting and any zoning or other development rules for every selected parcel.", "City planning department and county development office", "TxGIO city boundaries (reference point only)"); else if(j.name && noZoning(titleCase(j.name))) add(`${titleCase(j.name)} has no zoning. Check applicable development rules and recorded restrictions with city planning and title.`, "A title commitment (deed restrictions); the city planning department", "TxGIO city boundaries");
     else if(j.name || (s.sample && j.text && !/outside/i.test(j.text))) add(`Confirm the zoning district and allowed uses with the ${j.name ? "City of " + titleCase(j.name) : "city"}.`, "City planning department (zoning verification letter)", "TxGIO city boundaries");
     else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(`Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
@@ -371,7 +389,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
    The stage goes full screen (or, where a browser has no element full screen, as an overlay), and its PDF button asks for
    name and email right there. */
 (function sheetLinks(){
-  const LYR = {flood:["flood"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
+  const LYR = {flood:["flood"], wet:["wet","water"], access:["road","adj"], dirt:["contours"]}; // only checks whose answer is drawn on the sheet; water/septic and who-governs have no matching layer
   const $i = id => document.getElementById(id), svg = () => $i("sheet");
   const focus = k => { const el = svg(); if(!el) return; const ls = LYR[k];
     el.querySelectorAll("[data-l]").forEach(g => g.classList.toggle("hot", !!ls && ls.includes(g.dataset.l)));
@@ -422,20 +440,22 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
     const n = !ask.elements.name.value ? ask.elements.name : !ask.elements.email.value ? ask.elements.email : ask.querySelector('button[type="submit"]'); setTimeout(() => n.focus({preventScroll:true}), go ? 450 : 0);
     if(typeof track === "function") track("packet_ask_open", {from}); }
   document.addEventListener("click", e => { const a = e.target.closest('a[href="#packet"]'); if(!a || e.defaultPrevented) return; e.preventDefault();
+    if(a.getAttribute("aria-disabled")==="true"){const msg=$i("lotReadiness");if(msg)msg.scrollIntoView({block:"nearest"});return;}
     const res = $i("results"), ready = typeof current !== "undefined" && current && res && !res.hidden;
     if(ready && (a.dataset.ask === "stage" || a.dataset.ask === "head")) openAsk(a.dataset.ask); else goPacket(); });
   const askWire = () => { const ask = $i("stageAsk"); if(!ask || ask._wired) return; ask._wired = true;
     ask.addEventListener("input", e => { if(e.target.getAttribute("aria-invalid") === "true") e.target.removeAttribute("aria-invalid"); });
-    ask.addEventListener("submit", e => { e.preventDefault(); const err = $i("stageAskErr"), name = ask.elements.name.value.trim(), email = ask.elements.email.value.trim();
+    ask.addEventListener("submit", e => { e.preventDefault(); if(ask.dataset.pending==="1")return; const err = $i("stageAskErr"), name = ask.elements.name.value.trim(), email = ask.elements.email.value.trim();
       const okMail = typeof validEmail === "function" ? validEmail(email) : /.+@.+\..+/.test(email), N = ask.elements.name, E = ask.elements.email;
       N.setAttribute("aria-invalid", String(!name)); E.setAttribute("aria-invalid", String(!okMail));
       if(!name || !okMail){ err.textContent = !name && !okMail ? "Add your name and an email address." : !name ? "Add your name." : email ? "That email doesn't look right. Check it, like name@company.com." : "Add an email address so we can send the PDF.";
         err.hidden = false; (!name ? N : E).focus(); return; }
       err.hidden = true; const rf = $i("reqForm"); if(!rf) return; rf.elements.name.value = name; rf.elements.email.value = email;
+      ask.dataset.pending="1"; const submit=ask.querySelector("button[type=submit]");submit.disabled=true;const release=()=>{delete ask.dataset.pending;submit.disabled=false};
       window.STAGE_ASK = true; const before = $i("reqDone");
-      const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); errWatch.disconnect(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
+      const watch = new MutationObserver(() => { if(before && !before.hidden){ watch.disconnect(); errWatch.disconnect(); release(); window.STAGE_ASK = false; ask.hidden = true; const d = $i("stageDone"); d.hidden = false; d.focus({preventScroll:true}); const pb = $i("btnStagePdf"); if(pb){ pb.textContent = "Download the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } } });
       if(before) watch.observe(before, {attributes:true, attributeFilter:["hidden"]});
-      const err2 = $i("reqErr"), errWatch = new MutationObserver(() => { if(err2 && !err2.hidden){ errWatch.disconnect(); watch.disconnect(); window.STAGE_ASK = false; err.innerHTML = err2.innerHTML; err.hidden = false; } });
+      const err2 = $i("reqErr"), errWatch = new MutationObserver(() => { if(err2 && !err2.hidden){ errWatch.disconnect(); watch.disconnect(); release(); window.STAGE_ASK = false; err.innerHTML = err2.innerHTML; err.hidden = false; } });
       if(err2) errWatch.observe(err2, {attributes:true, attributeFilter:["hidden"]});
       // both observers stay until the packet form settles (done or error, however long that takes); each disconnects the other
       if(rf.requestSubmit) rf.requestSubmit(); else rf.dispatchEvent(new Event("submit", {cancelable:true, bubbles:true})); });
@@ -445,7 +465,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
     const sv = $i("stageSave"); if(sv) sv.addEventListener("click", () => { closeStage().then(() => { const b = $i("btnSavePdf"); if(b) b.click(); }); }); };
   /* a new site starts with the stage's own ask closed and no "ready" state from the last one */
   globalThis.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
-    if(ask){ ask.hidden = true; ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
+    if(ask){ ask.hidden = true; delete ask.dataset.pending;const submit=ask.querySelector("button[type=submit]");if(submit)submit.disabled=false;ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
     if(pb){ pb.textContent = "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();

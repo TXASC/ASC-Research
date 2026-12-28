@@ -42,8 +42,8 @@ function paperFinding(s, key){
   if(!readKey){
     if(s.pin) return ["Pin screen", "No appraisal parcel matched", "The sheet covers the area around this pin. Choose a parcel or sketch the tract before treating these figures as parcel findings.", "Public maps · No parcel match"];
     return [`≈ ${acTxt(s.acres)} acres`, s.sample?"A first look at an industrial site":"The site at a glance",
-      "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
-      s.sketch?"User-drawn outline · Approximate area":"County appraisal mapping · Not a boundary determination"];
+      s.mapSelected ? (s.parcels.length===1 ? "One appraisal lot. " : `${s.parcels.length} appraisal lots, combined. The heavy line is the outside edge and the dashed lines are the lots. `)+"Pick a topic to see that record on the sheet." : "The heavy outline frames the screened area. Pick a topic to bring that layer forward without leaving the sheet.",
+      s.sketch?"User-drawn outline · Approximate area":"County appraisal mapping · Not a survey"];
   }
   const x=L[readKey], [title,src]=topics[key];
   if(!x || x.status==="wait") return ["Reading…",title,"We’re checking the source. Nothing is assumed while it loads.",src];
@@ -57,8 +57,8 @@ function paperFinding(s, key){
     if(x.shareFloodway>.005) detail += ` About ${fmt(x.shareFloodway*100,0)}% is mapped floodway.`;
     return [measure,"Mapped 1% annual-chance floodplain",detail,src+srcDate];
   }
-  if(key==="wetlands") return [x.share>.002?`≈ ${fmt(x.share*100,1)}%`:"No mapped overlap","Mapped wetland or water",
-    (x.share>.002?`The inventory overlaps ${area}. `:`No overlap was reported for ${area}. `)+"The inventory is not a field delineation.",src];
+  if(key==="wetlands") return [wetPositive(x)?(x.share<.001?"<0.1%":`≈ ${fmt(x.share*100,1)}%`):"No mapped overlap","Mapped wetland or water",
+    (wetPositive(x)?`The inventory overlaps ${area}. `:`No overlap was reported for ${area}. `)+"The inventory is not a field delineation.",src];
   if(key==="terrain") return [`≈ ${fmt(x.relief,0)} ft`,"From high ground to low",
     `Approximate elevation relief across ${area}. Average slope is about ${fmt(x.meanSlope,1)}%${x.fallDir?", generally falling "+x.fallDir:""}. This is not design-grade topography.`,src];
   if(x.sample) return ["Illustrative only",title,"This example doesn’t calculate road proximity. Run a live screen to see nearby mapped road lines.", "No road lookup for the sample"];
@@ -67,17 +67,16 @@ function paperFinding(s, key){
 function paperRender(s){
   if(!s)return;
   const [measure,title,detail,src]=paperFinding(s,paperKey);
-  paperGet("paperMeasure").textContent=measure;
-  paperGet("paperFinding").textContent=title;
-  paperGet("paperExplain").textContent=detail;
-  paperGet("paperSource").textContent=s.sample?"Illustrative sample · No live records":src;
+  const put=(id,value)=>{const e=paperGet(id);if(e.textContent!==value)e.textContent=value};
+  put("paperMeasure",measure);put("paperFinding",title);put("paperExplain",detail);put("paperSource",s.sample?"Illustrative sample · No live records":src);
   paperGet("paperEdition").textContent=s.sample?"Illustrative sample":`Prepared ${today()}`;
   paperGet("paperScale").textContent=s.pin?"Pin-area screen, not a parcel.":"No field measurements.";
   paperGet("paperCompare").hidden=!!s.pin;
 }
 function paperShareLink(s,key){
   const base = new URL(location.pathname,location.origin), q=base.searchParams;
-  if(s.sample) q.set("loc","sample:"+s.sampleId);
+  if(s.mapSelected){const u=new URL(shareURL(s));for(const [k,v] of u.searchParams)if(k!=="staff")q.set(k,v);}
+  else if(s.sample) q.set("loc","sample:"+s.sampleId);
   else if(s.sketch) q.set("sketch",s.sketchLL.map(([lng,lat])=>lat.toFixed(7)+","+lng.toFixed(7)).join(";"));
   else {
     if(s.pin){ q.set("loc",s.center.lat.toFixed(7)+","+s.center.lng.toFixed(7)); q.set("area","pin"); }
@@ -124,7 +123,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     sheetPortrait(); resetZoom();
     paperGet("paperWhole").setAttribute("aria-pressed",String(paperWhole));
   });
-  const another=()=>{const i=paperGet("loc"); i.focus({preventScroll:true}); i.select(); i.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
+  const another=()=>{if(window.LotMap){LotMap.showMap({fresh:true,focus:true});return}const i=paperGet("loc"); i.focus({preventScroll:true}); i.select(); i.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
   paperGet("paperAnother").addEventListener("click",another);
   paperGet("paperCompare").addEventListener("click",()=>{
     if(!current||current.pin)return;
@@ -133,7 +132,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       if(!addCurrentToList()){ const st=paperGet("paperShareStatus");st.hidden=false; st.textContent="Wait for the last layer to finish, then compare two sites."; return; }
     }
     if(LIST.length>1){ paperGet("shortlist").scrollIntoView({block:"start"}); return; }
-    another(); guide("First site saved. Screen another site, then add it to your short list to compare.", "ok");
+    another(); if(window.LotMap){ LotMap.say("First site saved. Pick the second one on the map, then generate."); return; }
+    guide("First site saved. Screen another site, then add it to your short list to compare.", "ok");
   });
   paperGet("layers").addEventListener("click",e=>{
     const b=e.target.closest("[data-k]"); if(!b || !current || b.dataset.k!==PAPER_FOCUS[paperKey] || LAYER_ON[b.dataset.k])return;
