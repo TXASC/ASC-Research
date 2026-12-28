@@ -447,6 +447,12 @@ function dedupeParcels(list){ const by = new Map();
     if(p.owner && !hit.owners.includes(p.owner)) hit.owners.push(p.owner);
     hit.stacked = (hit.stacked || 1) + 1; }
   return [...by.values()].map(q=>{ if(q.owners.length > 1) q.owner = `${q.owners[0]} + ${q.owners.length-1} MORE`; delete q.owners; return q; }); }
+/* A record drawn in several separate places becomes one entry per piece, so a click picks only connected land.
+   The roll's acreage and ID cover the whole record: acreage moves to recordAcres and the ID stays. */
+function splitRecord(p){ if(!p || p.pieces || !p.ringsLL || p.ringsLL.length < 2) return [p];
+  let g; try { const P = proj(centroidLL(p.ringsLL)); g = LotGeo.pieces(p.ringsLL.map(r=>r.map(P.f))); } catch(_){ return [p]; }
+  return g.length < 2 ? [p] : g.map((ix,i)=>({...p, ringsLL:ix.map(k=>p.ringsLL[k]), piece:i+1, pieces:g.length, recordAcres:p.legalAcres, legalAcres:null})); }
+const pieceNote = p => p && p.pieces ? `One of ${p.pieces} separate pieces on this appraisal record${p.recordAcres?`, ${acTxt(p.recordAcres)} acres in all`:""}` : "";
 async function fetchNeighbors(env, exceptOid){ return dedupeParcels(await fetchNeighborsRaw(env, exceptOid)); }
 async function fetchNeighborsRaw(env, exceptOid){
   const fb = fallbackFor({lng:(env[0]+env[2])/2, lat:(env[1]+env[3])/2});
@@ -988,9 +994,9 @@ async function screenLayers(s, only){
       const renv = [Math.min(ra[0],rb[0]), Math.min(ra[1],rb[1]), Math.max(ra[0],rb[0]), Math.max(ra[1],rb[1])];
       const [r, rw] = await Promise.all([fetchRoads(renv, n), fetchRowWidths(renv).catch(()=>[])]); s._rowRec = rw.map(x=>({w:x.w, path:x.pathLL.map(s.P.f)})); const rr = r.map(x=>({...x, path:x.pathLL.map(s.P.f)})); rr.src = r.src; return roadStats(s, rr); }),
     job("adj", async()=>{ if(s.sketch) return {items:[]}; const pad = 0.15, w = b[0]-a[0], h = b[1]-a[1];
-      const nb = await fetchNeighbors([a[0]+w*pad, a[1]+h*pad, b[0]-w*pad, b[1]-h*pad], s.oid);
-      const ids = new Set(s.parcels.map(p=>p.oid));
-      const items = nb.filter(n=>!ids.has(n.oid)).slice(0,220).map(n=>({...n, rings:toFt(n.ringsLL)}));
+      const nb = await fetchNeighbors([a[0]+w*pad, a[1]+h*pad, b[0]-w*pad, b[1]-h*pad], s.mapSelected ? null : s.oid);
+      const pid = p => p.oid+(p.piece?"#"+p.piece:""), ids = new Set(s.parcels.map(pid));
+      const items = (s.mapSelected ? nb.flatMap(splitRecord) : nb).filter(n=>!ids.has(pid(n))).slice(0,220).map(n=>({...n, oid:pid(n), rings:toFt(n.ringsLL)}));
       markAdjoiners(s, items); return {items}; })
   ];
   // deed references from the county record, best effort; never part of the layer count
@@ -1431,7 +1437,7 @@ function notesColumn(s, T){
   else if(s.sketch) para(s.parent ? `Outline sketched on the Site Screen page, part of appraisal parcel ${s.parent.propId||""} (${acTxt(s.parent.acres)} ac drawn). No record is attached to the outline itself.` : "Outline sketched on the Site Screen page. No appraisal record is attached to it.");
   else if(s.parcels?.length>1){ para(`Combined screen of ${s.parcels.length} appraisal parcels. Individual appraisal IDs, situs addresses, descriptions and mapped acreage are in the accompanying parcel register.`); if(s.counties?.length>1)para("Counties: "+s.counties.join(" / ")); if(!s.mapSelected)for(const p of s.parcels.slice(0,Math.min(3,s.parcels.length))) para([p.propId||p.oid,p.situs||"No situs address",p.legal||"Legal not listed"].join(" · ")); }
   else { para(s.legal ? String(s.legal) : "No legal description on the appraisal roll for this parcel.");
-    y += 2; para([s.propId && "Appraisal ID " + s.propId, s.county && titleCase(s.county) + " County", s.taxYear && "Tax year " + s.taxYear].filter(Boolean).join(" · ")); }
+    y += 2; para([s.propId && "Appraisal ID " + s.propId, s.county && titleCase(s.county) + " County", s.taxYear && "Tax year " + s.taxYear].filter(Boolean).join(" · ")); if(s.mapSelected && s.parcels?.[0]?.pieces) para(pieceNote(s.parcels[0]) + ". This sheet covers this piece only."); }
   if(!s.sample && !s.pin){ const a = acreage(s); y += 2; para("ACREAGE BY SOURCE: " + a.rows.map(([l,v])=>`${l} ${acTxt(v)} ac`).join("; ") + "; county appraisal record not read."); if(a.gap){ y += 1; para("NOTE: " + a.gap); } }
   y += 6; widen();
   head("SOURCES AND DATES"); widen();
@@ -1727,7 +1733,7 @@ function siteFromSelectedParcels(list){
   const s=newSite({sample:false, mapSelected:true, preparedAt:new Date().toISOString(), kind:"Map",input:`${at.lat.toFixed(7)}, ${at.lng.toFixed(7)}`, label:null,geo:null,center,P,
     rings,parts:many?parts:undefined,unionOutline:outline,parcels:list.slice(),added:list.slice(1).map(p=>p.oid),
     oid:a.oid,county:a.county,counties,source:a.source,taxYear:a.taxYear,situs:a.situs,legal:many?null:a.legal,
-    legalAcres:many?null:a.legalAcres,propId:list.map(p=>p.propId).filter(Boolean).join(", ")});
+    legalAcres:many?null:a.legalAcres,propId:[...new Set(list.map(p=>p.propId).filter(Boolean))].join(", ")});
   s.areaSqft=LotGeo.area(outline);s.acres=ac(s.areaSqft);
   // several lots: street address only, so "1505 Oak Lawn Ave and 2 adjoining lots" fits the sheet's title block. The city and county have their own line.
   const name=a.situs||"Appraisal parcel "+(a.propId||a.oid);
@@ -1903,7 +1909,7 @@ function shareURL(s){ const base = location.origin + location.pathname;
 /* ===== Short list (this browser only) ===== */
 function loadList(){ try { return JSON.parse(localStorage.getItem("ascScreenListPaperV1")||"[]"); } catch(e){ return []; } }
 function saveList(){ try { localStorage.setItem("ascScreenListPaperV1", JSON.stringify(LIST)); } catch(e){} renderList(); updPacketForm(); }
-const listKey = s => s.sample ? "sample:"+s.sampleId : s.pin ? `pin:${s.center.lat.toFixed(6)},${s.center.lng.toFixed(6)}` : s.sketch ? "sketch:"+(s.sketchLL||[]).map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";") : "p:"+s.parcels.map(p=>p.oid).sort().join("+");
+const listKey = s => s.sample ? "sample:"+s.sampleId : s.pin ? `pin:${s.center.lat.toFixed(6)},${s.center.lng.toFixed(6)}` : s.sketch ? "sketch:"+(s.sketchLL||[]).map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";") : "p:"+s.parcels.map(p=>p.oid+(p.piece?"#"+p.piece:"")).sort().join("+");
 function mainSoil(units){ if(!units || !units.length) return null; const nm = u => u.name.split(",")[0];
   if(/^urban land/i.test(units[0].name)){ const nx = units.find(u=>!/^urban land/i.test(u.name)); return nx ? `${nm(nx)} (~${fmt(nx.share*100,0)}%; rest mapped as urban land)` : "Mapped as urban land only"; }
   return `${nm(units[0])} (~${fmt(units[0].share*100,0)}%)`; }
