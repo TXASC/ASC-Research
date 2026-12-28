@@ -23,13 +23,15 @@
 <meta name="twitter:title" content="Site Screen | Adams Surveying Company">
 <meta name="twitter:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
 <meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/paper-preview.jpg">
+<link rel="preconnect" href="https://feature.geographic.texas.gov" crossorigin>
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=6">
+<link rel="stylesheet" href="lot-map.css?v=10">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -106,7 +108,7 @@
       <div class="stage-head">
         <div class="res-head">
           <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span><button id="lotMobileBack" type="button" class="lot-mobile-back">← Map</button></p>
-          <h2 class="res-title" id="resTitle">Site</h2>
+          <h1 class="res-title" id="resTitle">Site</h1>
           <p class="res-sub" id="resSub"></p>
           <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
           <p class="res-rec" id="resRec" hidden></p>
@@ -152,18 +154,18 @@
           <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
           </div>
           <span id="lotSheetImagery" class="lot-sheet-imagery" role="status" hidden></span><button type="button" id="lotRetryImage" class="linkbtn small" hidden>Retry imagery</button><span class="vb-gap"></span>
-          <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
-          <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
-        </div>
-        <div class="sheet-wrap" id="sheetWrap">
-          <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
-          <div class="cursor-hud" id="cursorHud" hidden></div>
           <div class="zoombar" id="zoomBar" aria-label="Zoom the sheet">
             <button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button>
             <span class="zlev" id="zLev" aria-live="polite">100%</span>
             <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
             <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
           </div>
+          <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
+          <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
+        </div>
+        <div class="sheet-wrap" id="sheetWrap">
+          <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
+          <div class="cursor-hud" id="cursorHud" hidden></div>
           <div class="sketchbar" id="sketchBar" hidden>
             <span>Click the sheet to place corners. <strong id="sketchCount">0</strong> placed.</span>
             <button class="btn btn-small" type="button" id="sketchUndo">Undo</button>
@@ -177,7 +179,7 @@
           <button class="lot-model-rotate" type="button" id="lotModelRotate" aria-pressed="false">Rotate</button>
           <p class="model-cap" id="modelCap"></p>
         </div>
-        <details class="paper-advanced"><summary>Map layers</summary><div class="layers" id="layers" aria-label="Layers"></div></details>
+        <div class="layers lot-layers" id="layers" role="group" aria-label="Map layers"></div>
         <p class="sheet-note paper-note">Appraisal lines and public map data. Not a survey. <span id="paperScale"></span></p>
       </div>
       <aside class="paper-docket" aria-labelledby="paperFinding">
@@ -212,7 +214,7 @@
       </div>
     </section>
 
-    <section class="breakdown res-side" id="breakdown" aria-labelledby="chkH">
+    <section class="breakdown res-side" id="breakdown" aria-label="Findings and records">
         <div class="insights" id="insights" aria-live="polite"></div>
         <section class="checks" id="checks" aria-labelledby="chkH">
           <div class="checks-head">
@@ -486,12 +488,12 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks-webops-paper.js?v=4"></script>
-<script src="screen-webops-dec17.js?v=13"></script>
-<script src="paper-review.js?v=4"></script>
+<script src="checks-webops-paper.js?v=5"></script>
+<script src="screen-webops-dec17.js?v=14"></script>
+<script src="paper-review.js?v=5"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js"></script>
-<script src="lot-map.js?v=6"></script>
+<script src="lot-map.js?v=7"></script>
 </body>
 </html>
