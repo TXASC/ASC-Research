@@ -1366,13 +1366,14 @@ function sheetLabels(s, T, aerialOn){
   // adjoiners: only parcels that share a boundary line with the tract
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok" && !s.pin && !s.sample){
-    for(const n of adjoinersOf(s).slice(0,12)){ const lines = recordLines(n, s.county).flatMap(splitRecord).map(l=>[l.length > 34 ? l.slice(0,33)+"…" : l, LS.rec]); if(!lines.length) continue;
+    const named = new Set(); // a record in several pieces is labeled once, on its longest shared line
+    for(const n of adjoinersOf(s).filter(n=>{ if(!n.piece) return true; const k = String(n.oid).split("#")[0]; return !named.has(k) && named.add(k); }).slice(0,12)){ const lines = recordLines(n, s.county).flatMap(splitRecord).map(l=>[l.length > 34 ? l.slice(0,33)+"…" : l, LS.rec]); if(!lines.length) continue;
       const [w, h] = boxOf(lines);
       const [mx,my,ux,uy] = n.adjMid, eps = 3, nrm = inRings(mx - uy*eps, my + ux*eps, n.rings) ? [-uy, ux] : [uy, -ux];
       let placed = false;
       for(const k of [1, 1.7, 2.5]){ const off = (Math.abs(nrm[0])*w/2 + Math.abs(nrm[1])*h/2 + 8)*k/T.k, x = mx + nrm[0]*off, y = my + nrm[1]*off, X = T.X(x), Y = T.Y(y);
         if(inRings(x, y, n.rings) && !inTract(s, x, y) && inDraw(X, Y, w, h) && free(X, Y, w, h)){ boxes.push([X, Y, w, h]); block(X, Y, lines); placed = true; break; } }
-      if(!placed){ const [cx,cy] = interiorPoint(n.rings), X = T.X(cx), Y = T.Y(cy); if(inDraw(X, Y, w, h) && free(X, Y, w, h)){ boxes.push([X, Y, w, h]); block(X, Y, lines); } } } }
+      if(!placed){ const [cx,cy] = interiorPoint(n.rings), X = T.X(cx), Y = T.Y(cy); if(!inTract(s, cx, cy) && inDraw(X, Y, w, h) && free(X, Y, w, h)){ boxes.push([X, Y, w, h]); block(X, Y, lines); } } } }
   // roads: one label per named road, on its centerline near the tract, with R.O.W. width when known
   const rd = L.road; s._roadLabels = [];
   if(LAYER_ON.road && rd && rd.status==="ok" && rd.roads.length && !s.sample){
