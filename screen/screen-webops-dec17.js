@@ -2555,7 +2555,7 @@ function init(){
     const q = new URLSearchParams(location.search), l = q.get("loc");
     if(l) fromLoc(q);
     else if(q.get("sketch")) location.reload();
-    else { ++RUN; current=null; if(window.LotMap)LotMap.register(null); $("#results").hidden=true; document.body.classList.remove("has-results"); const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
+    else { ++RUN; current=null; if(window.LotMap){LotMap.register(null);LotMap.showMap({fresh:true})} $("#results").hidden=true; document.body.classList.remove("has-results"); const h = document.getElementById("h1"); if(h) h.scrollIntoView({behavior:"smooth", block:"start"}); } });
   // deep links: ?loc=…&type=…&stage=…  or ?sketch=lat,lng;…
   const u = new URLSearchParams(location.search);
   if(u.get("type") && ICON[u.get("type")]) setType(u.get("type"), true);

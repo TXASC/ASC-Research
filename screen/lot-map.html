@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="lot-browse">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,9 +29,9 @@
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=3">
+<link rel="stylesheet" href="lot-map.css?v=5">
 </head>
-<body class="lot-map-page">
+<body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
 
 <header class="hdr" id="hdr">
@@ -52,16 +52,16 @@
 </header>
 
 <main>
+<button id="lotBack" class="lot-back" type="button" hidden>← Back to map</button>
 <section class="lot-hero" aria-labelledby="h1">
-  <div id="lotMap" aria-label="Texas appraisal parcel selection map"></div>
+  <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
-    <p class="lot-brand">SITE SCREEN <span class="lot-preview">REVIEW · NO FORMS SENT</span></p>
-    <h1 id="h1">Screen any Texas site.</h1>
-    <p class="lot-intro">Find a Texas property. Select adjoining appraisal parcels to screen together.</p>
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras">Examples &amp; tools</button></div>
+    <p class="lot-intro">Search or click any outlined parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-      <input id="loc" name="loc" inputmode="text" placeholder="Address, pin, coordinates or plus code">
+      <input id="loc" name="loc" inputmode="text" placeholder="Address, coordinates or pin">
       <button type="submit" id="go" class="btn btn-red"><span>Find</span></button>
     </form>
     <div id="notice" class="lot-notice" hidden><p id="noticeText" role="alert"></p><button id="retryParcel" type="button" class="lot-inline" hidden>Retry lookup</button></div>
@@ -69,16 +69,17 @@
   </div>
   <div class="lot-tools" aria-label="Map controls"><button type="button" id="lotLocate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button type="button" id="lotFit" hidden title="Fit selected parcels" aria-label="Fit selected parcels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
   <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button></div>
+  <div class="lot-map-key" aria-hidden="true"><span><i class="lot-key-line"></i> Appraisal parcel</span><span><i class="lot-key-selected"></i> Selected</span></div>
   <aside class="lot-selection" id="lotSelection" aria-label="Selected appraisal parcels">
     <div class="lot-selection-head"><div><p id="lotCount" class="lot-label">Your selection</p><div id="lotAcres" class="lot-acres">Select a parcel</div></div><div class="lot-edit"><button type="button" id="lotUndo" class="lot-inline" hidden>Undo</button><button type="button" id="lotClear" class="lot-inline" hidden>Clear</button></div></div>
-    <p id="lotAddress" class="lot-address">Click a parcel on the map or find an address.</p>
+    <p id="lotAddress" class="lot-address">Click an outlined parcel to start.</p>
     <div id="lotIssue" class="lot-issue" role="status" hidden><span id="lotIssueText"></span><button type="button" id="lotReplace" class="lot-inline" hidden>Start a new selection here</button></div>
     <details id="lotDetails"><summary>Parcel list <span id="lotDetailsCount"></span></summary><div class="lot-list" id="lotSelected"></div><p class="lot-list-label" id="lotNearbyLabel">Nearby parcels in view</p><div class="lot-list" id="lotNearby"></div></details>
     <button type="button" id="lotGenerate" class="btn btn-red" disabled>Generate Site Screen</button>
-    <p id="lotImageStatus" class="lot-footnote" role="status" hidden></p><p class="lot-footnote">Free first look. Appraisal lines, not a survey.</p>
+    <p id="lotImageStatus" class="lot-footnote" role="status" hidden></p><p class="lot-footnote">Appraisal lines, not a survey.</p>
   </aside>
 </section>
-<div class="lot-after wrap">
+<div class="lot-after wrap" id="lotExtras">
   <p><strong>Explore a known site</strong> <span id="samples"></span></p>
   <button type="button" class="linkbtn" id="bulkToggle">Screen several locations</button>
   <div class="bulk" id="bulk" hidden>
@@ -473,11 +474,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="checks-webops-paper.js?v=4"></script>
-<script src="screen-webops-dec17.js?v=11"></script>
-<script src="paper-review.js?v=2"></script>
+<script src="screen-webops-dec17.js?v=12"></script>
+<script src="paper-review.js?v=3"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js"></script>
-<script src="lot-map.js?v=3"></script>
+<script src="lot-map.js?v=5"></script>
 </body>
 </html>

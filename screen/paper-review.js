@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     sheetPortrait(); resetZoom();
     paperGet("paperWhole").setAttribute("aria-pressed",String(paperWhole));
   });
-  const another=()=>{const i=paperGet("loc"); i.focus({preventScroll:true}); i.select(); i.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
+  const another=()=>{if(window.LotMap){LotMap.showMap({fresh:true,focus:true});return}const i=paperGet("loc"); i.focus({preventScroll:true}); i.select(); i.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
   paperGet("paperAnother").addEventListener("click",another);
   paperGet("paperCompare").addEventListener("click",()=>{
     if(!current||current.pin)return;
