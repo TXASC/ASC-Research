@@ -99,3 +99,13 @@
   .lot-address{margin:6px 0 8px;font-size:13px}
   .lot-selection details{padding-top:5px;margin:6px 0 9px}
 }
+.lot-map-page #sheetStage>#lotPrint{grid-column:1/-1;order:8;width:100%;max-width:none;padding:16px 0;margin:12px 0 0}
+.lot-map-page #lotPrint h2{font:500 24px "Source Serif 4",Georgia,serif;margin:0}
+@media print{
+ .lot-map-page #sheetStage .sheet-wrap{box-shadow:none!important;border:0!important;outline:0!important}
+ .lot-map-page #sheetStage>#lotPrint{break-before:page;break-after:page;margin:0;padding:12px 6px;max-width:none;width:100%}
+ .lot-map-page .paper-advanced,.lot-map-page .b-card.navy,.lot-map-page .lot-register-head button{display:none!important}
+ .lot-map-page #lotPrint table{font-size:11pt}
+ .lot-map-page #lotPrint h2{font-size:25pt;color:#111}
+ .lot-map-page #lotPrint p{font-size:11pt;color:#222}
+}

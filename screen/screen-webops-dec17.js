@@ -1380,9 +1380,9 @@ function notesColumn(s, T){
   let y = DY + 8, colX = NX, colW = NW;
   const LH = 9.4*K, FS = 7.3*K;
   const head = h => { if(y - 8*K < zoneB && colX < zoneL) y = Math.max(y, zoneB + 8*K); o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${8*K}" font-weight="600" fill="#111" text-decoration="underline">${esc(h)}</text>`); y += 11*K; };
-  const avail = ind => ((y - FS < zoneB && colX < zoneL) ? Math.min(colW, zoneL - colX) : colW) - ind;
+  const avail = ind => ((y - FS < zoneB && colX < zoneL) ? Math.min(colW, zoneL - colX) : colW) - ind - (s.mapSelected?9:0);
   const para = (txt, ind=0) => { let line = "";
-    const flush = () => { o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${esc(line)}</text>`); y += LH; line = ""; };
+    const flush = () => { const length=s.mapSelected && line ? ` textLength="${Math.max(1,Math.min(textW(line,FS),avail(ind))).toFixed(1)}" lengthAdjust="spacingAndGlyphs"`:""; o.push(`<text x="${colX+ind}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a"${length}>${esc(line)}</text>`); y += LH; line = ""; };
     for(const w of String(txt).split(/\s+/).filter(Boolean)){ const tl = line ? line + " " + w : w; if(line && textW(tl, FS) > avail(ind)) { flush(); line = w; } else line = tl; }
     if(line) flush(); };
   const num = (k, txt) => { o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">${k}.</text>`); para(txt, 10*K); y += 2.5*K; };
@@ -1391,7 +1391,7 @@ function notesColumn(s, T){
   if(s.sample) para("Illustrative sample tract. Shapes, figures and record data are examples only.");
   else if(s.pin) para(`No appraisal parcel was found at the pin (${s.center.lat.toFixed(6)}, ${s.center.lng.toFixed(6)}). Layers were read for a ${PIN_R}-ft radius around it. This is not a tract.`);
   else if(s.sketch) para(s.parent ? `Outline sketched on the Site Screen page, part of appraisal parcel ${s.parent.propId||""} (${acTxt(s.parent.acres)} ac drawn). No record is attached to the outline itself.` : "Outline sketched on the Site Screen page. No appraisal record is attached to it.");
-  else if(s.parcels?.length>1){ para(`Combined screen of ${s.parcels.length} appraisal parcels. Individual appraisal IDs, situs addresses, descriptions and mapped acreage are in the accompanying parcel register.`); if(s.counties?.length>1)para("Counties: "+s.counties.join(" / ")); for(const p of s.parcels.slice(0,Math.min(3,s.parcels.length))) para([p.propId||p.oid,p.situs||"No situs address",p.legal||"Legal not listed"].join(" · ")); }
+  else if(s.parcels?.length>1){ para(`Combined screen of ${s.parcels.length} appraisal parcels. Individual appraisal IDs, situs addresses, descriptions and mapped acreage are in the accompanying parcel register.`); if(s.counties?.length>1)para("Counties: "+s.counties.join(" / ")); if(!s.mapSelected)for(const p of s.parcels.slice(0,Math.min(3,s.parcels.length))) para([p.propId||p.oid,p.situs||"No situs address",p.legal||"Legal not listed"].join(" · ")); }
   else { para(s.legal ? String(s.legal) : "No legal description on the appraisal roll for this parcel.");
     y += 2; para([s.propId && "Appraisal ID " + s.propId, s.county && titleCase(s.county) + " County", s.taxYear && "Tax year " + s.taxYear].filter(Boolean).join(" · ")); }
   if(!s.sample && !s.pin){ const a = acreage(s); y += 2; para("ACREAGE BY SOURCE: " + a.rows.map(([l,v])=>`${l} ${acTxt(v)} ac`).join("; ") + "; county appraisal record not read."); if(a.gap){ y += 1; para("NOTE: " + a.gap); } }
@@ -1419,7 +1419,7 @@ function notesColumn(s, T){
   if(so && so.status==="ok" && so.units.length) sd.push(`Main soil: ${so.units[0].name.split(",")[0]} (~${fmt(so.units[0].share*100,0)}%, hydrologic group ${so.units[0].hyd||"n/a"}).`);
   if(pw && pw.status==="ok") sd.push(pw.nearest ? lineDistText(pw.nearest.d) + "." : `No transmission line mapped within ${s.powerMi||CONFIG.powerRadiusMi} mi.`);
   const rd = L.road; if(rd && rd.status==="ok") sd.push(roadText(rd) + ".");
-  if(j && j.status==="ok") sd.push(j.text ? j.text : j.name ? `Inside mapped city limits of ${titleCase(j.name)}. Not a zoning finding.` : "Outside mapped city limits; an ETJ may still apply.");
+  if(j && j.status==="ok") sd.push((s.mapSelected?"At the screen reference point: ":"")+(j.text ? j.text : j.name ? `Inside mapped city limits of ${titleCase(j.name)}. Not a zoning finding.` : "Outside mapped city limits; an ETJ may still apply."));
   if(!s.sample){ const miss = STEPS.filter(([k])=>k!=="parcel" && L[k] && L[k].status==="fail").map(x=>x[1]), wait = STEPS.filter(([k])=>k!=="parcel" && (!L[k] || L[k].status==="wait")).map(x=>x[1]);
     if(miss.length) sd.push(`Not available when drawn: ${miss.join(", ")}. Nothing was assumed for these.`); if(wait.length) sd.push(`Still loading when drawn: ${wait.join(", ")}.`); }
   sd.forEach(x=>{ o.push(`<text x="${colX}" y="${y}" font-family="${SF}" font-size="${FS}" fill="#1a1a1a">•</text>`); para(x, 8); y += 1; widen(); });
@@ -1695,7 +1695,7 @@ async function screenParcels(list,{replace=false}={}){
 async function screen(raw, {quiet=false,prepared=null,replace=false}={}){
   const my = ++RUN, t0 = performance.now(); if(SKETCH) endSketch(); note(null); $("#noticePicks").hidden = true;
   current = null; $("#results").hidden = true; document.body.classList.remove("has-results"); $("#sheetWrap").classList.remove("scanning");
-  const go = $("#go"), gl = go.querySelector("span"); go.disabled = true; gl.textContent = "Screening…";
+  const go = $("#go"), gl = go.querySelector("span"); go.disabled = true; gl.textContent = prepared ? "Find" : "Screening…";
   // the box and the address bar always name the site being screened, even if this screen fails
   if(!prepared && !/^sample:/.test(raw.trim())){ $("#loc").value = raw; safeNav(location.pathname + "?" + qs({loc:raw, ...(TYPE?{type:TYPE}:{}), stage:STAGE})); }
   resetMonitor(); relock();
@@ -2541,7 +2541,7 @@ function init(){
       bar.hidden = !(small && !res.hidden && r.top < -400 && r.bottom > innerHeight && !(qIn && !q.hidden)); }
     addEventListener("scroll", tick, {passive:true}); addEventListener("resize", tick); } }
   // phones: a placeholder that fits the box
-  if(matchMedia("(max-width: 560px)").matches){ const li = $("#loc"); if(li) li.placeholder = "Address, pin or map link"; }
+  if(matchMedia("(max-width: 560px)").matches){ const li = $("#loc"); if(li) li.placeholder = window.LotMap?"Address, pin or plus code":"Address, pin or map link"; }
   // Back and Forward between screened sites re-run the site in the address bar; Back past the first returns to the hero
   // (the same path as a deep link, so an assemblage's added parcels come back too)
   if(window.LotMap)LotMap.init();

@@ -53,7 +53,7 @@ window.LotMap=(()=>{
       if(!canAdd(p)){issue("This parcel does not share enough mapped edge with the selection.",p);return false}remember();selection=[...selection,p]}
     markDirty();issue("");update();return true;
   }
-  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const phone=matchMedia("(max-width:700px)").matches, size=map.getSize();map.fitBounds(b,{paddingTopLeft:phone?[16,16]:[Math.min(300,size.x*.22),140],paddingBottomRight:phone?[70,16]:[Math.min(310,size.x*.22),120],maxZoom:19,animate:animate&&!motion()})}
+  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const phone=matchMedia("(max-width:700px)").matches, size=map.getSize();map.fitBounds(b,{paddingTopLeft:phone?[16,16]:[Math.min(300,size.x*.22),Math.min(288,size.y*.35)],paddingBottomRight:phone?[70,16]:[Math.min(310,size.x*.22),42],maxZoom:19,animate:animate&&!motion()})}
   async function identify(geom,type,extent,signal){
     const s=new URLSearchParams({geometry:geom,geometryType:type,sr:"4326",layers:"all:0",tolerance:"0",mapExtent:extent,imageDisplay:"800,800,96",returnGeometry:"true",maxAllowableOffset:"0.000002",f:"json"});
     const controller=new AbortController(),abort=()=>controller.abort();if(signal)signal.addEventListener("abort",abort,{once:true});
@@ -131,7 +131,7 @@ window.LotMap=(()=>{
     if(pts.length!==expected.length||(identities.length&&identities.length!==expected.length)||pts.length>LotGeo.LIMIT||pts.some(p=>p.length!==2||p.some(n=>!Number.isFinite(n)))){note("This shared parcel selection is incomplete. No partial screen was generated.");return true}
     current=null;++RUN;el("results").hidden=true;register(null);setBusy(true);try{const result=await Promise.all(pts.map(([lat,lng])=>at({lat,lng})));
       const ps=result.map((hits,i)=>hits.find(p=>String(p.oid)===expected[i]&&(!identities.length||encodeURIComponent(String(p.county||"").toUpperCase()+"|"+String(p.propId||""))===identities[i])));if(ps.some(p=>!p)||!LotGeo.connected(parts(ps)))throw Error("not restored");
-      selection=ps;fit(ps);if(typeof paperFromLink==="function")paperFromLink(q);const restored=await screenParcels(ps,{replace:true});if(restored&&q.get("finding")){const u=new URL(shareURL(restored));u.searchParams.set("finding",q.get("finding"));u.hash="site-brief";safeReplace(null,"",u.toString())}
+      selection=ps;el("loc").value=label(ps[0]);fit(ps);if(typeof paperFromLink==="function")paperFromLink(q);const restored=await screenParcels(ps,{replace:true});if(restored&&q.get("finding")){const u=new URL(shareURL(restored));u.searchParams.set("finding",q.get("finding"));u.hash="site-brief";safeReplace(null,"",u.toString())}
     }catch(_){current=null;el("results").hidden=true;note("The exact parcels in this link could not be restored. No partial results were generated. Try the original link again.",true)}
     finally{setBusy(false)}return true
   }
