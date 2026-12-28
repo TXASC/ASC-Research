@@ -3,8 +3,8 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
 const G = require("../screen/lot-geometry.js");
 const src = fs.readFileSync(path.join(__dirname, "../screen/screen-webops-dec17.js"), "utf8");
-const from = src.indexOf("function splitRecord"), code = src.slice(from, src.indexOf("async function fetchNeighbors(env", from));
-const splitRecord = vm.runInNewContext(code + "\nsplitRecord", {LotGeo:G, proj:()=>({f:p=>p}), centroidLL:()=>({}), acTxt:String});
+const from = src.indexOf("function splitPieces"), code = src.slice(from, src.indexOf("async function fetchNeighbors(env", from));
+const splitPieces = vm.runInNewContext(code + "\nsplitPieces", {LotGeo:G, proj:()=>({f:p=>p}), centroidLL:()=>({}), acTxt:String});
 const box = (x, y, w=100, h=100) => [[x,y],[x,y+h],[x+w,y+h],[x+w,y],[x,y]];
 
 test("pieces apart from each other are separate, whatever the gap", () => {
@@ -18,8 +18,13 @@ test("a hole stays with its outline", () => {
   assert.deepEqual(G.pieces([box(0,0), box(40,40,20,20), box(900,0)]), [[0,1],[2]]);
 });
 test("a split record keeps its ID, moves the roll acreage off the piece, and never counts as adjoining itself", () => {
-  const rec = {oid:"7", propId:"A1", legalAcres:30.8, ringsLL:[box(0,0), box(900,0)]}, ps = splitRecord(rec);
+  const rec = {oid:"7", propId:"A1", legalAcres:30.8, ringsLL:[box(0,0), box(900,0)]}, ps = splitPieces(rec);
   assert.equal(ps.length, 2); assert.deepEqual(Array.from(ps, p => [p.propId, p.piece, p.pieces, p.legalAcres, p.recordAcres].join()), ["A1,1,2,,30.8","A1,2,2,,30.8"]);
-  assert.equal(G.adjoins(ps[0].ringsLL, ps[1].ringsLL), false); assert.equal(splitRecord(ps[0]).length, 1);
+  assert.equal(G.adjoins(ps[0].ringsLL, ps[1].ringsLL), false); assert.equal(splitPieces(ps[0]).length, 1);
 });
-test("an ordinary lot is untouched", () => { const p = {oid:"1", legalAcres:1, ringsLL:[box(0,0)]}; assert.equal(splitRecord(p)[0], p); });
+test("an ordinary lot is untouched", () => { const p = {oid:"1", legalAcres:1, ringsLL:[box(0,0)]}; assert.equal(splitPieces(p)[0], p); });
+test("the page's scripts parse together: no name is declared twice", () => {
+  const dir = path.join(__dirname, "../screen"), html = fs.readFileSync(path.join(dir, "lot-map.html"), "utf8");
+  const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).filter(f => !f.includes("vendor/"));
+  assert.ok(files.length >= 5); new vm.Script(files.map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n;\n"));
+});

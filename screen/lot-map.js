@@ -82,10 +82,10 @@ window.LotMap=(()=>{
   }
   // Viewport data is never written to CacheStorage. The response includes appraisal ownership;
   // only normalized records are retained in memory, and owner names never render in this map.
-  const normalized=j=>dedupeParcels((j.results||[]).map(normParcel).filter(valid)).flatMap(splitRecord);
+  const normalized=j=>dedupeParcels((j.results||[]).map(normParcel).filter(valid)).flatMap(splitPieces);
   async function at(p,raw=false){const d=.002,extent=[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",");
     const j=await identify(p.lng+","+p.lat,"esriGeometryPoint",extent);
-    if(LotGeo.capped(j))throw Error("Parcel lookup incomplete");return (raw?(j.results||[]).map(normParcel).filter(valid).flatMap(splitRecord):normalized(j)).filter(q=>inRings(p.lng,p.lat,q.ringsLL));
+    if(LotGeo.capped(j))throw Error("Parcel lookup incomplete");return (raw?(j.results||[]).map(normParcel).filter(valid).flatMap(splitPieces):normalized(j)).filter(q=>inRings(p.lng,p.lat,q.ringsLL));
   }
   async function retrying(fn,tries=3){for(let n=1;;n++){try{return await fn()}catch(e){if(n>=tries)throw e;await sleep(400*n)}}}
   async function closest(p){const d=.0018,b=[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",");
@@ -147,7 +147,7 @@ window.LotMap=(()=>{
       const exactAddress=p.kind==="Address"&&p.askNum?hits.filter(h=>situsMatches(h.situs,p)):hits;
       if(exactAddress.length>1){ambiguous=exactAddress;update();el("lotDetails").open=true;issue("Several appraisal records match this address. Select the intended parcel from the list.");return}
       let match=choose(exactAddress);
-      if(p.kind==="Address"&&p.askNum&&(!match||!situsMatches(match.situs,p))){try{const a=await parcelByAddress(p,p);match=a&&valid(a)?splitRecord(a).sort((x,y)=>pinFeet(p,x)-pinFeet(p,y))[0]:null}catch(_){match=null}}
+      if(p.kind==="Address"&&p.askNum&&(!match||!situsMatches(match.situs,p))){try{const a=await parcelByAddress(p,p);match=a&&valid(a)?splitPieces(a).sort((x,y)=>pinFeet(p,x)-pinFeet(p,y))[0]:null}catch(_){match=null}}
       if(token!==findRevision)return;
       if(hits.length>1&&p.kind!=="Address"){ambiguous=hits;update();el("lotDetails").open=true;issue("Several appraisal records match the point. Choose the intended parcel from the list.");return}
       if(!match){await noMatch(p,hits,asked,token);return}

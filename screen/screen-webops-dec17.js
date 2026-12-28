@@ -449,7 +449,7 @@ function dedupeParcels(list){ const by = new Map();
   return [...by.values()].map(q=>{ if(q.owners.length > 1) q.owner = `${q.owners[0]} + ${q.owners.length-1} MORE`; delete q.owners; return q; }); }
 /* A record drawn in several separate places becomes one entry per piece, so a click picks only connected land.
    The roll's acreage and ID cover the whole record: acreage moves to recordAcres and the ID stays. */
-function splitRecord(p){ if(!p || p.pieces || !p.ringsLL || p.ringsLL.length < 2) return [p];
+function splitPieces(p){ if(!p || p.pieces || !p.ringsLL || p.ringsLL.length < 2) return [p];
   let g; try { const P = proj(centroidLL(p.ringsLL)); g = LotGeo.pieces(p.ringsLL.map(r=>r.map(P.f))); } catch(_){ return [p]; }
   return g.length < 2 ? [p] : g.map((ix,i)=>({...p, ringsLL:ix.map(k=>p.ringsLL[k]), piece:i+1, pieces:g.length, recordAcres:p.legalAcres, legalAcres:null})); }
 const pieceNote = p => p && p.pieces ? `One of ${p.pieces} separate pieces on this appraisal record${p.recordAcres?`, ${acTxt(p.recordAcres)} acres in all`:""}` : "";
@@ -996,7 +996,7 @@ async function screenLayers(s, only){
     job("adj", async()=>{ if(s.sketch) return {items:[]}; const pad = 0.15, w = b[0]-a[0], h = b[1]-a[1];
       const nb = await fetchNeighbors([a[0]+w*pad, a[1]+h*pad, b[0]-w*pad, b[1]-h*pad], s.mapSelected ? null : s.oid);
       const pid = p => p.oid+(p.piece?"#"+p.piece:""), ids = new Set(s.parcels.map(pid));
-      const items = (s.mapSelected ? nb.flatMap(splitRecord) : nb).filter(n=>!ids.has(pid(n))).slice(0,220).map(n=>({...n, oid:pid(n), rings:toFt(n.ringsLL)}));
+      const items = (s.mapSelected ? nb.flatMap(splitPieces) : nb).filter(n=>!ids.has(pid(n))).slice(0,220).map(n=>({...n, oid:pid(n), rings:toFt(n.ringsLL)}));
       markAdjoiners(s, items); return {items}; })
   ];
   // deed references from the county record, best effort; never part of the layer count
