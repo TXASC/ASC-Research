@@ -28,3 +28,9 @@ test("the page's scripts parse together: no name is declared twice", () => {
   const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).filter(f => !f.includes("vendor/"));
   assert.ok(files.length >= 5); new vm.Script(files.map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n;\n"));
 });
+test("an island inside a hole is its own piece, unless it touches the land around it", () => {
+  const ring = (a, b) => box(a, a, b-a, b-a);
+  assert.deepEqual(G.pieces([ring(0,1000), ring(100,900), ring(400,500)]), [[0,1],[2]]);
+  assert.deepEqual(G.pieces([ring(400,500), ring(100,900), ring(0,1000)]), [[0],[1,2]]);
+  assert.deepEqual(G.pieces([ring(0,1000), ring(100,900), box(100,400,100,100)]), [[0,1,2]]);
+});

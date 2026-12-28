@@ -452,6 +452,8 @@ function dedupeParcels(list){ const by = new Map();
 function splitPieces(p){ if(!p || p.pieces || !p.ringsLL || p.ringsLL.length < 2) return [p];
   let g; try { const P = proj(centroidLL(p.ringsLL)); g = LotGeo.pieces(p.ringsLL.map(r=>r.map(P.f))); } catch(_){ return [p]; }
   return g.length < 2 ? [p] : g.map((ix,i)=>({...p, ringsLL:ix.map(k=>p.ringsLL[k]), piece:i+1, pieces:g.length, recordAcres:p.legalAcres, legalAcres:null})); }
+// the service row, plus the piece number when the record is split
+const pieceId = p => String(p.oid)+(p.piece?"#"+p.piece:"");
 const pieceNote = p => p && p.pieces ? `One of ${p.pieces} separate pieces on this appraisal record${p.recordAcres?`, ${acTxt(p.recordAcres)} acres in all`:""}` : "";
 async function fetchNeighbors(env, exceptOid){ return dedupeParcels(await fetchNeighborsRaw(env, exceptOid)); }
 async function fetchNeighborsRaw(env, exceptOid){
@@ -702,9 +704,9 @@ function findAdjoiners(s, items){ const step = 4, tol = 6, samples = [];
   return items.map(n=>{ const [nx0,ny0,nx1,ny1] = bbox(n.rings); if(nx0 > tx1+tol || nx1 < tx0-tol || ny0 > ty1+tol || ny1 < ty0-tol) return null;
     const hits = use.filter(([x,y])=>n.rings.some(r=>{ for(let i=0;i<r.length-1;i++) if(segDist(x,y,r[i],r[i+1]) <= tol) return true; return false; }));
     const len = hits.length*per; if(len < 20) return null;
-    return {oid:n.oid, len, mid:hits[Math.floor(hits.length/2)]}; }).filter(Boolean); }
-function markAdjoiners(s, items){ const adj = s.pin ? [] : findAdjoiners(s, items), byId = new Map(adj.map(a=>[String(a.oid), a]));
-  for(const it of items){ const a = byId.get(String(it.oid)); it.adjoins = a ? a.len : 0; it.adjMid = a ? a.mid : null; } }
+    return {id:pieceId(n), len, mid:hits[Math.floor(hits.length/2)]}; }).filter(Boolean); }
+function markAdjoiners(s, items){ const adj = s.pin ? [] : findAdjoiners(s, items), byId = new Map(adj.map(a=>[a.id, a]));
+  for(const it of items){ const a = byId.get(pieceId(it)); it.adjoins = a ? a.len : 0; it.adjMid = a ? a.mid : null; } }
 const adjoinersOf = s => s.layers.adj && s.layers.adj.status==="ok" ? s.layers.adj.items.filter(n=>n.adjoins).sort((a,b)=>b.adjoins-a.adjoins) : [];
 /* right-of-way width scaled from the parcel map: the gap between parcel lines on each side of a road centerline */
 function rayHit(x, y, dx, dy, ringsList, max){ let best = Infinity;
@@ -995,8 +997,8 @@ async function screenLayers(s, only){
       const [r, rw] = await Promise.all([fetchRoads(renv, n), fetchRowWidths(renv).catch(()=>[])]); s._rowRec = rw.map(x=>({w:x.w, path:x.pathLL.map(s.P.f)})); const rr = r.map(x=>({...x, path:x.pathLL.map(s.P.f)})); rr.src = r.src; return roadStats(s, rr); }),
     job("adj", async()=>{ if(s.sketch) return {items:[]}; const pad = 0.15, w = b[0]-a[0], h = b[1]-a[1];
       const nb = await fetchNeighbors([a[0]+w*pad, a[1]+h*pad, b[0]-w*pad, b[1]-h*pad], s.mapSelected ? null : s.oid);
-      const pid = p => p.oid+(p.piece?"#"+p.piece:""), ids = new Set(s.parcels.map(pid));
-      const items = (s.mapSelected ? nb.flatMap(splitPieces) : nb).filter(n=>!ids.has(pid(n))).slice(0,220).map(n=>({...n, oid:pid(n), rings:toFt(n.ringsLL)}));
+      const ids = new Set(s.parcels.map(pieceId));
+      const items = (s.mapSelected ? nb.flatMap(splitPieces) : nb).filter(n=>!ids.has(pieceId(n))).slice(0,220).map(n=>({...n, rings:toFt(n.ringsLL)}));
       markAdjoiners(s, items); return {items}; })
   ];
   // deed references from the county record, best effort; never part of the layer count
@@ -1303,7 +1305,7 @@ function drawSheet(s, target){
   // neighbors, labeled from the appraisal roll like adjoiner callouts
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok"){ o.push(`<g${fx("adj")}>`);
-    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(n.oid)}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#4a4a4a"}" stroke-width="1"/>`);
+    for(const n of A.items) o.push(`<path class="adjp" data-oid="${esc(pieceId(n))}" d="${pathOf(n.rings,T)}" fill="rgba(255,255,255,0.001)" stroke="${aerialOn?"#f2f2f2":"#4a4a4a"}" stroke-width="1"/>`);
     o.push(sheetLabels(s, T, aerialOn));
     o.push(`</g>`); }
   const pw = L.power;
@@ -1313,7 +1315,7 @@ function drawSheet(s, target){
   if(probe){ o.push(`<path d="${pathOf(s.rings,T)}" fill="rgba(208,49,45,.05)" stroke="#921A1D" stroke-width="1.4" stroke-dasharray="5 4" pointer-events="none"/>`); const px = T.X(0), py = T.Y(0); o.push(`<path d="M${px-9} ${py}H${px+9}M${px} ${py-9}V${py+9}" stroke="#921A1D" stroke-width="1.6"/><circle cx="${px}" cy="${py}" r="3.2" fill="none" stroke="#921A1D" stroke-width="1.2"/>`); }
   if(!probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="${aerialOn?"rgba(146,26,29,.16)":"rgba(208,49,45,.065)"}" fill-rule="evenodd" stroke="${aerialOn?"#fff":"#111"}" stroke-width="2.6" stroke-linejoin="round" class="tract"${target?' data-l="tract"':""}/>`);
   if(aerialOn && !probe) o.push(`<path d="${pathOf(s.rings,T)}" fill="none" stroke="#921A1D" stroke-width="1.2" pointer-events="none"/>`);
-  if(s.added.length) for(const p of s.parcels) o.push(`<path class="adjp sel" data-oid="${esc(p.oid)}" d="${pathOf(p.ringsLL.map(r=>r.map(s.P.f)),T)}" fill="rgba(146,26,29,.001)" stroke="#921A1D" stroke-width=".9" stroke-dasharray="3 3" fill-rule="evenodd"/>`);
+  if(s.added.length) for(const p of s.parcels) o.push(`<path class="adjp sel" data-oid="${esc(pieceId(p))}" d="${pathOf(p.ringsLL.map(r=>r.map(s.P.f)),T)}" fill="rgba(146,26,29,.001)" stroke="#921A1D" stroke-width=".9" stroke-dasharray="3 3" fill-rule="evenodd"/>`);
   { const [cx,cy] = interiorPoint(s.rings), lc = aerialOn ? "#fff" : ink, ls = aerialOn ? "#111" : halo;
   // lettered as on ASC's sheets: record lines first, then the acreage one step larger
   const rec = [], r = s.refs || {};
@@ -1367,7 +1369,7 @@ function sheetLabels(s, T, aerialOn){
   const A = L.adj;
   if(LAYER_ON.adj && A && A.status==="ok" && !s.pin && !s.sample){
     const named = new Set(); // a record in several pieces is labeled once, on its longest shared line
-    for(const n of adjoinersOf(s).filter(n=>{ if(!n.piece) return true; const k = String(n.oid).split("#")[0]; return !named.has(k) && named.add(k); }).slice(0,12)){ const lines = recordLines(n, s.county).flatMap(splitRecord).map(l=>[l.length > 34 ? l.slice(0,33)+"…" : l, LS.rec]); if(!lines.length) continue;
+    for(const n of adjoinersOf(s).filter(n=>{ if(!n.piece) return true; const k = String(n.oid); return !named.has(k) && named.add(k); }).slice(0,12)){ const lines = recordLines(n, s.county).flatMap(splitRecord).map(l=>[l.length > 34 ? l.slice(0,33)+"…" : l, LS.rec]); if(!lines.length) continue;
       const [w, h] = boxOf(lines);
       const [mx,my,ux,uy] = n.adjMid, eps = 3, nrm = inRings(mx - uy*eps, my + ux*eps, n.rings) ? [-uy, ux] : [uy, -ux];
       let placed = false;
@@ -1862,8 +1864,8 @@ async function finishSketch(){
 async function toggleNeighbor(oid){
   const s = current; if(!s || s.sample || s.sketch) return;
   if(s.pin){ const n = (s.layers.adj && s.layers.adj.items || []).find(n=>String(n.oid)===String(oid)); if(n){ const [lng,lat] = s.P.i(interiorPoint(n.rings)); const ll = `${lat.toFixed(6)}, ${lng.toFixed(6)}`; $("#loc").value = ll; screen(ll); } return; }
-  const inSet = s.parcels.find(p=>String(p.oid)===String(oid));
-  if(window.LotMap){const p=inSet||(s.layers.adj?.items||[]).find(n=>String(n.oid)===String(oid));if(p)LotMap.toggleFromSheet(p);return;}
+  const inSet = s.parcels.find(p=>pieceId(p)===String(oid));
+  if(window.LotMap){const p=inSet||(s.layers.adj?.items||[]).find(n=>pieceId(n)===String(oid));if(p)LotMap.toggleFromSheet(p);return;}
   if(inSet){ if(s.parcels.length===1) return; s.parcels = s.parcels.filter(p=>p!==inSet); s.added = s.added.filter(o=>String(o)!==String(oid)); if(s.layers.adj && s.layers.adj.items) s.layers.adj.items.push({...inSet, rings:inSet.ringsLL.map(r=>r.map(s.P.f))}); }
   else { const n = (s.layers.adj && s.layers.adj.items || []).find(n=>String(n.oid)===String(oid)); if(!n) return; s.parcels.push(n); s.added.push(n.oid); s.layers.adj.items = s.layers.adj.items.filter(x=>x!==n); }
   await rebuildAssemblage(s);
@@ -1910,7 +1912,7 @@ function shareURL(s){ const base = location.origin + location.pathname;
 /* ===== Short list (this browser only) ===== */
 function loadList(){ try { return JSON.parse(localStorage.getItem("ascScreenListPaperV1")||"[]"); } catch(e){ return []; } }
 function saveList(){ try { localStorage.setItem("ascScreenListPaperV1", JSON.stringify(LIST)); } catch(e){} renderList(); updPacketForm(); }
-const listKey = s => s.sample ? "sample:"+s.sampleId : s.pin ? `pin:${s.center.lat.toFixed(6)},${s.center.lng.toFixed(6)}` : s.sketch ? "sketch:"+(s.sketchLL||[]).map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";") : "p:"+s.parcels.map(p=>p.oid+(p.piece?"#"+p.piece:"")).sort().join("+");
+const listKey = s => s.sample ? "sample:"+s.sampleId : s.pin ? `pin:${s.center.lat.toFixed(6)},${s.center.lng.toFixed(6)}` : s.sketch ? "sketch:"+(s.sketchLL||[]).map(p=>p[1].toFixed(6)+","+p[0].toFixed(6)).join(";") : "p:"+s.parcels.map(pieceId).sort().join("+");
 function mainSoil(units){ if(!units || !units.length) return null; const nm = u => u.name.split(",")[0];
   if(/^urban land/i.test(units[0].name)){ const nx = units.find(u=>!/^urban land/i.test(u.name)); return nx ? `${nm(nx)} (~${fmt(nx.share*100,0)}%; rest mapped as urban land)` : "Mapped as urban land only"; }
   return `${nm(units[0])} (~${fmt(units[0].share*100,0)}%)`; }

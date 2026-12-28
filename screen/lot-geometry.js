@@ -35,12 +35,20 @@
   function pieces(rs){
     if(rs.length<2)return [rs.map((_,i)=>i)];
     const shape=rs.map(r=>[[clean(r)]]),size=rs.map(r=>Math.abs(ringArea(clean(r)))),box=rs.map(r=>{const x=r.map(p=>p[0]),y=r.map(p=>p[1]);return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]});
-    const root=rs.map((_,i)=>i),find=i=>root[i]===i?i:(root[i]=find(root[i]));
-    for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){
-      const a=box[i],b=box[j];if(find(i)===find(j)||a[2]<b[0]-1||b[2]<a[0]-1||a[3]<b[1]-1||b[3]<a[1]-1)continue;
-      if(area(pc.intersection(shape[i],shape[j]))>1e-3*Math.min(size[i],size[j])||adjoins([rs[i]],[rs[j]]))root[find(j)]=find(i);
-    }
-    const groups=new Map();rs.forEach((_,i)=>{const k=find(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});return [...groups.values()];
+    const apart=(i,j)=>{const a=box[i],b=box[j];return a[2]<b[0]-1||b[2]<a[0]-1||a[3]<b[1]-1||b[3]<a[1]-1};
+    const over=(i,j)=>apart(i,j)?0:area(pc.intersection(shape[i],shape[j]));
+    // A ring inside an odd number of others is a hole; inside an even number it is land, such as an island in a hole.
+    const holders=rs.map((_,i)=>rs.map((_,j)=>j).filter(j=>j!==i&&size[j]>size[i]&&over(i,j)>.99*size[i]).sort((a,b)=>size[a]-size[b]));
+    const land=rs.map((_,i)=>i).filter(i=>holders[i].length%2===0),group=new Map(land.map(i=>[i,[i]]));
+    rs.forEach((_,i)=>{if(holders[i].length%2)group.get(holders[i].find(j=>group.has(j))).push(i)});
+    const root=new Map(land.map(i=>[i,i])),find=i=>{while(root.get(i)!==i)i=root.get(i);return i},outline=i=>group.get(i).map(k=>rs[k]);
+    land.forEach((i,n)=>{for(const j of land.slice(n+1)){
+      if(find(i)===find(j)||apart(i,j))continue;
+      const nested=holders[i].includes(j)||holders[j].includes(i);
+      if((!nested&&over(i,j)>1e-3*Math.min(size[i],size[j]))||adjoins(outline(i),outline(j)))root.set(find(j),find(i));
+    }});
+    const out=new Map();for(const i of land){const k=find(i);if(!out.has(k))out.set(k,[]);out.get(k).push(...group.get(i))}
+    return [...out.values()].map(g=>g.sort((a,b)=>a-b));
   }
   const capped=r=>!!r.exceededTransferLimit||(r.results||[]).length>=2000;
   return {LIMIT,GAP_FT,AUTO_GAP_FT,SHARED_FT,polygon,union,area,share,adjoins,connected,pieces,capped};
