@@ -30,7 +30,30 @@
   }
   const adjoins=(a,b)=>Math.min(shared(a,b),shared(b,a))>=SHARED_FT;
   function connected(parts){if(parts.length<2)return true;const seen=new Set([0]),queue=[0];while(queue.length){const i=queue.shift();for(let j=0;j<parts.length;j++)if(!seen.has(j)&&adjoins(parts[i],parts[j])){seen.add(j);queue.push(j)}}return seen.size===parts.length}
-  function share(subject,layers){if(!layers.length)return 0;const a=area(subject);if(!(a>0))throw Error("Invalid subject area");const intersections=layers.map(r=>pc.intersection(subject,polygon(r))).filter(x=>x.length);return intersections.length?Math.min(1,area(pc.union(...intersections))/a):0}
+  const boxOf=rs=>{let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const r of rs)for(const p of r){if(p[0]<a)a=p[0];if(p[1]<b)b=p[1];if(p[0]>c)c=p[0];if(p[1]>d)d=p[1]}return [a,b,c,d]};
+  const boxesApart=(a,b)=>a[0]>b[2]||b[0]>a[2]||a[1]>b[3]||b[1]>a[3];
+  // Cuts a closed ring to a box. Only used with a box that stands clear of the lots, so nothing over the lots moves.
+  function within(r,b){
+    const q=boxOf([r]);if(q[0]>=b[0]&&q[1]>=b[1]&&q[2]<=b[2]&&q[3]<=b[3])return r;
+    let out=r.slice(0,-1);
+    for(const [k,v,s] of [[0,b[0],1],[0,b[2],-1],[1,b[1],1],[1,b[3],-1]]){
+      const src=out,o=1-k;out=[];
+      for(let i=0;i<src.length;i++){const p=src[i],n=src[(i+1)%src.length],a=(p[k]-v)*s>=0,c=(n[k]-v)*s>=0;if(a)out.push(p);if(a!==c){const m=[];m[k]=v;m[o]=p[o]+(n[o]-p[o])*(v-p[k])/(n[k]-p[k]);out.push(m)}}
+      if(!out.length)return null;
+    }
+    out.push(out[0]);return out.length>3&&Math.abs(ringArea(out))>1e-8?out:null;
+  }
+  // The part of the subject that one record covers. Flood shapes can run to 200,000 corners and the same shape is asked about
+  // several times, so it is cut to the lots' surroundings first and the answer is kept.
+  const parts=new WeakMap();
+  function covered(subject,rs){
+    let seen=parts.get(subject);if(!seen)parts.set(subject,seen=new WeakMap());
+    let v=seen.get(rs);if(v)return v;
+    const rings=rs.map(clean),b=boxOf(subject.flat()),near=[b[0]-50,b[1]-50,b[2]+50,b[3]+50];
+    const cut=boxesApart(b,boxOf(rings))?[]:rings.map(r=>within(r,near)).filter(Boolean);
+    v=cut.length?pc.intersection(subject,polygon(cut)):[];seen.set(rs,v);return v;
+  }
+  function share(subject,layers){if(!layers.length)return 0;const a=area(subject);if(!(a>0))throw Error("Invalid subject area");const hit=layers.map(r=>covered(subject,r)).filter(x=>x.length);return hit.length?Math.min(1,area(pc.union(...hit))/a):0}
   // One appraisal record can cover land in several places. Groups its rings (in feet) into pieces that share a line, holes kept with their outline.
   function pieces(rs){
     if(rs.length<2)return [rs.map((_,i)=>i)];

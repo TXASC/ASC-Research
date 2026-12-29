@@ -238,7 +238,7 @@ function checksFor(s){
 }
 function roadWords(rd){ try { return roadText(rd, false); } catch(_){ return "Road map not read this time. Legal access not checked."; } }
 function dirtCard(s){
-  const t = s.layers.terrain; if(!t || t.status === "wait") return CHK_CARD("dirt", "Dirt", waitBody, "USGS 3D Elevation Program lidar.", {tag:"Estimate"});
+  const t = s.layers.terrain; if(!t || t.status === "wait" || t.grid?.lidar?.checking) return CHK_CARD("dirt", "Dirt", waitBody, "USGS 3D Elevation Program lidar.", {tag:"Estimate"});
   const d = dirtAnswer(s);
   // elevation read, lidar catalog silent: give the relief and slope that did come back, and say what is missing
   if(!d.ok && s.mapSelected && t.status === "ok" && t.ok && t.grid && t.grid.lidar && t.grid.lidar.unknown)

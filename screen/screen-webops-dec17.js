@@ -267,12 +267,17 @@ function segDist(px,py,a,b){ const dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy||1;
 function segsCross(a,b,c,d){ const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])); return o(a,b,c)!==o(a,b,d) && o(c,d,a)!==o(c,d,b); }
 function lineToPolyDist(path, rings){ // 0 when the line enters the polygon
   let best = Infinity;
-  for(const p of path) if(inRings(p[0],p[1],rings)) return 0;
-  for(let i=1;i<path.length;i++) for(const r of rings) for(let j=0;j<r.length;j++){
-    const a=path[i-1], b=path[i], c=r[j], d=r[(j+1)%r.length];
-    if(segsCross(a,b,c,d)) return 0;
-    best=Math.min(best, segDist(a[0],a[1],c,d), segDist(b[0],b[1],c,d), segDist(c[0],c[1],a,b));
-  }
+  const [bx0,by0,bx1,by1] = bbox(rings);
+  for(const p of path) if(p[0]>=bx0 && p[0]<=bx1 && p[1]>=by0 && p[1]<=by1 && inRings(p[0],p[1],rings)) return 0;
+  // how far apart the boxes around two pieces are: when that is already past the best distance, the pieces can't cross or come closer
+  const gap = (ax0,ay0,ax1,ay1,cx0,cy0,cx1,cy1) => Math.hypot(Math.max(0, cx0-ax1, ax0-cx1), Math.max(0, cy0-ay1, ay0-cy1)) - 1e-6;
+  for(let i=1;i<path.length;i++){ const a=path[i-1], b=path[i], ax0=Math.min(a[0],b[0]), ax1=Math.max(a[0],b[0]), ay0=Math.min(a[1],b[1]), ay1=Math.max(a[1],b[1]);
+    if(gap(ax0,ay0,ax1,ay1,bx0,by0,bx1,by1) >= best) continue;
+    for(const r of rings) for(let j=0;j<r.length;j++){ const c=r[j], d=r[(j+1)%r.length];
+      if(best < Infinity && gap(ax0,ay0,ax1,ay1,Math.min(c[0],d[0]),Math.min(c[1],d[1]),Math.max(c[0],d[0]),Math.max(c[1],d[1])) >= best) continue;
+      if(segsCross(a,b,c,d)) return 0;
+      best=Math.min(best, segDist(a[0],a[1],c,d), segDist(b[0],b[1],c,d), segDist(c[0],c[1],a,b));
+    } }
   return best;
 }
 function simplifyRing(r, tol){ // Douglas-Peucker on an open ring
@@ -528,7 +533,11 @@ select P.mukey, mu.musym, mu.muname, sum(P.mupolygongeo.STIntersection(@aoi).STA
  (select top 1 hydgrp from component c where c.mukey=P.mukey and c.majcompflag='Yes' and hydgrp is not null order by comppct_r desc) as hyd,
  (select top 1 drainagecl from component c where c.mukey=P.mukey and c.majcompflag='Yes' and drainagecl is not null order by comppct_r desc) as drn
 from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey, mu.musym, mu.muname`;
-  const j = await getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 15000);
+  const ask = (query, ms, how) => getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query})}, ms, how);
+  // USDA's own lookup finds the polygons through its map index: the same answer, usually in under a second. The scan above can take 13 s, so it is the second choice.
+  let j = null;
+  if(multiLL) j = await ask(q.replace("from mupolygon P join", `from SDA_Get_Mupolygonkey_from_intersection_with_WktWgs84('${wkt}') K join mupolygon P on P.mupolygonkey=K.mupolygonkey join`).replace("where P.mupolygongeo.STIntersects(@aoi)=1 ", ""), 8000, {tries:1}).then(a => (a.Table||[]).length > 1 ? a : null, () => null);
+  if(!j) j = await ask(q, 15000);
   const rows = (j.Table||[]).slice(1); const tot = rows.reduce((s,r)=>s+(+r[3]||0),0) || 1;
   return rows.map(r=>({sym:r[1], name:r[2], share:(+r[3]||0)/tot, hyd:r[4], drain:r[5]})).sort((a,b)=>b.share-a.share);
 }
@@ -563,10 +572,12 @@ async function fetchTerrain(site){
   const tif=parseTiff(buf),z=new Float32Array(tif.W*tif.H);let valid=0;
   for(let i=0;i<z.length;i++){const v=tif.data[i];z[i]=terrainCellFeet(v,site.mapSelected);if(!isNaN(z[i]))valid++}
   if(valid<z.length*.5)throw new Error("no elevation coverage here");
-  terrainPhase(site,"checking source resolution");
-  const lidar=await(catalog||fetchTerrainCatalog(site));
+  if(!catalog)terrainPhase(site,"checking source resolution");
+  const grid={nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar:catalog?{unknown:true,checking:true}:await fetchTerrainCatalog(site)};
+  // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
+  catalog?.then(v=>{grid.lidar=v;const t=site.layers?.terrain;if(site!==current||t?.grid!==grid)return;LotMap.updateReadiness(site);queueReviewDraw(site);if(site._settled)refreshAfterLayer(site)});
   terrainPhase(site,"drawing contours");
-  return {nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar};
+  return grid;
 }
 async function fetchLines(c, mi){
   const d = mi*5280/FT/R*180/Math.PI, k = Math.cos(c.lat*Math.PI/180);
@@ -588,8 +599,9 @@ async function fetchRoads(envLL, n){
   out.src = "OpenStreetMap"; return out; }
 const ROAD_TOUCH_FT = 100; // proximity to the screened area only; not frontage or legal access
 function roadStats(s, roads){ let best = null;
-  for(const r of roads){ const d = lineToTract(s, r.path); if(!best || d < best.d) best = {d, name:r.name, kind:r.kind}; }
-  const touching = roads.filter(r=>lineToTract(s, r.path) <= ROAD_TOUCH_FT);
+  const dist = roads.map(r=>lineToTract(s, r.path));
+  roads.forEach((r,i)=>{ const d = dist[i]; if(!best || d < best.d) best = {d, name:r.name, kind:r.kind}; });
+  const touching = roads.filter((r,i)=>dist[i] <= ROAD_TOUCH_FT);
   return {roads, src:roads.src || "TxDOT", touches:touching.length>0, names:[...new Set(touching.map(r=>r.name).filter(Boolean))].slice(0,3), nearest:best}; }
 function roadText(r, short){
   if(r.sample) return "Illustrative sample; no road proximity calculated";
@@ -702,7 +714,8 @@ function findAdjoiners(s, items){ const step = 4, tol = 6, samples = [];
   const sp = samples.length > 6000 ? Math.ceil(samples.length/6000) : 1, use = samples.filter((_,i)=>i%sp===0), per = step*sp;
   const [tx0,ty0,tx1,ty1] = bbox(s.rings);
   return items.map(n=>{ const [nx0,ny0,nx1,ny1] = bbox(n.rings); if(nx0 > tx1+tol || nx1 < tx0-tol || ny0 > ty1+tol || ny1 < ty0-tol) return null;
-    const hits = use.filter(([x,y])=>n.rings.some(r=>{ for(let i=0;i<r.length-1;i++) if(segDist(x,y,r[i],r[i+1]) <= tol) return true; return false; }));
+    const segs = n.rings.flatMap(r=>r.slice(0,-1).map((p,i)=>[p, r[i+1], Math.min(p[0],r[i+1][0])-tol, Math.min(p[1],r[i+1][1])-tol, Math.max(p[0],r[i+1][0])+tol, Math.max(p[1],r[i+1][1])+tol]));
+    const hits = use.filter(([x,y])=>x>=nx0-tol && x<=nx1+tol && y>=ny0-tol && y<=ny1+tol && segs.some(g=>x>=g[2] && x<=g[4] && y>=g[3] && y<=g[5] && segDist(x,y,g[0],g[1]) <= tol));
     const len = hits.length*per; if(len < 20) return null;
     return {id:pieceId(n), len, mid:hits[Math.floor(hits.length/2)]}; }).filter(Boolean); }
 function markAdjoiners(s, items){ const adj = s.pin ? [] : findAdjoiners(s, items), byId = new Map(adj.map(a=>[a.id, a]));
@@ -988,8 +1001,8 @@ async function screenLayers(s, only){
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
       return waterStats(s, items); }),
     // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
-    job("soils", async()=>({units: await fetchSoils(ringsLL,s.unionOutline?s.unionOutline.map(poly=>poly.map(r=>r.map(s.P.i))):null)})),
-    job("terrain", async()=>{ const g = await fetchTerrain(s); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
+    job("soils", async(n)=>({units: await ((!n && takeAhead(s,"soils")) || (s.unionOutline ? soilsFor(s) : fetchSoils(ringsLL,null)))})),
+    job("terrain", async(n)=>{ const g = await ((!n && takeAhead(s,"terrain")) || fetchTerrain(s)); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
     job("power", async()=>{ s.powerMi = (TYPE==="dc" || s.acres >= 40) ? 5 : CONFIG.powerRadiusMi; const lines = (await fetchLines(c, s.powerMi)).map(l=>({kv:l.kv, status:l.status, paths:toFt(l.pathsLL)})); return powerStats(s, lines); }),
     job("juris", async()=>fetchCity(c)),
     job("road", async(n)=>{ const [bx0,by0,bx1,by1] = bbox(s.rings), rp = 1320, ra = s.P.i([bx0-rp,by0-rp]), rb = s.P.i([bx1+rp,by1+rp]);
@@ -1225,6 +1238,8 @@ function heroCorner(){
 }
 function disposeReviewImages(s){if(!s?._reviewImages)return;for(const entry of s._reviewImages.values()){entry.controller?.abort();if(entry.blob)URL.revokeObjectURL(entry.blob)}s._reviewImages.clear()}
 function retryReviewImages(s){if(!s?._reviewImages)return;for(const [key,e] of s._reviewImages)if(e.state==="fail")s._reviewImages.delete(key);drawSheet(s)}
+function sheetAerialURL(s){ const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
+  return CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"}); }
 function reviewSheetImage(s,key,url){
   if(!s.mapSelected)return url;
   const all=s._reviewImages||(s._reviewImages=new Map()),prior=all.get(key);if(prior?.url===url)return prior.state==="ok"?prior.blob:null;
@@ -1260,9 +1275,8 @@ function drawSheet(s, target){
   o.push(`<g clip-path="url(#cpDraw)">`);
   const aerialOn = LAYER_ON.aerial && !s.sample;
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
-  if(aerialOn || ghostOn){ const a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
-    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"});
-    const src=reviewSheetImage(s,"aerial",url);if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
+  if(aerialOn || ghostOn){
+    const src=reviewSheetImage(s,"aerial",sheetAerialURL(s));if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
       : `<image data-basemap="ghost" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
   // contours: light index-and-intermediate pattern like a plotted topo
@@ -1744,8 +1758,23 @@ function siteFromSelectedParcels(list){
   s.area=counties.length?counties.join(" / ")+(counties.length===1?" County":" counties"):"Texas";
   s.confirm=many?"more":null;return s;
 }
+/* The three slow reads (elevation, aerial, soils) start once a selection has sat still for a moment, so the sheet can draw
+   as soon as it is asked for. One selection at a time; a changed selection drops the earlier one. */
+let EARLY=null, EARLY_T=0;
+const earlyKey=list=>list.map(pieceId).join(";");
+const soilsFor=s=>fetchSoils(s.rings.map(r=>r.map(s.P.i)),s.unionOutline?s.unionOutline.map(poly=>poly.map(r=>r.map(s.P.i))):null);
+function dropEarly(){ clearTimeout(EARLY_T); if(EARLY){ disposeReviewImages(EARLY.site); EARLY=null; } }
+function readAhead(list){
+  const key=earlyKey(list); if(EARLY?.key===key) return; dropEarly(); if(!list.length||navigator.connection?.saveData) return;
+  EARLY_T=setTimeout(()=>{ let site; try{ site=siteFromSelectedParcels(list) }catch(_){ return }
+    const hold=p=>{ p.catch(()=>{}); return p };
+    EARLY={key,site}; site._early={terrain:hold(fetchTerrain(site)),soils:hold(soilsFor(site))}; reviewSheetImage(site,"aerial",sheetAerialURL(site)); },900);
+}
+// a read that started early is used once; a retry asks again
+function takeAhead(s,k){ const p=s._early?.[k]; if(p) delete s._early[k]; return p; }
+function takeEarly(list){ const e=EARLY?.key===earlyKey(list)?EARLY.site:null; if(e) EARLY=null; dropEarly(); if(e) e.preparedAt=new Date().toISOString(); return e; }
 async function screenParcels(list,{replace=false}={}){
-  const s=siteFromSelectedParcels(list);
+  const s=takeEarly(list)||siteFromSelectedParcels(list);
   return screen(s.input,{prepared:s,replace});
 }
 async function screen(raw, {quiet=false,prepared=null,replace=false}={}){
