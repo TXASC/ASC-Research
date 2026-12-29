@@ -38,7 +38,8 @@
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
 <link rel="stylesheet" href="lot-map.css?v=11">
-<link rel="stylesheet" href="lot-phone.css?v=1" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-report.css?v=1">
+<link rel="stylesheet" href="lot-phone.css?v=2" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -250,6 +251,12 @@
     </section>
 
     </div>
+    <section class="rp-lots" id="rpLots" aria-labelledby="rpLotsH" hidden>
+      <h2 id="rpLotsH">The lots</h2>
+      <ul id="rpLotList"></ul>
+      <button type="button" class="btn btn-line" id="rpLotsMore" hidden>Show all</button>
+      <p class="rp-fine">From the county appraisal roll. Not a boundary survey.</p>
+    </section>
     <div class="checks-more" id="checksMore">
       <div class="dd-wrap">
         <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
@@ -293,6 +300,7 @@
           <li><b>The survey that fits</b> your stage</li>
           <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
         </ul>
+        <div class="rp-sheet" id="rpSheetBox" hidden aria-hidden="true"><svg id="rpSheet" viewBox="0 0 1200 800"></svg></div>
       </div>
 
       <div class="packet-form">
@@ -513,13 +521,14 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks-webops-paper.js?v=5"></script>
+<script src="checks-webops-paper.js?v=6"></script>
 <script src="screen-webops-dec17.js?v=16"></script>
 <script src="paper-review.js?v=5"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js?v=2"></script>
-<script src="lot-map.js?v=9"></script>
+<script src="lot-map.js?v=10"></script>
+<script src="lot-report.js?v=1"></script>
 <script src="lot-phone.js?v=1"></script>
 </body>
 </html>
