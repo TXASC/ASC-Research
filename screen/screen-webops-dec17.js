@@ -572,9 +572,9 @@ async function fetchTerrain(site){
     const make=buf=>{const g=terrainGrid(site,buf);g.lidar={unknown:true,checking:true};return g};
     // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
     let catalog=fetchTerrainCatalog(site);
-    const flown=g=>{catalog.then(v=>v.unknown&&site._finer===g?fetchTerrainCatalog(site):v).then(v=>{g.lidar=v;groundChanged(site,g)});return g};
+    const flown=g=>{g.known=catalog.then(v=>v.unknown&&site._finer===g?fetchTerrainCatalog(site):v).then(v=>{g.lidar=v;groundChanged(site,g)});return g};
     site._finer=null;
-    return LotGround.read(site,url,nx,ny,make,g=>{site._finer=g;flown(g);LotGround.swap(site,()=>{const st=terrainStats(site,g);if(!st.ok||site.layers.terrain?.status!=="ok")return;site.layers.terrain={...st,grid:g,status:"ok",read_at:new Date().toISOString()};groundChanged(site,g)})})
+    return LotGround.read(site,url,nx,ny,make,g=>{site._finer=g;flown(g).known.then(()=>LotGround.swap(site,()=>{const st=terrainStats(site,g);if(!st.ok||site.layers.terrain?.status!=="ok")return;site.layers.terrain={...st,grid:g,status:"ok",read_at:new Date().toISOString()};groundChanged(site,g)}))})
       .then(g=>{terrainPhase(site,"drawing contours");return g.standIn?g:flown(g)});
   }
   // Catalog and DEM are independent. A slow catalog must not consume the grid's time budget.
