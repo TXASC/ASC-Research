@@ -154,7 +154,7 @@
 }
 /* one lot gets the full row; the ground numbers sit close to the section */
 @media screen{
-.rp-on .chk[data-k=dirt]>.chk-big{display:none}
+.rp-on .chk[data-k=dirt]:has(>.rp-pic)>.chk-big{display:none}
 .rp-ground{align-items:start}
 .rp-facts{grid-template-columns:repeat(4,auto);justify-content:space-between}
 }
