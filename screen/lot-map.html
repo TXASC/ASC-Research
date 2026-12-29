@@ -2,7 +2,13 @@
 <html lang="en" class="lot-browse">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Site Screen">
+<link rel="manifest" href="lot-map.webmanifest">
 <link rel="canonical" href="https://www.txasc.com/site-screen">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -31,7 +37,8 @@
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=10">
+<link rel="stylesheet" href="lot-map.css?v=11">
+<link rel="stylesheet" href="lot-phone.css?v=1" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -53,18 +60,20 @@
   </div>
 </header>
 
+<div class="lot-scrim" id="lotScrim" hidden></div>
 <main>
 <button id="lotBack" class="lot-back" type="button" hidden>← Back to map</button>
 <section class="lot-hero" aria-labelledby="h1">
   <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
-    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras">Examples &amp; tools</button></div>
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
     <p class="lot-intro">Search or click any outlined parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-      <input id="loc" name="loc" inputmode="text" placeholder="Address, coordinates or pin">
-      <button type="submit" id="go" class="btn btn-red"><span>Find</span></button>
+      <input id="loc" name="loc" inputmode="text" enterkeyhint="search" autocorrect="off" spellcheck="false" placeholder="Address, coordinates or pin">
+      <button type="button" id="locClear" class="lot-loc-clear" aria-label="Clear the search box" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      <button type="submit" id="go" class="btn btn-red"><span>Find</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5.5-5.5L18 12l-5.5 5.5"/></svg></button>
     </form>
     <div id="notice" class="lot-notice" hidden><p id="noticeText" role="alert"></p><button id="retryParcel" type="button" class="lot-inline" hidden>Retry lookup</button></div>
     <div id="noticePicks" hidden></div>
@@ -73,15 +82,18 @@
   <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button></div>
   <div class="lot-map-key" aria-hidden="true"><span><i class="lot-key-line"></i> Appraisal parcel</span><span><i class="lot-key-selected"></i> Selected</span></div>
   <aside class="lot-selection" id="lotSelection" aria-label="Selected appraisal parcels">
+    <button type="button" id="lotGrip" class="lot-grip" aria-controls="lotDetails" aria-expanded="false" aria-label="Show the lot list"></button>
     <div class="lot-selection-head"><div><p id="lotCount" class="lot-label">Your selection</p><div id="lotAcres" class="lot-acres">Select a parcel</div></div><div class="lot-edit"><button type="button" id="lotUndo" class="lot-inline" hidden>Undo</button><button type="button" id="lotClear" class="lot-inline" hidden>Clear</button></div></div>
     <p id="lotAddress" class="lot-address">Click an outlined parcel to start.</p>
     <div id="lotIssue" class="lot-issue" role="status" hidden><span id="lotIssueText"></span><button type="button" id="lotReplace" class="lot-inline" hidden>Start a new selection here</button></div>
-    <details id="lotDetails"><summary>Parcel list <span id="lotDetailsCount"></span></summary><div class="lot-list" id="lotSelected"></div><p class="lot-list-label" id="lotNearbyLabel">Nearby parcels in view</p><div class="lot-list" id="lotNearby"></div></details>
+    <details id="lotDetails"><summary>Parcel list <span id="lotDetailsCount"></span></summary><div class="lot-lists" id="lotLists"><div class="lot-list" id="lotSelected"></div><p class="lot-list-label" id="lotNearbyLabel">Nearby parcels in view</p><div class="lot-list" id="lotNearby"></div></div></details>
     <button type="button" id="lotGenerate" class="btn btn-red" disabled>Generate Site Screen</button>
     <p id="lotImageStatus" class="lot-footnote" role="status" hidden></p><p class="lot-footnote">Appraisal lines, not a survey.</p>
   </aside>
 </section>
 <div class="lot-after wrap" id="lotExtras">
+  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+  <nav class="lot-menu-links" aria-label="Menu"><a href="#quote" data-from="menu">Request a survey quote</a><a href="tel:+14693170250">Call (469) 317-0250</a><a href="#shortlist">Your short list</a></nav>
   <p><strong>Explore a known site</strong> <span id="samples"></span></p>
   <button type="button" class="linkbtn" id="bulkToggle">Screen several locations</button>
   <div class="bulk" id="bulk" hidden>
@@ -117,6 +129,7 @@
       </div>
       <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
+        <button type="button" class="lot-menu-close lot-phone-only" id="askClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
         <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
         <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
         <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
@@ -160,6 +173,7 @@
             <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
             <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
           </div>
+          <button type="button" class="linkbtn small lot-phone-only" id="appFull">Full screen</button>
           <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
         </div>
@@ -329,6 +343,17 @@
   </div>
 </section>
 
+<div class="lot-appbar" id="lotAppBar" hidden>
+  <button type="button" id="appBack" aria-label="Back to the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span>Map</span></button>
+  <p id="appTitle"><strong></strong><span></span></p>
+  <button type="button" id="appShare" aria-label="Share this site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 3.5L12 3.5l4 4M7 11H5.5v9.5h13V11H17"/></svg></button>
+</div>
+<nav class="lot-tabbar" id="lotTabBar" aria-label="Report" hidden>
+  <button type="button" data-go="sheet" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14M4 15h11"/></svg>Sheet</button>
+  <button type="button" data-go="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Records</button>
+  <button type="button" data-go="quote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Quote</button>
+  <button type="button" id="appPdf" class="lot-tab-pdf">Get the PDF</button>
+</nav>
 <div class="qbar" id="qBar" hidden><span>Ready for the survey?</span><a class="btn btn-red btn-sm" href="#quote" data-from="sticky_bar">Request a survey quote</a></div>
 
 <section class="quote" id="quote" hidden aria-labelledby="qH" tabindex="-1">
@@ -494,6 +519,7 @@
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js?v=2"></script>
-<script src="lot-map.js?v=8"></script>
+<script src="lot-map.js?v=9"></script>
+<script src="lot-phone.js?v=1"></script>
 </body>
 </html>

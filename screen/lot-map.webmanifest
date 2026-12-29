@@ -1,0 +1,11 @@
+{
+  "name": "Texas Site Screen",
+  "short_name": "Site Screen",
+  "description": "Pick Texas appraisal lots on a map and read the public record.",
+  "start_url": "lot-map.html?preview=1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14100d",
+  "theme_color": "#14100d",
+  "icons": [{"src": "img/apple-touch.png", "sizes": "180x180", "type": "image/png"}]
+}

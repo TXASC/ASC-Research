@@ -11,16 +11,17 @@ window.LotMap=(()=>{
   const valid=p=>realParcel(p)&&p.oid!=null&&p.ringsLL.every(r=>r.length>=4&&r.every(v=>v.length>=2&&Number.isFinite(v[0])&&Number.isFinite(v[1])));
   const format=n=>acTxt(n);
   function geo(ps){const P=projection(ps),multi=LotGeo.union(ps.map(p=>p.ringsLL.map(r=>r.map(P.f))));return {P,multi,area:LotGeo.area(multi)/SQFT_AC}}
-  function status(s,retry=false){el("lotStatus").textContent=s;el("lotRetry").hidden=!retry}
-  const help=()=>matchMedia("(pointer:coarse)").matches?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
+  function status(s,retry=false){el("lotStatus").textContent=s;el("lotHint").dataset.quiet=String(!retry&&s===help());el("lotRetry").hidden=!retry}
+  const touch=()=>matchMedia("(pointer:coarse)").matches;
+  const help=()=>touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
   let mode="map";
   function viewMode(next){mode=next;if(next==="map"&&typeof pauseReviewModel==="function")pauseReviewModel();const browse=next==="map";document.documentElement.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-report",!browse);el("lotBack").hidden=browse||!!current;
-    if(browse){el("lotExtras").classList.remove("lot-extras-open");el("lotMore").setAttribute("aria-expanded","false");requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
-    else{el("lotExtras").classList.remove("lot-extras-open");el("lotMore").setAttribute("aria-expanded","false");window.scrollTo({top:0,behavior:"instant"})}}
+    if(browse){toggleExtras(false);requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
+    else{toggleExtras(false);window.scrollTo({top:0,behavior:"instant"})}}
   function showMap({fresh=false,focus=false}={}){if(fresh){remember();selection=[];markDirty();clearPin();clearChoices();note(null);issue("");el("loc").value="";update()}viewMode("map");if(focus)requestAnimationFrame(()=>{el("loc").focus({preventScroll:true});el("loc").select()})}
   function showReport(){viewMode("report");el("lotBack").hidden=!!current;if(current)updateReadiness(current);if(VIEW==="model"&&typeof drawModel==="function")drawModel()}
   function showAux(){viewMode("aux");el("lotBack").hidden=false;}
-  function toggleExtras(){const b=el("lotExtras"),v=!b.classList.contains("lot-extras-open");b.classList.toggle("lot-extras-open",v);el("lotMore").setAttribute("aria-expanded",String(v))}
+  function toggleExtras(v){const b=el("lotExtras");v=typeof v==="boolean"?v:!b.classList.contains("lot-extras-open");b.classList.toggle("lot-extras-open",v);el("lotMore").setAttribute("aria-expanded",String(v));window.LotPhone?.menu(v)}
   function issue(s,p=null,action="Start a new selection here"){pending=p;el("lotIssue").hidden=!s;el("lotIssueText").textContent=s||"";el("lotReplace").hidden=!p;el("lotReplace").textContent=action}
   // The searched point stays on the map, so a street address always shows where it landed.
   function clearPin(){if(pin)map.removeLayer(pin);pin=null;pinNear=null}
@@ -48,14 +49,14 @@ window.LotMap=(()=>{
       } catch(e){issue("The selected appraisal geometry could not be combined. Remove the last parcel and try again.")}
     }
     el("lotSelection").dataset.empty=String(!selection.length);el("lotCount").textContent=selection.length?selection.length+(selection.length===1?" parcel selected":" parcels selected"):"Your selection";
-    el("lotAcres").textContent=acreage===null?"Select a parcel":"≈ "+format(acreage)+" acres";
-    el("lotAddress").textContent=selection.length?label(selection[0])+(selection.length>1?" + "+(selection.length-1)+" adjoining":"")+" · "+((describeCounty(selection)?describeCounty(selection)+(new Set(selection.map(p=>p.county)).size>1?" counties":" County"):"Texas"))+(selection.length===1&&selection[0].pieces?". "+pieceNote(selection[0])+".":""):"Click a parcel on the map or find an address.";
+    el("lotAcres").textContent=acreage===null?(touch()?"Tap a lot to start":"Select a parcel"):"≈ "+format(acreage)+" acres";
+    el("lotAddress").textContent=selection.length?label(selection[0])+(selection.length>1?" + "+(selection.length-1)+" adjoining":"")+" · "+((describeCounty(selection)?describeCounty(selection)+(new Set(selection.map(p=>p.county)).size>1?" counties":" County"):"Texas"))+(selection.length===1&&selection[0].pieces?". "+pieceNote(selection[0])+".":""):touch()?"Or search an address, pin or plus code.":"Click a parcel on the map or find an address.";
     el("lotClear").hidden=!selection.length;el("lotUndo").hidden=!undo.length;el("lotFit").hidden=!selection.length;el("lotGenerate").disabled=busy||acreage===null;if(!busy)el("lotGenerate").textContent=current?.mapSelected?"View Site Screen":"Generate Site Screen";
     el("lotDetailsCount").textContent=selection.length?"("+selection.length+")":"";
     const list=el("lotSelected"),other=el("lotNearby");list.replaceChildren();other.replaceChildren();
     selection.forEach(p=>button(list,p,()=>toggle(p),"Remove"));
     const candidates=nearby.filter(p=>!selection.some(q=>key(p)===key(q)));
-    const c=map.getCenter();
+    const c=middle();
     candidates.sort((a,b)=>bounds(a).getCenter().distanceTo(c)-bounds(b).getCenter().distanceTo(c));
     const adjacent=ambiguous?ambiguous:pinNear?pinNear.map(x=>x.p):selection.length?candidates.filter(p=>canAdd(p)):candidates;
     el("lotNearbyLabel").textContent=ambiguous?"Choose the appraisal record":pinNear?"Closest to your pin":selection.length?"Adjoining parcels in view":"Nearby parcels in view";
@@ -74,7 +75,13 @@ window.LotMap=(()=>{
       if(!canAdd(p)){issue("That lot doesn't touch your selection. Lots have to share a line to be screened together.",p);return false}remember();selection=[...selection,p]}
     markDirty();issue("");update();return true;
   }
-  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const phone=matchMedia("(max-width:700px)").matches, size=map.getSize();map.fitBounds(b,{paddingTopLeft:phone?[16,16]:[Math.min(300,size.x*.22),Math.min(288,size.y*.35)],paddingBottomRight:phone?[70,16]:[Math.min(310,size.x*.22),42],maxZoom:19,animate:animate&&!motion()})}
+  // On a phone the search bar and the drawer float over the map. These are the pixels they cover, so lots land in the open part.
+  const covered=()=>window.LotPhone?.covered(el("lotMap"))||null;
+  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const c=covered(),size=map.getSize();map.fitBounds(b,{paddingTopLeft:c?[34,c.top+(pin?58:20)]:[Math.min(300,size.x*.22),Math.min(288,size.y*.35)],paddingBottomRight:c?[34+c.right,c.bottom+20]:[Math.min(310,size.x*.22),42],maxZoom:c?18:19,animate:animate&&!motion()})}
+  function center(p,z){const c=covered();let at=L.latLng(p.lat,p.lng);if(c){const v=map.project(at,z);v.x+=c.right/2;v.y+=(c.bottom-c.top)/2;at=map.unproject(v,z)}map.setView(at,z,{animate:!motion()})}
+  function middle(){const c=covered(),s=map.getSize();return c?map.containerPointToLatLng([(s.x-c.right)/2,(c.top+s.y-c.bottom)/2]):map.getCenter()}
+  // a tapped lot that ends up behind the drawer slides back into view
+  function reveal(p){const c=covered();if(c&&selection.some(q=>key(q)===key(p)))map.panInside(bounds(p).getCenter(),{paddingTopLeft:[30,c.top+30],paddingBottomRight:[70+c.right,c.bottom+30],animate:!motion()})}
   async function identify(geom,type,extent,signal){
     const s=new URLSearchParams({geometry:geom,geometryType:type,sr:"4326",layers:"all:0",tolerance:"0",mapExtent:extent,imageDisplay:"800,800,96",returnGeometry:"true",maxAllowableOffset:"0",f:"json"});
     const controller=new AbortController(),abort=()=>controller.abort();if(signal)signal.addEventListener("abort",abort,{once:true});
@@ -91,7 +98,7 @@ window.LotMap=(()=>{
   async function closest(p){const d=.0018,b=[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",");
     return normalized(await identify(b,"esriGeometryEnvelope",b)).map(q=>({p:q,ft:pinFeet(p,q)})).sort((a,b)=>a.ft-b.ft).slice(0,3)}
   function choose(hits,p){if(!hits.length)return null;return hits.length===1?hits[0]:null}
-  async function exactClick(p){if(busy)return;const token=++findRevision;status("Checking the parcel at this point…");try{const hits=await at(p);if(token!==findRevision)return;if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");return}const a=choose(hits);if(a){toggle(a,{search:true});status(help())}else{status(help());issue("No appraisal parcel at this point. Zoom in and select an outlined parcel.")}}catch(_){issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
+  async function exactClick(p){if(busy)return;const token=++findRevision;status("Checking the parcel at this point…");try{const hits=await at(p);if(token!==findRevision)return;if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");return}const a=choose(hits);if(a){toggle(a,{search:true});reveal(a);status(help())}else{status(help());issue("No appraisal parcel at this point. Zoom in and select an outlined parcel.")}}catch(_){issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
   function removeRaster(){if(raster){map.removeLayer(raster);raster=null}}
   const lineRenderer=JSON.stringify([{id:0,source:{type:"mapLayer",mapLayerId:0},drawingInfo:{renderer:{type:"simple",symbol:{type:"esriSFS",style:"esriSFSNull",outline:{type:"esriSLS",style:"esriSLSSolid",color:[255,246,228,210],width:1}}}}}]);
   function fallback(b,seq){removeRaster();const size=map.getSize(),p=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.min(1800,size.x)+","+Math.min(1200,size.y),format:"png32",transparent:"true",dynamicLayers:lineRenderer,f:"image"});
@@ -99,7 +106,7 @@ window.LotMap=(()=>{
   }
   async function refresh(force=false){
     const seq=++revision;ctl?.abort();ctl=new AbortController();
-    const z=map.getZoom(),b=map.getBounds(),phone=matchMedia("(max-width:700px)").matches;
+    const z=map.getZoom(),b=map.getBounds(),phone=matchMedia("(max-width:760px)").matches;
     if(!force&&loaded&&loaded.z===z&&loaded.bounds.contains(b)&&loaded.complete)return;
     vectors.clearLayers();removeRaster();nearby=[];loaded=null;update();
     if(z<15){status("Zoom in to see appraisal parcels.");return}
@@ -107,7 +114,7 @@ window.LotMap=(()=>{
     const ext=b.pad(.12);status("Loading appraisal parcels…");
     try{const j=await identify(ext.toBBoxString(),"esriGeometryEnvelope",ext.toBBoxString(),ctl.signal);if(seq!==revision)return;
       if(LotGeo.capped(j)){fallback(b,seq);status("Dense area: tap an outline, or zoom in for the parcel list.");return}
-      nearby=normalized(j);for(const p of nearby){L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);status(help())}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(vectors)}
+      nearby=normalized(j);for(const p of nearby){L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);reveal(p);status(help())}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(vectors)}
       loaded={z,bounds:ext,complete:true};status(nearby.length?help():"No appraisal parcels returned for this view. Pan or zoom.");update();
     }catch(e){if(seq!==revision||e.name==="AbortError")return;status("The parcel map is not answering. Retry.",true)}
   }
@@ -118,7 +125,7 @@ window.LotMap=(()=>{
     try{const res=await fetch(CONFIG.imagery+"?"+q,{signal:ctl.signal,referrerPolicy:"no-referrer"});if(!res.ok||!res.headers.get("content-type")?.includes("image"))throw Error("Aerial unavailable");const blob=await res.blob();if(seq!==aerialSeq)return;const url=URL.createObjectURL(blob);
       const layer=L.imageOverlay(url,b,{pane:"lot-aerial",interactive:false,opacity:0});
       layer.on("load",()=>{if(seq!==aerialSeq){map.removeLayer(layer);URL.revokeObjectURL(url);return}const old=aerial,oldURL=aerialURL;setTimeout(()=>{if(old)map.removeLayer(old);if(oldURL)URL.revokeObjectURL(oldURL)},motion()?0:260);aerial=layer;aerialURL=url;aerialReadyKey=key;aerialRequestKey=null;layer.setOpacity(1);el("lotImageStatus").hidden=true;
-        if(!roadLabels)roadLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,pane:"lot-road-labels",keepBuffer:0,updateWhenIdle:true,opacity:.8,attribution:"Road labels © Esri"}).addTo(map)
+        if(!roadLabels)roadLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,pane:"lot-road-labels",keepBuffer:0,updateWhenIdle:true,opacity:.8,attribution:""}).addTo(map)
       }).on("error",()=>{map.removeLayer(layer);URL.revokeObjectURL(url);if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}).addTo(map)
     }catch(_){if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}finally{clearTimeout(timeout)}
   }
@@ -141,7 +148,7 @@ window.LotMap=(()=>{
     try{const p=place||await parseLocation(raw);if(token!==findRevision)return;if(!inTexas(p))throw Error("Enter a location in Texas.");
       if(!place&&p.kind==="Address"&&!p.askCity){const list=await cityChoices(raw);if(token!==findRevision)return;if(list.length){showChoices(raw,list);return}}
       const asked=p.kind==="Address"?(p.askNum?raw.split(",")[0].trim():p.label||raw):"Your pin";
-      map.setView([p.lat,p.lng],18,{animate:!motion()});dropPin(p,p.cityMismatch?p.label:asked);
+      center(p,18);dropPin(p,p.cityMismatch?p.label:asked);
       if(p.cityMismatch){issue("We found that address in "+(p.foundCity||"another city")+", not "+titleCase(p.askCity)+". If that's your site, pick its lot. If not, check the address.");return}
       const hits=await retrying(()=>at(p));if(token!==findRevision)return;
       const exactAddress=p.kind==="Address"&&p.askNum?hits.filter(h=>situsMatches(h.situs,p)):hits;
@@ -238,7 +245,7 @@ window.LotMap=(()=>{
   function init(){if(started)return;started=true;
     map=L.map("lotMap",{zoomControl:false,preferCanvas:true,minZoom:6,maxZoom:19,scrollWheelZoom:true,keyboard:true, maxBounds:[[24,-107],[37,-92]],maxBoundsViscosity:.8}).setView([32.7948,-96.8215],18);
     L.control.zoom({position:"topright"}).addTo(map);const tools=document.querySelector(".lot-tools");map.getContainer().append(tools);L.DomEvent.disableClickPropagation(tools);L.DomEvent.disableScrollPropagation(tools);
-    map.attributionControl.addAttribution("Imagery © Esri, Maxar, Earthstar Geographics · Appraisal parcels: TxGIO");
+    map.attributionControl.addAttribution("Imagery and road labels © Esri, Maxar, Earthstar Geographics · Parcels: TxGIO");
     map.createPane("lot-under").style.zIndex=202;map.createPane("lot-aerial").style.zIndex=205;
     // a soft low-zoom aerial sits under the sharp one, so a pan or zoom never opens onto a blank map
     underlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{pane:"lot-under",maxZoom:19,maxNativeZoom:15,keepBuffer:3}).addTo(map);
@@ -246,7 +253,7 @@ window.LotMap=(()=>{
     vectors=L.layerGroup().addTo(map);picks=L.layerGroup().addTo(map);
     map.on("moveend zoomend",()=>{if(mode==="map")queue()});let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:false,animate:false});queue()}},180)});map.on("click",e=>exactClick(e.latlng));
     if(typeof ResizeObserver!=="undefined"){let sizeKey="";new ResizeObserver(entries=>{const r=entries[0].contentRect,k=Math.round(r.width)+"x"+Math.round(r.height);if(mode!=="map"||!r.width||!r.height||k===sizeKey)return;sizeKey=k;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:true,animate:false,debounceMoveend:true});queue()}},100)}).observe(el("lotMap"))}
-    el("lotMore").addEventListener("click",toggleExtras);el("lotBack").addEventListener("click",()=>showMap());
+    el("lotMore").addEventListener("click",()=>toggleExtras());el("lotBack").addEventListener("click",()=>showMap());
     document.querySelector(".nav a[href=\"#console\"]")?.addEventListener("click",e=>{e.preventDefault();showMap({focus:true})});
     document.addEventListener("click",e=>{const a=e.target.closest("a[href=\"#shortlist\"],a[href=\"#quote\"]");if(a&&mode==="map")showAux()},true);
     el("lotData").addEventListener("click",downloadData);el("lotQuickData").addEventListener("click",downloadData);
@@ -257,8 +264,8 @@ window.LotMap=(()=>{
     el("lotUndo").addEventListener("click",()=>{if(busy||!undo.length)return;selection=undo.pop();markDirty();issue("");update();if(selection.length)fit()});
     el("lotReplace").addEventListener("click",()=>{if(pending){const p=pending;pinNear=null;toggle(p,{replace:true});fit()}});
     el("lotGenerate").addEventListener("click",()=>generate());el("lotChange").addEventListener("click",()=>showMap());el("lotMobileBack").addEventListener("click",()=>showMap());
-    el("lotLocate").addEventListener("click",()=>navigator.geolocation?.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],17);status("Location centered. Select an appraisal parcel.")},()=>status("Location not available. Search by address."),{timeout:10000}));
+    el("lotLocate").addEventListener("click",()=>navigator.geolocation?.getCurrentPosition(p=>{center({lat:p.coords.latitude,lng:p.coords.longitude},18);status("Location centered. Select an appraisal parcel.")},()=>status("Location not available. Search by address."),{timeout:10000}));
     viewMode("map");update();requestAnimationFrame(()=>{map.invalidateSize({pan:false,animate:false});refresh(true);drawAerial()});
   }
-  return {init,find,generate,say:t=>issue(t),onSite,fromLink,register,updateReadiness,showMap,showAux,toggleFromSheet(p){if(toggle(p))generate();}};
+  return {init,find,generate,say:t=>issue(t),onSite,fromLink,register,updateReadiness,showMap,showAux,toggleExtras,toggleFromSheet(p){if(toggle(p))generate();}};
 })();
