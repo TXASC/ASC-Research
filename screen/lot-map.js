@@ -121,13 +121,13 @@ window.LotMap=(()=>{
   async function drawAerial(){
     const b=map.getBounds(),size=map.getSize(),scale=Math.min(1,1600/Math.max(size.x,size.y)),key=b.toBBoxString()+"|"+size.x+"x"+size.y;if(aerialRequestKey===key||aerialReadyKey===key)return;const seq=++aerialSeq;aerialRequestKey=key;aerialCtl?.abort();aerialCtl=new AbortController();const ctl=aerialCtl;
     const q=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.round(size.x*scale)+","+Math.round(size.y*scale),format:"jpg",f:"image"});
-    el("lotImageStatus").hidden=false;el("lotImageStatus").textContent="Loading aerial imagery…";const timeout=setTimeout(()=>ctl.abort(),14000);
+    el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="true";el("lotImageStatus").textContent="Loading aerial imagery…";const timeout=setTimeout(()=>ctl.abort(),14000);
     try{const res=await fetch(CONFIG.imagery+"?"+q,{signal:ctl.signal,referrerPolicy:"no-referrer"});if(!res.ok||!res.headers.get("content-type")?.includes("image"))throw Error("Aerial unavailable");const blob=await res.blob();if(seq!==aerialSeq)return;const url=URL.createObjectURL(blob);
       const layer=L.imageOverlay(url,b,{pane:"lot-aerial",interactive:false,opacity:0});
       layer.on("load",()=>{if(seq!==aerialSeq){map.removeLayer(layer);URL.revokeObjectURL(url);return}const old=aerial,oldURL=aerialURL;setTimeout(()=>{if(old)map.removeLayer(old);if(oldURL)URL.revokeObjectURL(oldURL)},motion()?0:260);aerial=layer;aerialURL=url;aerialReadyKey=key;aerialRequestKey=null;layer.setOpacity(1);el("lotImageStatus").hidden=true;
         if(!roadLabels)roadLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,pane:"lot-road-labels",keepBuffer:0,updateWhenIdle:true,opacity:.8,attribution:""}).addTo(map)
-      }).on("error",()=>{map.removeLayer(layer);URL.revokeObjectURL(url);if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}).addTo(map)
-    }catch(_){if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}finally{clearTimeout(timeout)}
+      }).on("error",()=>{map.removeLayer(layer);URL.revokeObjectURL(url);if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="false";el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}).addTo(map)
+    }catch(_){if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="false";el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}finally{clearTimeout(timeout)}
   }
   function queue(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==="map"){refresh();drawAerial()}},200)}
   // "1200 Main St" with no city is in many Texas towns. Ask which one instead of guessing.
