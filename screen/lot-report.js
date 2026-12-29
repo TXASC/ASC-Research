@@ -78,10 +78,10 @@ window.LotReport=(()=>{
     el("rpLotsH").textContent=rows.length===1?"The lot":`The ${rows.length} lots`;
     list.innerHTML=rows.map((r,i)=>{const [id,county,addr,legal,ac]=[...r.cells].map(c=>esc(c.textContent));return `<li${i>5?' class="rp-extra"':""}><svg viewBox="${vb}" aria-hidden="true">${all}${area(shape(s.parcels[i]),"rgba(207,52,59,.55)","#ffd9c9",2)}</svg><div><h3>${addr}</h3><p class="rp-ac">${ac} <span>acres ±</span></p><p>${legal}</p><p class="rp-id">${county} County · ID ${id}</p></div></li>`}).join("");
     const more=el("rpLotsMore");more.hidden=rows.length<7;more.textContent=`Show all ${rows.length} lots`;list.classList.remove("rp-all")}
-  function sheetPreview(s){if(!sheetSeen||!s._settled)return;const k=[s.id,!!aerial(s),document.body.classList.contains("owners-open")].join();if(done.sheet===k)return;done.sheet=k;try{drawSheet(s,el("rpSheet"));el("rpSheetBox").hidden=false}catch(_){el("rpSheetBox").hidden=true}}
+  function sheetPreview(s){if(!sheetSeen||!s._settled)return;const k=[s.id,!!aerial(s),document.body.classList.contains("owners-open")].join();if(done.sheet===k)return;done.sheet=k;try{drawSheet(s,el("rpSheet"))}catch(_){el("rpSheetBox").hidden=true}}
 
   function sync(s){const on=!!(s&&s.mapSelected&&!s.sample&&!s.pin&&!s.sketch);document.body.classList.toggle("rp-on",on);if(!on){site=null;done={};el("rpLots").hidden=true;return}
-    if(site!==s){site=s;done={}}
+    if(site!==s){site=s;done={};el("rpSheet").replaceChildren()}
     const L=s.layers,key=[aerial(s),s.frame.join(),s.parcels.length,...["flood","wet","water","road","adj"].map(k=>L[k]?.status)].join("|");
     if(done.key!==key){done.key=key;done.pics={};for(const k of ["flood","wet","water","governs","access"])try{done.pics[k]=picture(s,k)}catch(_){}
       for(const p of el("checkGrid").querySelectorAll('.chk:not([data-k="dirt"])>.rp-pic'))p.remove()}
@@ -91,6 +91,7 @@ window.LotReport=(()=>{
       el("rpLotsMore").addEventListener("click",e=>{el("rpLotList").classList.add("rp-all");e.currentTarget.hidden=true});
       new IntersectionObserver((es,io)=>{if(es.some(e=>e.isIntersecting)){sheetSeen=true;io.disconnect();if(site)sheetPreview(site)}},{rootMargin:"600px"}).observe(el("packet"));
       let w;addEventListener("resize",()=>{clearTimeout(w);w=setTimeout(()=>{if(site&&done.small!==phone())sync(site)},200)})}
+    if(!done.sheet)el("rpSheetBox").hidden=false; // hold the space from the start, so a tab jump lands where it aimed
     dress();sheetPreview(s)}
   return {sync};
 })();
