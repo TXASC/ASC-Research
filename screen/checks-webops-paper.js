@@ -115,7 +115,11 @@ select P.mukey, sum(P.mupolygongeo.STIntersection(@aoi).STArea()) as a,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=0 order by c.comppct_r desc) as r,
  (select top 1 ci.interphrc from component c join cointerp ci on ci.cokey=c.cokey where c.mukey=P.mukey and c.majcompflag='Yes' and ci.mrulename='ENG - Septic Tank Absorption Fields' and ci.ruledepth=1 order by c.comppct_r desc, ci.interphr desc) as why
 from mupolygon P where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey`;
-  const j = await getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 14000, {tries:3});
+  const ask = (query, ms, tries) => getJSON("https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query})}, ms, {tries});
+  // same shortcut as the soils map: USDA's own lookup first, the full scan only if it doesn't answer
+  let j = null;
+  if(s.mapSelected) j = await ask(q.replace("from mupolygon P where P.mupolygongeo.STIntersects(@aoi)=1", `from SDA_Get_Mupolygonkey_from_intersection_with_WktWgs84('${wkt}') K join mupolygon P on P.mupolygonkey=K.mupolygonkey`), 8000, 1).then(a => (a.Table||[]).length > 1 ? a : null, () => null);
+  if(!j) j = await ask(q, 14000, 3);
   const rows = (j.Table||[]).slice(1), tot = rows.reduce((t,r)=>t+(+r[1]||0),0) || 1, by = {};
   for(const r of rows){ const k = r[2] || "Not rated"; by[k] = by[k] || {share:0, why:[]}; by[k].share += (+r[1]||0)/tot; if(r[3]) by[k].why.push(r[3]); }
   const top = Object.entries(by).sort((a,b)=>b[1].share-a[1].share)[0];
