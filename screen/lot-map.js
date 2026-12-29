@@ -193,7 +193,8 @@ window.LotMap=(()=>{
     const focus=el("sheet").dataset.focus;const muted=VIEW==="model"||!!focus&&focus!=="overview"&&focus!=="contours";
     return {state:muted?"muted":"ok",title:"Contours · "+d.iv+" ft interval · "+(muted?(VIEW==="model"?"on sheet":"dimmed"):"drawn"),detail:quality+" · ~"+fmt(t.cellFt,0)+" ft grid cells. "+(muted?"Select Terrain on the sheet to emphasize the lines.":"Interval is not vertical accuracy; not a design topo."),retry:false,toggle:true,show:"Hide"};
   }
-  function updateReadiness(s){
+  function updateReadiness(s){readiness(s);window.LotReport?.sync(s)}
+  function readiness(s){
     const dock=el("lotStatusDock"),mapSite=!!s?.mapSelected,p=el("lotReadiness");
     dock.hidden=!mapSite;el("sheetStage").dataset.mapSelected=String(mapSite);el("lotSheetImagery").hidden=!mapSite;el("lotRetryImage").hidden=true;
     if(!mapSite){clearInterval(readinessTimer);readinessTimer=0;el("lotQuickData").disabled=true;el("lotData").disabled=true;for(const id of ["stageSave","btnSavePdf"]){const b=el(id);if(b)b.disabled=false}for(const id of ["btnStagePdf","btnPacket"]){el(id)?.removeAttribute("aria-disabled")}return}
@@ -220,6 +221,7 @@ window.LotMap=(()=>{
     el("lotPrintMeta").textContent=s.title+" · "+s.parcels.length+" mapped parcel"+(s.parcels.length===1?"":"s")+" · combined ≈ "+format(s.acres)+" acres";
     const P=s.P;
     for(const p of s.parcels){const tr=document.createElement("tr");for(const value of [p.propId||String(p.oid),titleCase(p.county)||"Not listed",p.situs||"No situs address listed",[p.legal||"Not listed",pieceNote(p)].filter(Boolean).join(". "),format(LotGeo.area(LotGeo.union([p.ringsLL.map(r=>r.map(P.f))]))/SQFT_AC)]){const td=document.createElement("td");td.textContent=value;tr.append(td)}rows.append(tr)}
+    window.LotReport?.sync(s);
   }
   function onSite(s){if(!started)return;register(s);showReport();if(s.sample||s.pin||s.sketch)return;selection=s.parcels.slice();issue("");update()}
   // A link names each lot by county and appraisal ID. The service's own row number changes with each yearly roll,

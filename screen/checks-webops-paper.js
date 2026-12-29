@@ -168,7 +168,8 @@ function checksFor(s){
     else { const u = utilCtx(s), inCity = u.city, sd = u.serve;
       if(s.mapSelected){
         const show=(name,v)=>v==null?`<li><b>${name}:</b> not read this time.</li>`:v.length?`<li><b>${name}:</b> ${esc(v.join("; "))} (mapped service territory).</li>`:`<li><b>${name}:</b> no certificated service territory returned at the reference point. Ask the local utility.</li>`;
-        b=`<p class="chk-big">Mapped service territories</p><p>Reference-point lookup only. A service territory is not a connection or a capacity commitment.</p><ul class="chk-list">${show("Water",w.water)}${show("Sewer",w.sewer)}${w.districts?.length?`<li><b>Districts at reference point:</b> ${esc(w.districts.join("; "))}. Verify the district's service and tax status.</li>`:""}</ul>`;
+        const who=(name,v)=>v==null?`${name} not read this time`:v.length?`${name}: ${String(v[0]).replace(/\s*\((?:CCN|cert\.?)[^)]*\)/ig,"").replace(/\bCity Of\b/g,"City of").replace(/\bTown Of\b/g,"Town of").trim()}`:`${name}: none mapped`;
+        b=`<p class="chk-big">${esc(who("Water",w.water))}<br>${esc(who("Sewer",w.sewer))}</p><p>Mapped service territories. Reference-point lookup only. A service territory is not a connection or a capacity commitment.</p><ul class="chk-list">${show("Water",w.water)}${show("Sewer",w.sewer)}${w.districts?.length?`<li><b>Districts at reference point:</b> ${esc(w.districts.join("; "))}. Verify the district's service and tax status.</li>`:""}</ul>`;
       }else{
       // the headline names the provider only; CCN numbers stay in the details below
       const short = n => String(n).replace(/\s*\((?:CCN|cert\.?)[^)]*\)/ig,"").replace(/\bCity Of\b/g,"City of").replace(/\bTown Of\b/g,"Town of").trim();
