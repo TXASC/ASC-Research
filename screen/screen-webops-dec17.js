@@ -267,12 +267,17 @@ function segDist(px,py,a,b){ const dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy||1;
 function segsCross(a,b,c,d){ const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])); return o(a,b,c)!==o(a,b,d) && o(c,d,a)!==o(c,d,b); }
 function lineToPolyDist(path, rings){ // 0 when the line enters the polygon
   let best = Infinity;
-  for(const p of path) if(inRings(p[0],p[1],rings)) return 0;
-  for(let i=1;i<path.length;i++) for(const r of rings) for(let j=0;j<r.length;j++){
-    const a=path[i-1], b=path[i], c=r[j], d=r[(j+1)%r.length];
-    if(segsCross(a,b,c,d)) return 0;
-    best=Math.min(best, segDist(a[0],a[1],c,d), segDist(b[0],b[1],c,d), segDist(c[0],c[1],a,b));
-  }
+  const [bx0,by0,bx1,by1] = bbox(rings);
+  for(const p of path) if(p[0]>=bx0 && p[0]<=bx1 && p[1]>=by0 && p[1]<=by1 && inRings(p[0],p[1],rings)) return 0;
+  // how far apart the boxes around two pieces are: when that is already past the best distance, the pieces can't cross or come closer
+  const gap = (ax0,ay0,ax1,ay1,cx0,cy0,cx1,cy1) => Math.hypot(Math.max(0, cx0-ax1, ax0-cx1), Math.max(0, cy0-ay1, ay0-cy1)) - 1e-6;
+  for(let i=1;i<path.length;i++){ const a=path[i-1], b=path[i], ax0=Math.min(a[0],b[0]), ax1=Math.max(a[0],b[0]), ay0=Math.min(a[1],b[1]), ay1=Math.max(a[1],b[1]);
+    if(gap(ax0,ay0,ax1,ay1,bx0,by0,bx1,by1) >= best) continue;
+    for(const r of rings) for(let j=0;j<r.length;j++){ const c=r[j], d=r[(j+1)%r.length];
+      if(best < Infinity && gap(ax0,ay0,ax1,ay1,Math.min(c[0],d[0]),Math.min(c[1],d[1]),Math.max(c[0],d[0]),Math.max(c[1],d[1])) >= best) continue;
+      if(segsCross(a,b,c,d)) return 0;
+      best=Math.min(best, segDist(a[0],a[1],c,d), segDist(b[0],b[1],c,d), segDist(c[0],c[1],a,b));
+    } }
   return best;
 }
 function simplifyRing(r, tol){ // Douglas-Peucker on an open ring
@@ -594,8 +599,9 @@ async function fetchRoads(envLL, n){
   out.src = "OpenStreetMap"; return out; }
 const ROAD_TOUCH_FT = 100; // proximity to the screened area only; not frontage or legal access
 function roadStats(s, roads){ let best = null;
-  for(const r of roads){ const d = lineToTract(s, r.path); if(!best || d < best.d) best = {d, name:r.name, kind:r.kind}; }
-  const touching = roads.filter(r=>lineToTract(s, r.path) <= ROAD_TOUCH_FT);
+  const dist = roads.map(r=>lineToTract(s, r.path));
+  roads.forEach((r,i)=>{ const d = dist[i]; if(!best || d < best.d) best = {d, name:r.name, kind:r.kind}; });
+  const touching = roads.filter((r,i)=>dist[i] <= ROAD_TOUCH_FT);
   return {roads, src:roads.src || "TxDOT", touches:touching.length>0, names:[...new Set(touching.map(r=>r.name).filter(Boolean))].slice(0,3), nearest:best}; }
 function roadText(r, short){
   if(r.sample) return "Illustrative sample; no road proximity calculated";
@@ -708,7 +714,8 @@ function findAdjoiners(s, items){ const step = 4, tol = 6, samples = [];
   const sp = samples.length > 6000 ? Math.ceil(samples.length/6000) : 1, use = samples.filter((_,i)=>i%sp===0), per = step*sp;
   const [tx0,ty0,tx1,ty1] = bbox(s.rings);
   return items.map(n=>{ const [nx0,ny0,nx1,ny1] = bbox(n.rings); if(nx0 > tx1+tol || nx1 < tx0-tol || ny0 > ty1+tol || ny1 < ty0-tol) return null;
-    const hits = use.filter(([x,y])=>n.rings.some(r=>{ for(let i=0;i<r.length-1;i++) if(segDist(x,y,r[i],r[i+1]) <= tol) return true; return false; }));
+    const segs = n.rings.flatMap(r=>r.slice(0,-1).map((p,i)=>[p, r[i+1], Math.min(p[0],r[i+1][0])-tol, Math.min(p[1],r[i+1][1])-tol, Math.max(p[0],r[i+1][0])+tol, Math.max(p[1],r[i+1][1])+tol]));
+    const hits = use.filter(([x,y])=>x>=nx0-tol && x<=nx1+tol && y>=ny0-tol && y<=ny1+tol && segs.some(g=>x>=g[2] && x<=g[4] && y>=g[3] && y<=g[5] && segDist(x,y,g[0],g[1]) <= tol));
     const len = hits.length*per; if(len < 20) return null;
     return {id:pieceId(n), len, mid:hits[Math.floor(hits.length/2)]}; }).filter(Boolean); }
 function markAdjoiners(s, items){ const adj = s.pin ? [] : findAdjoiners(s, items), byId = new Map(adj.map(a=>[a.id, a]));

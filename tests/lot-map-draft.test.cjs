@@ -24,3 +24,14 @@ test("soils ask the map index first and fall back to the full scan when it fails
   t=soils([{},good]);await t.f([ring],[[ring]]);assert.deepEqual(t.asked,["index","scan"]);
   t=soils([good]);await t.f([ring]);assert.deepEqual(t.asked,["scan"]);
 });
+
+test("a flood shape far larger than the lots gives the same share after it is cut down", () => {
+  const Geo = require("../screen/lot-geometry.js"), pc = require("../screen/vendor/polygon-clipping-0.15.7.min.js");
+  const lots = Geo.union([[[[0,0],[400,0],[400,300],[0,300],[0,0]]], [[[400,0],[700,0],[700,300],[400,300],[400,0]]]]);
+  const big = []; for(let i=0;i<4000;i++) big.push([350+Math.cos(i/4000*2*Math.PI)*9000, 9100+Math.sin(i/4000*2*Math.PI)*9000]); big.push(big[0]);
+  const hole = [[100,150],[300,150],[300,250],[100,250],[100,150]], shape = [big, hole];
+  const whole = Geo.area(pc.intersection(lots, Geo.polygon(shape)))/Geo.area(lots);
+  assert.ok(whole > .3 && whole < .8);
+  assert.ok(Math.abs(Geo.share(lots, [shape]) - whole) < 1e-9);
+  assert.equal(Geo.share(lots, [[[[9000,9000],[9100,9000],[9100,9100],[9000,9000]]]]), 0);
+});
