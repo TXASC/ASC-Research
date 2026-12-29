@@ -19,3 +19,7 @@ test("a slow answer is not hung up on: the 10 m model stands in, then the finer 
   await new Promise(r=>setTimeout(r,500));assert.equal(got.length,1);assert.equal(got[0].fine,true)});
 test("with the live service down the site still gets its ground",async()=>{const o=load({live:()=>0});assert.equal((await read(o)).standIn,true)});
 test("with both down it ends with a failure instead of waiting on",async()=>{const t=Date.now();await assert.rejects(read(load({live:()=>0,files:false})));assert.ok(Date.now()-t<800);await assert.rejects(read(load({live:()=>"hang",files:false})))});
+test("no dirt numbers anywhere from the 10 m model, and the sheet preview follows a swap",()=>{const engine=fs.readFileSync(path.join(__dirname,"../screen/screen-webops-dec17.js"),"utf8"),report=fs.readFileSync(path.join(__dirname,"../screen/lot-report.js"),"utf8");
+  const row=engine.split("\n").find(l=>l.includes('row("Terrain", t&&')),say=t=>vm.runInNewContext("("+row.trim().replace(/^row\("Terrain", /,"").replace(/,$/,"")+")",{t,fmt:n=>String(Math.round(n)),sig2:n=>n});
+  const t={status:"ok",min:1,max:5,relief:4,meanSlope:2,balanceCY:4200,grid:{}};assert.match(say(t),/4200 cubic yards/);t.grid.standIn=true;assert.doesNotMatch(say(t),/cubic yards/);assert.match(say(t),/Nearly level overall\.$/);
+  assert.match(report,/if\(done\.grid!==g\)done\.sheet=null/)});
