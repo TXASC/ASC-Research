@@ -270,5 +270,7 @@ window.LotMap=(()=>{
     el("lotLocate").addEventListener("click",()=>navigator.geolocation?.getCurrentPosition(p=>{center({lat:p.coords.latitude,lng:p.coords.longitude},18);status("Location centered. Select an appraisal parcel.")},()=>status("Location not available. Search by address."),{timeout:10000}));
     viewMode("map");update();requestAnimationFrame(()=>{map.invalidateSize({pan:false,animate:false});refresh(true);drawAerial()});
   }
-  return {init,find,generate,say:t=>issue(t),onSite,fromLink,register,updateReadiness,showMap,showAux,toggleExtras,toggleFromSheet(p){if(toggle(p))generate();}};
+  // the aerial already on this map, so the sheet's drawing has a picture from its first moment
+  function backdrop(){if(!aerial||!aerialURL)return null;const b=aerial.getBounds();return {url:aerialURL,west:b.getWest(),south:b.getSouth(),east:b.getEast(),north:b.getNorth()}}
+  return {init,backdrop,find,generate,say:t=>issue(t),onSite,fromLink,register,updateReadiness,showMap,showAux,toggleExtras,toggleFromSheet(p){if(toggle(p))generate();}};
 })();

@@ -1,0 +1,26 @@
+"use strict";
+// The sheet drawing itself: it reports only what a source really said, never prints, and never touches the old page.
+const {test}=require("node:test"),assert=require("node:assert"),fs=require("fs"),path=require("path"),vm=require("node:vm");
+const read=f=>fs.readFileSync(path.join(__dirname,"../screen",f),"utf8"),js=read("lot-draft.js"),css=read("lot-draft.css"),engine=read("screen-webops-dec17.js");
+test("every element the drawing uses is on the page",()=>{
+  for(const [,id] of js.matchAll(/\bel\("([\w-]+)"\)/g))assert.match(read("lot-map.html"),new RegExp('id="'+id+'"'),id+" is missing");
+});
+test("the old page does not load it, and it never prints",()=>{
+  assert.doesNotMatch(read("webops-dec17.html"),/lot-draft/);assert.match(css,/@media print\{\.dr\{display:none!important\}\}/);assert.match(js,/beforeprint/);
+});
+test("a source is only called settled when it answered, and a failure waits for its second try",()=>{
+  const src=js.slice(js.indexOf("  const settled="),js.indexOf("  /* ---- what each record says"));
+  const settled=vm.runInNewContext(src+";settled");
+  assert.equal(settled({layers:{}},"flood"),false);assert.equal(settled({layers:{flood:{status:"wait"}}},"flood"),false);
+  assert.equal(settled({layers:{flood:{status:"fail"}}},"flood"),false);assert.equal(settled({_done:true,layers:{flood:{status:"fail"}}},"flood"),true);
+  assert.equal(settled({layers:{flood:{status:"none"}}},"flood"),true);
+});
+const soils=(answers)=>{const asked=[];const f=vm.runInNewContext(engine.slice(engine.indexOf("async function fetchSoils("),engine.indexOf("function terrainPhase("))+"\nfetchSoils",
+  {CONFIG:{sda:"x"},JSON,Math,getJSON:async(_,o)=>{const q=JSON.parse(o.body).query;asked.push(/SDA_Get_Mupolygonkey/.test(q)?"index":"scan");const a=answers.shift();if(a instanceof Error)throw a;return a}});return {f,asked}};
+const ring=[[-96.8,32.7],[-96.79,32.7],[-96.79,32.71],[-96.8,32.7]],good={Table:[["mukey"],["1","74","Trinity clay","2","D","Well drained"]]};
+test("soils ask the map index first and fall back to the full scan when it fails or is empty",async()=>{
+  let t=soils([good]);assert.equal((await t.f([ring],[[ring]]))[0].name,"Trinity clay");assert.deepEqual(t.asked,["index"]);
+  t=soils([new Error("down"),good]);assert.equal((await t.f([ring],[[ring]])).length,1);assert.deepEqual(t.asked,["index","scan"]);
+  t=soils([{},good]);await t.f([ring],[[ring]]);assert.deepEqual(t.asked,["index","scan"]);
+  t=soils([good]);await t.f([ring]);assert.deepEqual(t.asked,["scan"]);
+});

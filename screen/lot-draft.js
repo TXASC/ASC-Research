@@ -42,7 +42,7 @@ window.LotDraft=(()=>{
     const [x0,y0,x1,y1]=s.frame,fw=x1-x0,fh=y1-y0,r=R.map.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);gl.viewport(0,0,cv.width,cv.height);
     // the drawing so far, as the skin of the ground
     const W=1400,H=Math.round(W*fh/fw),skin=document.createElement("canvas");skin.width=W;skin.height=H;const c=skin.getContext("2d"),k=W/fw,px=fw/r.width*(R.cover||1);c.fillStyle="#2a2620";c.fillRect(0,0,W,H);
-    if(R.img)c.drawImage(R.img,0,0,W,H);c.fillStyle="rgba(18,12,7,.42)";c.fillRect(0,0,W,H);c.scale(k,k);c.lineJoin="round";
+    if(R.img||R.early)c.drawImage(R.img||R.early,...R.at.map(v=>v*k));c.fillStyle="rgba(18,12,7,.42)";c.fillRect(0,0,W,H);c.scale(k,k);c.lineJoin="round";
     for(const n of ["adj",...ORDER,"lots"])if(n==="adj"||n==="lots"||R.played.has(n))for(const [p,col,w,f] of shapes(s,n)){const P=new Path2D(p);if(f){c.fillStyle=f;c.fill(P,"evenodd")}c.strokeStyle=col;c.lineWidth=w*px;c.stroke(P)}
     const vals=[...g.z].filter(v=>!isNaN(v)).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)],span=Math.max(.5,hi-lo),times=Math.min(25,Math.max(1,.17*fh/span)),tall=times/fh,iv=[1,2,5,10,20,50,100].find(v=>frameRelief(g)/v<=16)||100;
     const nx=g.nx,ny=g.ny,mid=(lo+hi)/2,z=(i,j)=>{const v=g.z[Math.max(0,Math.min(ny-1,j))*nx+Math.max(0,Math.min(nx-1,i))];return isNaN(v)?mid:Math.max(lo-span*.15,Math.min(hi+span*.15,v))},data=new Float32Array(nx*ny*5),ids=new Uint32Array((nx-1)*(ny-1)*6);let n=0;
@@ -80,7 +80,10 @@ window.LotDraft=(()=>{
   function say(R,html,c){const n=R.box.querySelector(".dr-now");n.style.setProperty("--c",c||"#f3d7a4");if(n.innerHTML!==html)n.innerHTML=html}
   function post(R,k){R.played.add(k);const row=R.box.querySelector(`.dr-side [data-k=${k}]`);row.classList.add("in");row.querySelector("b").textContent=says(R.s,k);R.box.querySelector(`.dr-pips [data-k=${k}]`).classList.add("in");
     say(R,`<span>${NAMES[k][0]}</span> ${esc(says(R.s,k))}`,NAMES[k][2])}
-  function aerial(R){const a=R.s._reviewImages?.get("aerial");if(R.img||a?.state!=="ok"||R.asking)return;R.asking=true;const im=new Image();im.onload=()=>{if(R.over)return;R.img=im;const [x0,y0,x1,y1]=R.s.frame;R.box.querySelector(".dr-aerial").innerHTML=`<image href="${esc(a.blob)}" width="${x1-x0}" height="${y1-y0}" preserveAspectRatio="none"/>`};im.src=a.blob}
+  function aerial(R){const a=R.s._reviewImages?.get("aerial");if(R.img||a?.state!=="ok"||R.asking)return;R.asking=true;const im=new Image();im.onload=()=>{if(R.over)return;const [x0,y0,x1,y1]=R.s.frame;R.img=im;R.at=[0,0,x1-x0,y1-y0];show(R,a.blob)};im.src=a.blob}
+  const show=(R,url)=>R.box.querySelector(".dr-aerial").insertAdjacentHTML("beforeend",`<image href="${esc(url)}" x="${R.at[0]}" y="${R.at[1]}" width="${R.at[2]}" height="${R.at[3]}" preserveAspectRatio="none"/>`);
+  // the picking map's aerial stands in until the sheet's own one is here
+  function standIn(R){const b=window.LotMap?.backdrop?.();if(!b)return;const im=new Image();im.onload=()=>{if(R.over||R.img)return;const s=R.s,[x0,,,y1]=s.frame,p=s.P.f([b.west,b.north]),q=s.P.f([b.east,b.south]);R.early=im;R.at=[p[0]-x0,y1-p[1],q[0]-p[0],p[1]-q[1]];show(R,b.url)};im.src=b.url}
   async function ground(R){const s=R.s;let G=null;try{G=surface(s,R)}catch(_){G=null}R.gl=G;R.box.classList.add("dr-ground");
     if(!G){post(R,"terrain");await wait(R,900);return}
     const set=t=>{const up=part(t,0,.26)-part(t,.78,1);G.draw({tilt:up*1.02,yaw:-.5*part(t,.02,.84)*(1-part(t,.76,1)),lift:part(t,.1,.42)-part(t,.78,1),sweep:-.1+1.25*part(t,.12,.52),tint:1-part(t,.8,1),lines:1-part(t,.86,1)})};
@@ -96,7 +99,7 @@ window.LotDraft=(()=>{
       const k=ORDER.find(k=>!R.played.has(k)&&settled(s,k)),left=ORDER.filter(k=>!R.played.has(k)),t=settled(s,"terrain");if(t&&!sawGround)sawGround=performance.now();
       if(k){R.box.classList.remove("dr-waiting");post(R,k);const art=svgShapes(s,k);if(art)layers.insertAdjacentHTML("beforeend",`<g class="dr-on">${art}</g>`);else{const ping=shapes(s,"lots")[0];layers.insertAdjacentHTML("beforeend",`<path class="dr-ping" d="${ping[0]}" stroke="${NAMES[k][2]}"/>`)}await wait(R,520);continue}
       // the ground closes the show, but it doesn't wait long for a slow neighbor
-      if(t&&(!left.length||performance.now()-sawGround>4000)){R.box.classList.remove("dr-waiting");if(ok(s,"terrain")&&s.layers.terrain.grid){if(!R.img)await wait(R,600);await ground(R)}else{post(R,"terrain");await wait(R,900)}break}
+      if(t&&(!left.length||performance.now()-sawGround>4000)){R.box.classList.remove("dr-waiting");if(ok(s,"terrain")&&s.layers.terrain.grid){await ground(R)}else{post(R,"terrain");await wait(R,900)}break}
       if(performance.now()-R.t0>GIVE_UP)break;
       const slow=left.find(k=>!settled(s,k))||"terrain",sec=Math.round((performance.now()-R.t0)/1000);R.box.classList.add("dr-waiting");
       say(R,`<span>${s._retrying?"Asking again":"Reading"}</span> ${t||slow!=="terrain"?NAMES[slow][0].toLowerCase()+" from "+NAMES[slow][1]:"the ground from USGS"}${sec>3?`<em>${sec} s</em>`:""}`,NAMES[slow][2]);await wait(R,150)}
@@ -114,7 +117,7 @@ window.LotDraft=(()=>{
     s._drafted=true;if(still()||s._done||document.hidden)return;
     const wrap=el("sheetWrap"),R=run={s,t0:performance.now(),played:new Set(),box:build(s)};R.key=e=>{if(e.key==="Escape")finish(R)};addEventListener("keydown",R.key);
     wrap.append(R.box);R.map=R.box.querySelector(".dr-map");el("sheetStage").classList.add("drafting");R.box.addEventListener("click",e=>{e.stopPropagation();finish(R)});
-    R.tick=setInterval(()=>{if(current!==s||wrap.hidden)return finish(R);aerial(R)},200);aerial(R);play(s,R).catch(()=>finish(R))}
+    R.tick=setInterval(()=>{if(current!==s||wrap.hidden||!document.body.classList.contains("lot-report"))return finish(R);aerial(R)},200);aerial(R);if(!R.img)standIn(R);play(s,R).catch(()=>finish(R))}
   addEventListener("beforeprint",()=>{if(run)finish(run)});
   document.addEventListener("click",e=>{if(run&&e.target.closest("#paperTopic button,.zoombar button,#btnStageFull,#appFull,#paperWhole,#btnSketch,[data-ask]"))finish(run)},true);
   return {sync,skip(){if(run)finish(run)}};
