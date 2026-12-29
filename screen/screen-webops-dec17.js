@@ -528,7 +528,11 @@ select P.mukey, mu.musym, mu.muname, sum(P.mupolygongeo.STIntersection(@aoi).STA
  (select top 1 hydgrp from component c where c.mukey=P.mukey and c.majcompflag='Yes' and hydgrp is not null order by comppct_r desc) as hyd,
  (select top 1 drainagecl from component c where c.mukey=P.mukey and c.majcompflag='Yes' and drainagecl is not null order by comppct_r desc) as drn
 from mupolygon P join mapunit mu on mu.mukey=P.mukey where P.mupolygongeo.STIntersects(@aoi)=1 group by P.mukey, mu.musym, mu.muname`;
-  const j = await getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query:q})}, 15000);
+  const ask = (query, ms, how) => getJSON(CONFIG.sda, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({format:"JSON+COLUMNNAME", query})}, ms, how);
+  // USDA's own lookup finds the polygons through its map index: the same answer, usually in under a second. The scan above can take 13 s, so it is the second choice.
+  let j = null;
+  if(multiLL) j = await ask(q.replace("from mupolygon P join", `from SDA_Get_Mupolygonkey_from_intersection_with_WktWgs84('${wkt}') K join mupolygon P on P.mupolygonkey=K.mupolygonkey join`).replace("where P.mupolygongeo.STIntersects(@aoi)=1 ", ""), 8000, {tries:1}).then(a => (a.Table||[]).length > 1 ? a : null, () => null);
+  if(!j) j = await ask(q, 15000);
   const rows = (j.Table||[]).slice(1); const tot = rows.reduce((s,r)=>s+(+r[3]||0),0) || 1;
   return rows.map(r=>({sym:r[1], name:r[2], share:(+r[3]||0)/tot, hyd:r[4], drain:r[5]})).sort((a,b)=>b.share-a.share);
 }
@@ -563,10 +567,12 @@ async function fetchTerrain(site){
   const tif=parseTiff(buf),z=new Float32Array(tif.W*tif.H);let valid=0;
   for(let i=0;i<z.length;i++){const v=tif.data[i];z[i]=terrainCellFeet(v,site.mapSelected);if(!isNaN(z[i]))valid++}
   if(valid<z.length*.5)throw new Error("no elevation coverage here");
-  terrainPhase(site,"checking source resolution");
-  const lidar=await(catalog||fetchTerrainCatalog(site));
+  if(!catalog)terrainPhase(site,"checking source resolution");
+  const grid={nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar:catalog?{unknown:true,checking:true}:await fetchTerrainCatalog(site)};
+  // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
+  catalog?.then(v=>{grid.lidar=v;const t=site.layers?.terrain;if(site!==current||t?.grid!==grid)return;LotMap.updateReadiness(site);queueReviewDraw(site);if(site._settled)refreshAfterLayer(site)});
   terrainPhase(site,"drawing contours");
-  return {nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar};
+  return grid;
 }
 async function fetchLines(c, mi){
   const d = mi*5280/FT/R*180/Math.PI, k = Math.cos(c.lat*Math.PI/180);
@@ -988,8 +994,8 @@ async function screenLayers(s, only){
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
       return waterStats(s, items); }),
     // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
-    job("soils", async()=>({units: await fetchSoils(ringsLL,s.unionOutline?s.unionOutline.map(poly=>poly.map(r=>r.map(s.P.i))):null)})),
-    job("terrain", async()=>{ const g = await fetchTerrain(s); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
+    job("soils", async(n)=>({units: await ((!n && takeAhead(s,"soils")) || (s.unionOutline ? soilsFor(s) : fetchSoils(ringsLL,null)))})),
+    job("terrain", async(n)=>{ const g = await ((!n && takeAhead(s,"terrain")) || fetchTerrain(s)); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
     job("power", async()=>{ s.powerMi = (TYPE==="dc" || s.acres >= 40) ? 5 : CONFIG.powerRadiusMi; const lines = (await fetchLines(c, s.powerMi)).map(l=>({kv:l.kv, status:l.status, paths:toFt(l.pathsLL)})); return powerStats(s, lines); }),
     job("juris", async()=>fetchCity(c)),
     job("road", async(n)=>{ const [bx0,by0,bx1,by1] = bbox(s.rings), rp = 1320, ra = s.P.i([bx0-rp,by0-rp]), rb = s.P.i([bx1+rp,by1+rp]);
@@ -1225,6 +1231,8 @@ function heroCorner(){
 }
 function disposeReviewImages(s){if(!s?._reviewImages)return;for(const entry of s._reviewImages.values()){entry.controller?.abort();if(entry.blob)URL.revokeObjectURL(entry.blob)}s._reviewImages.clear()}
 function retryReviewImages(s){if(!s?._reviewImages)return;for(const [key,e] of s._reviewImages)if(e.state==="fail")s._reviewImages.delete(key);drawSheet(s)}
+function sheetAerialURL(s){ const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
+  return CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"}); }
 function reviewSheetImage(s,key,url){
   if(!s.mapSelected)return url;
   const all=s._reviewImages||(s._reviewImages=new Map()),prior=all.get(key);if(prior?.url===url)return prior.state==="ok"?prior.blob:null;
@@ -1260,9 +1268,8 @@ function drawSheet(s, target){
   o.push(`<g clip-path="url(#cpDraw)">`);
   const aerialOn = LAYER_ON.aerial && !s.sample;
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
-  if(aerialOn || ghostOn){ const a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
-    const url = CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"});
-    const src=reviewSheetImage(s,"aerial",url);if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
+  if(aerialOn || ghostOn){
+    const src=reviewSheetImage(s,"aerial",sheetAerialURL(s));if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
       : `<image data-basemap="ghost" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
   // contours: light index-and-intermediate pattern like a plotted topo
@@ -1744,8 +1751,23 @@ function siteFromSelectedParcels(list){
   s.area=counties.length?counties.join(" / ")+(counties.length===1?" County":" counties"):"Texas";
   s.confirm=many?"more":null;return s;
 }
+/* The three slow reads (elevation, aerial, soils) start once a selection has sat still for a moment, so the sheet can draw
+   as soon as it is asked for. One selection at a time; a changed selection drops the earlier one. */
+let EARLY=null, EARLY_T=0;
+const earlyKey=list=>list.map(pieceId).join(";");
+const soilsFor=s=>fetchSoils(s.rings.map(r=>r.map(s.P.i)),s.unionOutline?s.unionOutline.map(poly=>poly.map(r=>r.map(s.P.i))):null);
+function dropEarly(){ clearTimeout(EARLY_T); if(EARLY){ disposeReviewImages(EARLY.site); EARLY=null; } }
+function readAhead(list){
+  const key=earlyKey(list); if(EARLY?.key===key) return; dropEarly(); if(!list.length||navigator.connection?.saveData) return;
+  EARLY_T=setTimeout(()=>{ let site; try{ site=siteFromSelectedParcels(list) }catch(_){ return }
+    const hold=p=>{ p.catch(()=>{}); return p };
+    EARLY={key,site}; site._early={terrain:hold(fetchTerrain(site)),soils:hold(soilsFor(site))}; reviewSheetImage(site,"aerial",sheetAerialURL(site)); },900);
+}
+// a read that started early is used once; a retry asks again
+function takeAhead(s,k){ const p=s._early?.[k]; if(p) delete s._early[k]; return p; }
+function takeEarly(list){ const e=EARLY?.key===earlyKey(list)?EARLY.site:null; if(e) EARLY=null; dropEarly(); if(e) e.preparedAt=new Date().toISOString(); return e; }
 async function screenParcels(list,{replace=false}={}){
-  const s=siteFromSelectedParcels(list);
+  const s=takeEarly(list)||siteFromSelectedParcels(list);
   return screen(s.input,{prepared:s,replace});
 }
 async function screen(raw, {quiet=false,prepared=null,replace=false}={}){
