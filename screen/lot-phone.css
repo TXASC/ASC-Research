@@ -106,6 +106,7 @@ body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66p
 .lot-appbar:not([hidden]){display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;position:fixed;inset:0 0 auto;z-index:1000;height:calc(var(--ph-top) + 56px);padding:var(--ph-top) 6px 0;border-bottom:1px solid var(--ph-line);background:#14100df2;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .lot-appbar button{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 6px;border:0;background:none;color:#f3d7a4;font:600 16px Inter,sans-serif}
 .lot-appbar button[hidden]{visibility:hidden;display:flex}
+.lot-appbar button:disabled{opacity:.4}
 .lot-appbar #appShare{justify-self:end;padding:0 12px}
 .lot-appbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lot-appbar p{margin:0;text-align:center;overflow:hidden}
