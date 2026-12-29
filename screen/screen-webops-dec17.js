@@ -556,10 +556,27 @@ async function fetchTerrainCatalog(site){
   return {unknown:true};
 }
 function terrainCellFeet(v,mapSelected){return !Number.isFinite(v)||v < -1000||v > 9000||(!mapSelected&&v===0)?NaN:v*FT}
+function terrainGrid(site,buf){
+  const [x0,y0,x1,y1]=site.frame;
+  const tif=parseTiff(buf),z=new Float32Array(tif.W*tif.H);let valid=0;
+  for(let i=0;i<z.length;i++){const v=tif.data[i];z[i]=terrainCellFeet(v,site.mapSelected);if(!isNaN(z[i]))valid++}
+  if(valid<z.length*.5)throw new Error("no elevation coverage here");
+  return {nx:tif.W,ny:tif.H,x0,ytop:y1,dx:(x1-x0)/tif.W,dy:(y1-y0)/tif.H,z};
+}
+function groundChanged(site,grid){if(site!==current||site.layers?.terrain?.grid!==grid)return;LotMap.updateReadiness(site);queueReviewDraw(site);if(site._settled)refreshAfterLayer(site)}
 async function fetchTerrain(site){
   const [x0,y0,x1,y1] = site.frame, w=x1-x0,h=y1-y0,a=site.P.i([x0,y0]),b=site.P.i([x1,y1]),[nx,ny]=degSize(a,b,128).map(v=>Math.max(24,v));
   const url=CONFIG.dem+"/exportImage?"+qs({bbox:[a[0],a[1],b[0],b[1]].join(","),bboxSR:4326,imageSR:4326,size:nx+","+ny,format:"tiff",pixelType:"F32",noData:-9999,interpolation:"RSP_BilinearInterpolation",compression:"None",f:"image"});
   terrainPhase(site,"contacting USGS");
+  if(site.mapSelected&&typeof LotGround!=="undefined"){
+    const make=buf=>{const g=terrainGrid(site,buf);g.lidar={unknown:true,checking:true};return g};
+    // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
+    let catalog=fetchTerrainCatalog(site);
+    const flown=g=>{catalog.then(v=>v.unknown&&site._finer===g?fetchTerrainCatalog(site):v).then(v=>{g.lidar=v;groundChanged(site,g)});return g};
+    site._finer=null;
+    return LotGround.read(site,url,nx,ny,make,g=>{site._finer=g;flown(g);LotGround.swap(site,()=>{const st=terrainStats(site,g);if(!st.ok||site.layers.terrain?.status!=="ok")return;site.layers.terrain={...st,grid:g,status:"ok",read_at:new Date().toISOString()};groundChanged(site,g)})})
+      .then(g=>{terrainPhase(site,"drawing contours");return g.standIn?g:flown(g)});
+  }
   // Catalog and DEM are independent. A slow catalog must not consume the grid's time budget.
   const catalog=site.mapSelected?fetchTerrainCatalog(site):null;
   let buf; if(!site.mapSelected){const hit=await cacheGet(url);if(hit)buf=await hit.arrayBuffer()}
@@ -569,13 +586,11 @@ async function fetchTerrain(site){
     catch(e){if(k)throw e;await sleep(800)}finally{clearTimeout(t)}
   }
   terrainPhase(site,"processing elevation grid");
-  const tif=parseTiff(buf),z=new Float32Array(tif.W*tif.H);let valid=0;
-  for(let i=0;i<z.length;i++){const v=tif.data[i];z[i]=terrainCellFeet(v,site.mapSelected);if(!isNaN(z[i]))valid++}
-  if(valid<z.length*.5)throw new Error("no elevation coverage here");
+  const grid=terrainGrid(site,buf);
   if(!catalog)terrainPhase(site,"checking source resolution");
-  const grid={nx:tif.W,ny:tif.H,x0,ytop:y1,dx:w/tif.W,dy:h/tif.H,z,lidar:catalog?{unknown:true,checking:true}:await fetchTerrainCatalog(site)};
+  grid.lidar=catalog?{unknown:true,checking:true}:await fetchTerrainCatalog(site);
   // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
-  catalog?.then(v=>{grid.lidar=v;const t=site.layers?.terrain;if(site!==current||t?.grid!==grid)return;LotMap.updateReadiness(site);queueReviewDraw(site);if(site._settled)refreshAfterLayer(site)});
+  catalog?.then(v=>{grid.lidar=v;groundChanged(site,grid)});
   terrainPhase(site,"drawing contours");
   return grid;
 }
@@ -870,7 +885,7 @@ function terrainStats(s, g){
   const over = t => slopes.length ? slopes.filter(v=>v>t).length/slopes.length : null;
   const [cx,cy] = centroid(s.rings);
   return { ok:true, min:mn, max:mx, relief:mx-mn, meanSlope:mean, p90:slopes.length?slopes[Math.floor(slopes.length*.9)]:null, over5:over(5), over10:over(10),
-    planeSlope:Math.hypot(a,b)*100, fallDir:(Math.hypot(a,b)>0.0015 ? compass(-a,-b) : null), lowSide: lo ? compass(lo[0]-cx, lo[1]-cy) : null, balanceCY:cutCY, cellFt:Math.round((g.dx+g.dy)/2) };
+    planeSlope:Math.hypot(a,b)*100, fallDir:(Math.hypot(a,b)>0.0015 ? compass(-a,-b) : null), lowSide: lo ? compass(lo[0]-cx, lo[1]-cy) : null, balanceCY:cutCY, cellFt:Math.max(Math.round((g.dx+g.dy)/2), g.sourceFt||0) };
 }
 function lineDistText(d, short){ if(d <= 60) return short ? "Crosses the tract" : "A mapped transmission line crosses this tract";
   if(d < 1320) return short ? `About ${fmt(sig2(d),0)} ft away` : `Nearest mapped transmission line about ${fmt(sig2(d),0)} ft from the tract`;
@@ -964,7 +979,7 @@ const yrs = (a,b) => { const y1 = a ? new Date(a).getUTCFullYear() : null, y2 = 
 const titleCase = t => String(t||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\b(Cad|Txdot|Fema|Llc|Lp)\b/g, w=>w.toUpperCase());
 
 const SLOW_RETRY = {soils:[1500,3000,4000], terrain:[1500,4000]};
-const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:42000, road:26000, soils:30000}; // the elevation image and nearby mapped roads are the slow reads
+const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:47000, road:26000, soils:30000}; // the elevation image and nearby mapped roads are the slow reads
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
 let REFRESH_T = 0, REVIEW_DRAW_RAF=0, REVIEW_DRAW_SITE=null;
 function queueReviewDraw(s){
@@ -980,7 +995,7 @@ async function screenLayers(s, only){
   const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; if(s.mapSelected&&s===current&&window.LotMap) {LotMap.updateReadiness(s);queueReviewDraw(s)}else renderReadout(s); const t0 = performance.now(), BUD = JOB_BUDGETS[key] || JOB_BUDGET;
     for(let n = 0; ; n++){ try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok", ...(s.mapSelected?{read_at:new Date().toISOString()}:{} )}; break; }
-      catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg);
+      catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg) || (key==="terrain" && s.mapSelected && typeof LotGround!=="undefined"); // that read does its own asking again
         if(final || n >= (SLOW_RETRY[key] ? SLOW_RETRY[key].length : 2) || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
         // soils (USDA) and terrain (USGS) drop queries under load: back off before asking again
         await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n, SLOW_RETRY[key].length-1)] : 400 + Math.random()*300); } }
@@ -1002,7 +1017,7 @@ async function screenLayers(s, only){
       return waterStats(s, items); }),
     // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
     job("soils", async(n)=>({units: await ((!n && takeAhead(s,"soils")) || (s.unionOutline ? soilsFor(s) : fetchSoils(ringsLL,null)))})),
-    job("terrain", async(n)=>{ const g = await ((!n && takeAhead(s,"terrain")) || fetchTerrain(s)); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
+    job("terrain", async(n)=>{ const g = await ((!n && takeAhead(s,"terrain")) || fetchTerrain(s)).then(g=>s._finer||g); const st = terrainStats(s, g); if(!st.ok) throw new Error("no elevation cells on the tract"); return {grid:g, ...st}; }),
     job("power", async()=>{ s.powerMi = (TYPE==="dc" || s.acres >= 40) ? 5 : CONFIG.powerRadiusMi; const lines = (await fetchLines(c, s.powerMi)).map(l=>({kv:l.kv, status:l.status, paths:toFt(l.pathsLL)})); return powerStats(s, lines); }),
     job("juris", async()=>fetchCity(c)),
     job("road", async(n)=>{ const [bx0,by0,bx1,by1] = bbox(s.rings), rp = 1320, ra = s.P.i([bx0-rp,by0-rp]), rb = s.P.i([bx1+rp,by1+rp]);
@@ -1100,7 +1115,7 @@ function renderReadout(s){
   row("water","Streams and water bodies", val("water", wa => esc(waterText({...wa, names:[]}))), L.water && L.water.status==="ok" ? esc((L.water.names||[]).slice(0,2).join(", ")) : subFail("water"), stateOf(s,"water"));
   row("soils","Soils (SSURGO)", val("soils", so => so.units.length ? esc(mainSoil(so.units)) : "No soil map units returned"),
     L.soils && L.soils.status==="ok" && L.soils.units.length ? `Hydrologic group ${esc(L.soils.units[0].hyd||"n/a")}${L.soils.units[0].drain?", "+esc(L.soils.units[0].drain.toLowerCase()):""}` : subFail("soils"), stateOf(s,"soils"));
-  row("terrain","Terrain (public lidar)", val("terrain", t => `${fmt(t.relief,0)} ft of relief, average slope ~${fmt(t.meanSlope,1)}%`),
+  row("terrain",L.terrain&&L.terrain.grid&&L.terrain.grid.standIn?"Terrain (USGS 10 m model)":"Terrain (public lidar)", val("terrain", t => `${fmt(t.relief,0)} ft of relief, average slope ~${fmt(t.meanSlope,1)}%`),
     L.terrain && L.terrain.status==="ok" ? (L.terrain.fallDir ? "Ground generally falls toward the " + L.terrain.fallDir + "." : "Nearly level overall.") : subFail("terrain"), stateOf(s,"terrain"));
   row("power","Transmission lines", val("power", pw => pw.nearest ? lineDistText(pw.nearest.d) : `None mapped within ${s.powerMi||CONFIG.powerRadiusMi} miles`),
     L.power && L.power.status==="ok" ? (L.power.nearest && L.power.nearest.kv ? fmt(L.power.nearest.kv,0)+" kV class" : "") : subFail("power"), stateOf(s,"power"));
@@ -1462,7 +1477,7 @@ function notesColumn(s, T){
   const gn = [
     "Prepared from public data on " + today() + ". No field work; nothing shown was located on the ground.",
     "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. A boundary survey sets the lines.",
-    t && t.status==="ok" ? `Contours: USGS 3DEP ${s.mapSelected?"public elevation grid":"public lidar"}${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
+    t && t.status==="ok" ? `Contours: USGS 3DEP ${t.grid.standIn?"10 m national elevation":s.mapSelected?"public elevation grid":"public lidar"}${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? "Contours: public lidar was still loading when this sheet was drawn." : "Contours: public lidar was not available for this sheet.",
     "Positions: WGS 84 from public map services. No survey datum or coordinate system is established.",
     "Transmission lines: HIFLD public dataset (last edited 2023). Proximity only; says nothing about capacity or service."];
   if(s.mapSelected&&["wait","fail"].includes(s._reviewImages?.get("aerial")?.state))gn.splice(2,0,"Aerial imagery was not available when this sheet was drawn; mapped linework is shown without it.");
@@ -1622,7 +1637,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     "County-scale mapping. Not a geotech report.", s.sample?"Illustrative sample":"USDA NRCS SSURGO via Soil Data Access", st("soils"));
   const t = L.terrain; const lid = t&&t.grid&&t.grid.lidar;
   row("Terrain", t&&t.status==="ok"?`Ground runs from about ${fmt(t.min,0)} to ${fmt(t.max,0)} ft (${fmt(t.relief,0)} ft of relief). Average slope about ${fmt(t.meanSlope,1)}%; about ${fmt((t.over5||0)*100,0)}% of the tract is steeper than 5%. ${t.fallDir?`Ground generally falls toward the ${t.fallDir}`:"Nearly level overall"}${t.lowSide?`, with the lowest ground on the ${t.lowSide} side`:""}. Rough earthwork to bring the tract to one plane following its natural fall: about ${fmt(sig2(t.balanceCY),0)} cubic yards each of cut and fill.`:"",
-    "Public lidar at about " + (t&&t.cellFt?t.cellFt:"–") + "-ft cells. Not design topo or bid quantities.",
+    (t&&t.grid&&t.grid.standIn?"USGS 10 m national elevation at about ":"Public lidar at about ") + (t&&t.cellFt?t.cellFt:"–") + "-ft cells. Not design topo or bid quantities.",
     s.sample?"Illustrative sample":`USGS 3DEP${lid&&lid.project?`; lidar project ${esc(lid.project)}`:""}${lid&&lid.end?`, collected ${esc(yrs(lid.start, lid.end))}`:""}${lid&&lid.gsd?`, ${esc(lid.gsd)} m DEM`:""}`, st("terrain"));
   const pw = L.power; row("Transmission", pw&&pw.status==="ok"?(pw.nearest?lineDistText(pw.nearest.d)+(pw.nearest.kv?`, ${fmt(pw.nearest.kv,0)} kV class.`:"."):`None mapped within ${s.powerMi||CONFIG.powerRadiusMi} miles.`):"",
     "Distance only, not capacity.", s.sample?"Illustrative sample":"HIFLD Electric Power Transmission Lines (public dataset, last edited 2023)", st("power"));
@@ -1763,7 +1778,7 @@ function siteFromSelectedParcels(list){
 let EARLY=null, EARLY_T=0;
 const earlyKey=list=>list.map(pieceId).join(";");
 const soilsFor=s=>fetchSoils(s.rings.map(r=>r.map(s.P.i)),s.unionOutline?s.unionOutline.map(poly=>poly.map(r=>r.map(s.P.i))):null);
-function dropEarly(){ clearTimeout(EARLY_T); if(EARLY){ disposeReviewImages(EARLY.site); EARLY=null; } }
+function dropEarly(){ clearTimeout(EARLY_T); if(EARLY){ if(typeof LotGround!=="undefined")LotGround.stop(EARLY.site); disposeReviewImages(EARLY.site); EARLY=null; } }
 function readAhead(list){
   const key=earlyKey(list); if(EARLY?.key===key) return; dropEarly(); if(!list.length||navigator.connection?.saveData) return;
   EARLY_T=setTimeout(()=>{ let site; try{ site=siteFromSelectedParcels(list) }catch(_){ return }

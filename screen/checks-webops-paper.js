@@ -128,6 +128,7 @@ function dirtAnswer(s){
   if(s.pin) return {ok:false, why:"There's no parcel at this pin, so there's no pad area to size."};
   const gsd = t.grid && t.grid.lidar && t.grid.lidar.gsd;
   if(!s.sample && t.grid && t.grid.lidar && t.grid.lidar.unknown) return {ok:false, retry:true, why:"The lidar catalog didn't answer this time, so we can't tell if this ground was flown with lidar. Run it again in a minute."};
+  if(t.grid && t.grid.standIn) return {ok:false, why:"The finer USGS ground didn't come back this time, and the 10 m national model is too coarse to size dirt from."};
   if(!s.sample && (!gsd || gsd >= 5)) return {ok:false, why:"There's no public lidar here, only the coarse national elevation model. Public data can't size this one. A topographic survey can."};
   if(s.acres > 200) return {ok:false, why:"At " + acTxt(s.acres) + " acres the whole-tract number isn't useful. Draw the pad you have in mind instead."};
   if(t.relief > 120 || (t.p90 || 0) > 25) return {ok:false, why:"The ground is steep or broken enough that a single-plane estimate would mislead. Public data can't size this one. A survey can."};

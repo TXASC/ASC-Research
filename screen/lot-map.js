@@ -186,7 +186,7 @@ window.LotMap=(()=>{
     const t=s.layers.terrain, status=t?.status||"wait", phase=s._terrainPhase||"Requesting elevation";
     if(status==="wait")return {state:"wait",title:"Terrain · "+phase,detail:"Contours are not drawn yet. You can use the other layers while this runs.",retry:false,toggle:false};
     if(status!=="ok")return {state:"fail",title:"Elevation · not available",detail:"USGS elevation did not return usable data this time. No contours drawn.",retry:status==="fail",toggle:false};
-    const quality=t.grid?.lidar?.checking?"Checking source resolution":t.grid?.lidar?.unknown||!t.grid?.lidar?"Source resolution not verified":t.grid.lidar.gsd<=3?"Fine-resolution catalog match at reference point":"Coarse elevation model";
+    const quality=t.grid?.standIn?"USGS 10 m national elevation":t.grid?.lidar?.checking?"Checking source resolution":t.grid?.lidar?.unknown||!t.grid?.lidar?"Source resolution not verified":t.grid.lidar.gsd<=3?"Fine-resolution catalog match at reference point":"Coarse elevation model";
     const d=s._contourDraw,enabled=!!LAYER_ON.contours, visible=enabled&&d?.grid===t.grid&&d.count>0;
     if(!enabled)return {state:"off",title:"Contours · hidden",detail:quality+". Elevation is loaded; turn contours on to show them.",retry:false,toggle:true,show:"Show"};
     if(!d||d.grid!==t.grid)return {state:"wait",title:"Elevation · drawing contours",detail:quality+". Drawing the elevation lines now.",retry:false,toggle:false};
