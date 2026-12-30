@@ -20,6 +20,12 @@ test("the brand styles are screen only, load before the phone rules, and stay of
   assert.match(brand.replace(/\/\*[\s\S]*?\*\//g,"").trim(),/^@media screen\{[\s\S]*\}$/);assert.doesNotMatch(read("webops-dec17.html"),/lot-brand/);
   assert.ok(page.indexOf("lot-report.css")<page.indexOf("lot-brand.css")&&page.indexOf("lot-brand.css")<page.indexOf("lot-phone.css"));
 });
+test("flat and hilly sites get the same small height stretch, and the label says how much",()=>{
+  const {stretch,scaleNote}=vm.runInNewContext(js.slice(js.indexOf("  const STRETCH="),js.indexOf("  function surface("))+";({stretch,scaleNote})");
+  assert.equal(stretch(5,700),3);assert.equal(stretch(157,5600),3);
+  assert.ok(stretch(600,5600)<3);assert.equal(stretch(5000,5600),1);
+  assert.equal(scaleNote(3),"HEIGHT SHOWN 3 TIMES ACTUAL");assert.equal(scaleNote(1.87),"HEIGHT SHOWN 1.9 TIMES ACTUAL");assert.equal(scaleNote(1),"HEIGHT SHOWN TRUE TO SCALE");
+});
 const soils=(answers)=>{const asked=[];const f=vm.runInNewContext(engine.slice(engine.indexOf("async function fetchSoils("),engine.indexOf("function terrainPhase("))+"\nfetchSoils",
   {CONFIG:{sda:"x"},JSON,Math,getJSON:async(_,o)=>{const q=JSON.parse(o.body).query;asked.push(/SDA_Get_Mupolygonkey/.test(q)?"index":"scan");const a=answers.shift();if(a instanceof Error)throw a;return a}});return {f,asked}};
 const ring=[[-96.8,32.7],[-96.79,32.7],[-96.79,32.71],[-96.8,32.7]],good={Table:[["mukey"],["1","74","Trinity clay","2","D","Well drained"]]};

@@ -128,10 +128,14 @@ window.LotDraft=(()=>{
     const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))});x.drawImage(im,0,0,W,H);
     // while the ground is up, the lots are picked out in red so they read among the contours
     const m=document.createElement("canvas");m.width=W;m.height=H;const y=m.getContext("2d"),k=W/DW;y.fillStyle="#000";y.fillRect(0,0,W,H);y.scale(k,k);y.translate(-DX,-DY);const P=new Path2D(pathOf(R.s.rings,sheetXform(R.s)));y.fillStyle="#2a2a2a";y.fill(P,"evenodd");y.strokeStyle="#fff";y.lineWidth=4.2;y.lineJoin="round";y.stroke(P);return {ink:c,lots:m}}
+  // Every site gets the same small stretch, the one the Terrain model uses, so flat ground looks flat beside hilly ground.
+  // Only ground too tall for the sheet gets less.
+  const STRETCH=3,stretch=(span,fh)=>Math.min(STRETCH,Math.max(1,.2*fh/span));
+  const scaleNote=t=>t<1.05?"HEIGHT SHOWN TRUE TO SCALE":`HEIGHT SHOWN ${+t.toFixed(1)} TIMES ACTUAL`;
   function surface(s,cv,{ink,lots}){const g=s.layers.terrain.grid,gl=cv.getContext("webgl2",{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
     const fh=s.frame[3]-s.frame[1],fw=s.frame[2]-s.frame[0],r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);gl.viewport(0,0,cv.width,cv.height);
-    const vals=[...g.z].filter(v=>!isNaN(v)).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)],span=Math.max(.5,hi-lo),times=Math.min(25,Math.max(1,.15*fh/span)),tall=times/fh,base=lo-span*.55;
-    const nx=g.nx,ny=g.ny,mid=(lo+hi)/2,z=(i,j)=>{const v=g.z[Math.max(0,Math.min(ny-1,j))*nx+Math.max(0,Math.min(nx-1,i))];return isNaN(v)?mid:Math.max(lo-span*.15,Math.min(hi+span*.15,v))};
+    const vals=[...g.z].filter(v=>!isNaN(v)).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)],span=Math.max(.5,hi-lo),times=stretch(span,fh),tall=times/fh,base=lo-Math.max(span*.5,.07*fh/times);
+    const nx=g.nx,ny=g.ny,mid=(lo+hi)/2,z=(i,j)=>{const v=g.z[Math.max(0,Math.min(ny-1,j))*nx+Math.max(0,Math.min(nx-1,i))];return isNaN(v)?mid:Math.max(lo-span*.4,Math.min(hi+span*.4,v))};
     // the top, then four cut faces down to a level base, as on a block diagram
     const rim=[];for(let i=0;i<nx;i++)rim.push([i,0]);for(let j=1;j<ny;j++)rim.push([nx-1,j]);for(let i=nx-2;i>=0;i--)rim.push([i,ny-1]);for(let j=ny-2;j>=0;j--)rim.push([0,j]);
     const V=nx*ny,data=new Float32Array((V+rim.length*2)*7),ids=new Uint32Array((nx-1)*(ny-1)*6+(rim.length-1)*6);let n=0;
@@ -163,10 +167,10 @@ window.LotDraft=(()=>{
   async function ground(R){const s=R.s,cv=R.box.querySelector("canvas");R.idle=0;let G=null;
     post(R,"terrain");await wait(R,1300);if(R.over)return;
     try{const ink=await skin(R);await wait(R,Math.max(0,R.t1+2300-performance.now()));if(R.over)return;G=surface(s,cv,ink)}catch(_){G=null}R.gl=G;if(!G){await wait(R,1000);return}
-    const flat=R.sheet.querySelector("[clip-path*=cpDraw]"),words=flat.querySelectorAll(".leroy"),flags=ends(s).map(([w,p])=>{const g=make("g",{opacity:0},R.over3);make("path",{stroke:"#a01c22","stroke-width":1,fill:"none"},g);g.insertAdjacentHTML("beforeend",leroyBlock(0,0,[[w+" "+fmt(p[2],0)+" FT",8]],{haloW:4}).svg);return {g,p}});
-    R.over3.insertAdjacentHTML("beforeend",`<g class="dr-note" opacity="0">${leroyBlock(DX+DW/2,DY+DH-26,[[G.times<1.5?"GROUND SHOWN TRUE TO HEIGHT":`GROUND SHOWN ${fmt(G.times,0)} TIMES ITS HEIGHT`,7]]).svg}</g>`);
+    const flat=R.sheet.querySelector("[clip-path*=cpDraw]"),words=flat.querySelectorAll(".leroy"),flags=ends(s).map(([w,p])=>{const g=make("g",{opacity:0},R.over3);make("path",{stroke:"#a01c22","stroke-width":1,fill:"none"},g);g.insertAdjacentHTML("beforeend",leroyBlock(0,0,[[w+" "+fmt(p[2],0)+" FT",11]],{haloW:4}).svg);return {g,p}});
+    R.over3.insertAdjacentHTML("beforeend",`<g class="dr-note" opacity="0">${leroyBlock(DX+DW/2,DY+DH-34,[[scaleNote(G.times),15]]).svg}</g>`);
     const note=R.over3.querySelector(".dr-note"),set=t=>{const up=part(t,0,.24)-part(t,.8,1),o={tilt:up*1.0,yaw:-.42*part(t,.02,.5)*(1-part(t,.74,1))+.34*part(t,.3,.86)*(1-part(t,.8,1)),lift:part(t,.08,.34)-part(t,.8,.98),sun:2.75-1.5*glide(clamp((t-.2)/.62))};G.draw(o);
-      const see=clamp((t-.36)*9)*clamp((.78-t)*12);note.setAttribute("opacity",see);for(const {g,p} of flags){const q=G.place(...p,o);g.setAttribute("opacity",see);g.children[0].setAttribute("d",`M${q[0].toFixed(1)} ${q[1].toFixed(1)}v-46`);g.children[1].setAttribute("transform",`translate(${q[0].toFixed(1)} ${(q[1]-55).toFixed(1)})`)}};
+      const see=clamp((t-.36)*9)*clamp((.78-t)*12);note.setAttribute("opacity",clamp((t-.1)*9)*clamp((.92-t)*12));for(const {g,p} of flags){const q=G.place(...p,o);g.setAttribute("opacity",see);g.children[0].setAttribute("d",`M${q[0].toFixed(1)} ${q[1].toFixed(1)}v-46`);g.children[1].setAttribute("transform",`translate(${q[0].toFixed(1)} ${(q[1]-55).toFixed(1)})`)}};
     await frames(R,260,t=>{for(const w of words)w.style.opacity=1-t});if(R.over)return;set(0);cv.style.opacity=1;flat.style.visibility=R.photo.style.visibility="hidden";
     await frames(R,6000,set);if(R.over)return;flat.style.visibility=R.photo.style.visibility="";cv.style.opacity=0;R.over3.replaceChildren();await frames(R,260,t=>{for(const w of words)w.style.opacity=t<1?t:""})}
 
