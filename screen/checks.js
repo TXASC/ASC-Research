@@ -206,7 +206,7 @@ function checksFor(s){
             + (LPA_CITY.test(nr.nearest||"") ? `<li>${esc(nr.nearest)} also has limited-purpose annexation areas. Ask the city.</li>` : "")
             + `<li>Leaving an ETJ takes a petition with a metes and bounds description.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : nr && nr.status === "ok" ? `<li>No city within 5 miles, so no ETJ likely.</li>` : `<li>The nearest-city lookup didn't answer, so an ETJ isn't ruled out. Ask the county.</li>`)
           + `</ul>`; }
-      const platted = r.platted || r.lot || r.block || r.plat || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD\w*|ESTATES|PHASE|PLAT)\b/i.test(s.legal||"");
+      const platted = readsPlatted(s);
       b += `<p class="chk-sub"><b>Plat:</b> ${s.legal ? (platted ? `Reads as platted ("${esc(String(s.legal).slice(0,60))}").` : `Reads as acreage with no plat named ("${esc(String(s.legal).slice(0,60))}"). Dividing it usually needs a plat.`) : "No legal description on the roll."}</p>`
         + `<p class="chk-next">Deed restrictions aren't mapped. A title commitment lists them.</p>`; }
     cards.push(CHK_CARD("governs", "Who governs it", b, `TxGIO city boundaries and the appraisal legal description, read ${today()}. <a href="${CHK.link.etjLaw}" target="_blank" rel="noopener">ETJ rules</a>, <a href="${CHK.link.county232}" target="_blank" rel="noopener">county platting rules</a>.`,
@@ -261,6 +261,8 @@ function drawDirtPic(s){
   ctx.fillStyle = "#b3a28a"; ctx.fillText(`Up to about ${fmt(amax,1)} ft`, W-130, 104); ctx.fillText("Estimate", W-130, 122);
 }
 
+/* one plat read for the check, the checklist and the card, so "SUNSET SUBDIVISION" never reads platted in one and acreage in another */
+function readsPlatted(s){ const r = s.refs || {}; return !!(r.platted || r.lot || r.block || r.plat || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD\w*|ESTATES|PHASE|PLAT)\b/i.test(s.legal||"")); }
 /* ===== Cited due diligence checklist: rules, not an AI opinion ===== */
 function ddItems(s){
   const X = s._checks || {}, L = s.layers, out = [], add = (t, v, src) => out.push({t, v, src});
@@ -281,7 +283,7 @@ function ddItems(s){
     else if(nr && nr.status === "ok" && nr.nearest && nr.mi <= 5) add(nr.others && nr.others.length ? `Ask ${[nr.nearest, ...nr.others.map(c=>c.name)].join(" and ")} whether the tract is in either city's ETJ and which platting rules apply.` : `Ask ${nr.nearest} whether the tract is in its ETJ and which platting rules apply.`, "City planning department; county engineer", "TxGIO city boundaries; Local Government Code ch. 42");
     else if(nr && nr.status !== "ok") add("Ask the county and the nearest city whether the tract is in a city ETJ before dividing the land.", "County engineer; city planning department", "TxGIO city boundaries; Local Government Code ch. 42 and 232");
     else add("Ask the county which subdivision and development rules apply before dividing the land.", "County engineer or development office", "Local Government Code ch. 232"); }
-  const legal = s.legal || ""; if(legal && !/\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD)\b/i.test(legal)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
+  const legal = s.legal || ""; if(legal && !readsPlatted(s)) add("The legal description reads as acreage. Dividing or building may need a plat.", "A surveyor (plat) and the city or county", "County appraisal legal description");
   const rd = L.road; if(rd && rd.status === "ok" && !rd.touches) add("No mapped public road touches the tract. Confirm legal access in the deed chain.", "A title company; a boundary survey shows easements of record", "TxDOT roadway inventory");
   const rc = X.rrc; if(rc && rc.status === "ok"){ if(rc.wells) add("Railroad Commission well locations are on or near the tract. Check plugging records and setbacks.", "Railroad Commission records; an environmental consultant", "RRC public GIS"); if(rc.pipes > 0) add("Pipelines are mapped nearby. Locate them and their easements before design.", "811 before digging; the operator; a survey of easements of record", "RRC pipeline map"); }
   const pw = L.power; if(pw && pw.status === "ok" && pw.nearest && pw.nearest.d <= 60) add("A mapped transmission line crosses the tract. Its easement limits what goes under it.", "The utility; a survey of easements of record", "HIFLD transmission lines");

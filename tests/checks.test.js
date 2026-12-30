@@ -176,3 +176,9 @@ test("a failed nearest-city lookup doesn't read as 'no ETJ'", async () => {
   assert.doesNotMatch(html, /no ETJ likely/); assert.match(html, /isn't ruled out/);
   assert.match(dd, /whether the tract is in a city ETJ/);
 });
+test("plat read: the check and the checklist agree on a SUBDIVISION legal", () => {
+  const F = load().__; const s = site({legal:"SUNSET SUBDIVISION BLOCK A"}); s.legal = "SUNSET SUBDIVISION"; s._checks = {};
+  const html = F.checksFor(s), dd = F.ddItems(s).map(x => x.t).join(" | ");
+  assert.match(html, /Reads as platted/); assert.doesNotMatch(dd, /reads as acreage/);
+  s.legal = "ABST 12 TR 3 ACS 22.9"; assert.match(F.ddItems(s).map(x => x.t).join(" | "), /reads as acreage/);
+});
