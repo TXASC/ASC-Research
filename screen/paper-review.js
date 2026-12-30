@@ -108,7 +108,7 @@ function paperVerifyLink(s,q){
     paperGet("btnShare").disabled=true;
   }
 }
-document.addEventListener("DOMContentLoaded",()=>{
+(window.LotOpen?LotOpen.ready:f=>document.addEventListener("DOMContentLoaded",f))(()=>{
   paperGet("paperTopic").addEventListener("click",e=>{
     const b=e.target.closest("[data-finding]"); if(!b||!current||!paperValid(b.dataset.finding))return;
     paperKey=b.dataset.finding;

@@ -408,7 +408,7 @@ function initChecksUI(){
   addEventListener("beforeprint", openMore);
   document.addEventListener("click", e=>{ if(e.target.closest("#matchBox [data-m], .adjp")) openMore(); }, true);
 }
-if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initChecksUI); else initChecksUI();
+if(typeof window !== "undefined" && window.LotOpen) LotOpen.ready(initChecksUI); else if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initChecksUI); else initChecksUI();
 
 /* The sheet is the star: on desktop it stays in view beside the site checks, so hovering or focusing a check lights its
    layers where you can see them. "Show on the sheet" pulses them; on phones it opens the sheet full screen with the layer lit.
@@ -499,5 +499,5 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
     if(ask){ ask.hidden = true; delete ask.dataset.pending;const submit=ask.querySelector("button[type=submit]");if(submit)submit.disabled=false;ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
     if(pb){ pb.textContent = window.LotMap ? "Get the full packet (PDF)" : "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  if(typeof window !== "undefined" && window.LotOpen) LotOpen.ready(go); else if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();

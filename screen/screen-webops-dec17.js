@@ -2711,4 +2711,4 @@ function keepToolStyles(){ const root = document.getElementById("asc-screen"); i
   new MutationObserver(ms=>{ for(const m of ms){ if(m.type === "attributes") strip(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeType===1){ strip(n); n.querySelectorAll('[class*="fn-"]').forEach(strip); } }); } })
     .observe(root, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); }
 keepToolStyles();
-if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+if(window.LotOpen) LotOpen.ready(init); else if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
