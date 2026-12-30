@@ -983,7 +983,7 @@ const JOB_BUDGET = 18000, JOB_BUDGETS = {terrain:47000, road:26000, soils:30000}
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("out of time")), ms))]);
 let REFRESH_T = 0, REVIEW_DRAW_RAF=0, REVIEW_DRAW_SITE=null;
 function queueReviewDraw(s){
-  REVIEW_DRAW_SITE=s;if(REVIEW_DRAW_RAF)return;REVIEW_DRAW_RAF=requestAnimationFrame(()=>{REVIEW_DRAW_RAF=0;const target=REVIEW_DRAW_SITE;REVIEW_DRAW_SITE=null;if(target!==current)return;renderReadout(target);drawSheet(target);renderInsights(target);if(VIEW==="model"&&!document.querySelector("#modelWrap").hidden&&document.body.classList.contains("lot-report")&&!MODEL.auto)drawModel()});
+  REVIEW_DRAW_SITE=s;if(REVIEW_DRAW_RAF)return;REVIEW_DRAW_RAF=requestAnimationFrame(()=>{REVIEW_DRAW_RAF=0;const target=REVIEW_DRAW_SITE;REVIEW_DRAW_SITE=null;if(target!==current||window.LotDraft?.holds(target))return;renderReadout(target);drawSheet(target);renderInsights(target);if(VIEW==="model"&&!document.querySelector("#modelWrap").hidden&&document.body.classList.contains("lot-report")&&!MODEL.auto)drawModel()});
 }
 function refreshAfterLayer(s){ clearTimeout(REFRESH_T); REFRESH_T = setTimeout(()=>{ if(s !== current) return; renderBrief(s); renderMatch(s); renderStatus(s); if(s.pin) renderListBtn(s); }, 120); }
 async function screenLayers(s, only){

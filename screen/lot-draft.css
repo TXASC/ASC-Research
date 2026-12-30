@@ -5,7 +5,17 @@
 #sheetWrap:has(>.dr)::after{display:none}
 .dr{position:absolute;z-index:6;overflow:hidden;background:#fff;cursor:pointer}
 .dr-svg{position:absolute;inset:0;display:block;width:100%;height:100%}
-.dr canvas{position:absolute;display:block;opacity:0;pointer-events:none}
+.dr-gl{position:absolute;display:block;opacity:0;pointer-events:none}
+/* the photo, the ink and the pen are separate layers, so moving one never repaints the others */
+.dr-win{position:absolute;overflow:hidden}
+.dr-photo,.dr-photo>div{position:absolute;inset:0}
+.dr-photo img,.dr-photo canvas{position:absolute;max-width:none}
+.dr-photo,.dr-color,.dr-pen i{will-change:transform,opacity}
+.dr-pen{position:absolute;inset:0;opacity:0;pointer-events:none}
+.dr-pen i{position:absolute;left:0;top:0;background:#a01c22}
+.dr-pen i:nth-child(1){width:100%;height:1px;opacity:.55}
+.dr-pen i:nth-child(2){width:1px;height:100%;opacity:.55}
+.dr-pen i:nth-child(3){box-sizing:border-box;background:none;border:1px solid #a01c22}
 .dr-bar{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px}
 .dr-bar p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 15px/1.4 Inter,sans-serif;color:#c5b6a9}
 .dr-bar b{margin-right:10px;font-weight:600;color:#efe4cf}

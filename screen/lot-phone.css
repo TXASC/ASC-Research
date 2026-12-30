@@ -20,7 +20,7 @@ body.lot-browse{display:block;position:fixed;inset:0;width:100%;height:auto;min-
 /* ---- search ---- */
 .lot-search{top:calc(var(--ph-top) + 10px);left:12px;right:12px;width:auto;padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;pointer-events:none}
 .lot-search>*{pointer-events:auto}
-.lot-form{min-height:52px;margin-right:62px;padding:4px 4px 4px 8px;gap:8px;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:none}
+.lot-form{min-height:52px;margin-right:62px;padding:4px 4px 4px 8px;gap:8px;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;box-shadow:none}
 .lot-form:focus-within{outline:0;border-color:#d9b36f;box-shadow:none}
 .lot-form input{font-size:16px;height:44px;text-overflow:ellipsis}
 .lot-loc-clear:not([hidden]){display:grid;place-items:center;flex:none;width:36px;height:44px;margin:0 -6px 0 0;padding:0;border:0;background:none;color:#c5b6a9}
@@ -30,7 +30,7 @@ body.lot-browse{display:block;position:fixed;inset:0;width:100%;height:auto;min-
 .lot-form .btn:disabled svg{animation:phPulse 900ms ease-in-out infinite alternate}
 @keyframes phPulse{to{opacity:.25}}
 .lot-search-top{position:absolute;right:0;top:0;margin:0}
-.lot-search-top .lot-more{position:static;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:none;color:#efe4cf}
+.lot-search-top .lot-more{position:static;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;box-shadow:none;color:#efe4cf}
 .lot-more svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .lot-more span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .lot-notice{margin-top:10px;padding:12px 14px;border:1px solid rgba(239,228,207,.14);border-radius:2px;background:#251b13;box-shadow:none;font-size:14px;line-height:1.4}
@@ -103,7 +103,7 @@ body.lot-browse{display:block;position:fixed;inset:0;width:100%;height:auto;min-
 /* ---- report: app bar on top, tabs at the bottom ---- */
 html{scroll-padding:calc(var(--ph-top) + 64px) 0 90px}
 body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66px)}
-.lot-appbar:not([hidden]){display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;position:fixed;inset:0 0 auto;z-index:1000;height:calc(var(--ph-top) + 56px);padding:var(--ph-top) 6px 0;border-bottom:1px solid var(--ph-line);background:#140f0a;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.lot-appbar:not([hidden]){display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;position:fixed;inset:0 0 auto;z-index:1000;height:calc(var(--ph-top) + 56px);padding:var(--ph-top) 6px 0;border-bottom:1px solid var(--ph-line);background:#140f0a;}
 .lot-appbar button{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 6px;border:0;background:none;color:#d9b36f;font:600 16px Inter,sans-serif}
 .lot-appbar button[hidden]{visibility:hidden;display:flex}
 .lot-appbar button:disabled{opacity:.4}

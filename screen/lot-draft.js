@@ -42,12 +42,17 @@ window.LotDraft=(()=>{
 
   /* ---- plotting: every mark on the sheet knows how it is made, when it starts and how long it takes ---- */
   let CLIP=0;
+  // straight runs are measured once here; asking the browser for a point along a long line on every frame is slow on a phone
+  function measure(n){const d=n.localName==="path"&&n.getAttribute("d");if(!d||/[^MLHVZz\d\s.,-]/.test(d)||/[HV]/.test(d))return {len:n.getTotalLength()||1,at:q=>{const p=n.getPointAtLength(q);return [p.x,p.y]}};
+    const X=[],Y=[],D=[];let len=0;for(const run of d.split("M")){const v=run.match(/-?[\d.]+/g);if(!v)continue;const from=X.length;for(let i=0;i+1<v.length;i+=2){const x=+v[i],y=+v[i+1];if(X.length>from)len+=Math.hypot(x-X[X.length-1],y-Y[Y.length-1]);X.push(x);Y.push(y);D.push(len)}
+      if(/z/i.test(run)&&X.length>from){len+=Math.hypot(X[from]-X[X.length-1],Y[from]-Y[Y.length-1]);X.push(X[from]);Y.push(Y[from]);D.push(len)}}
+    return {len:len||1,at:q=>{let a=0,b=D.length-1;while(b-a>1){const m=a+b>>1;D[m]<=q?a=m:b=m}const w=D[b]-D[a],f=w?Math.max(0,Math.min(1,(q-D[a])/w)):0;return [X[a]+(X[b]-X[a])*f,Y[a]+(Y[b]-Y[a])*f]}}}
   const clipTo=(R,n)=>{const id="drc"+(++CLIP),c=make("clipPath",{id},R.defs),r=make("rect",{x:-2400,y:-1600,width:0,height:3200},c);n.setAttribute("clip-path",`url(#${id})`);return {r,done(){n.removeAttribute("clip-path");c.remove()}}};
   const MARK={
     // one pen line, end to end
-    trace(R,n){const len=n.getTotalLength()||1,fill=n.getAttribute("fill"),tint=fill&&fill!=="none";return {set(p){n.style.strokeDasharray=`${(len*p).toFixed(1)} ${(len+20).toFixed(1)}`;if(tint)n.style.fillOpacity=clamp((p-.8)*5);},end(){n.style.strokeDasharray=n.style.fillOpacity=""},at:p=>{const q=n.getPointAtLength(len*p);return [q.x,q.y]}}},
+    trace(R,n){const {len,at}=measure(n),fill=n.getAttribute("fill"),tint=fill&&fill!=="none";return {set(p){n.style.strokeDasharray=`${(len*p).toFixed(1)} ${(len+20).toFixed(1)}`;if(tint)n.style.fillOpacity=clamp((p-.8)*5);},end(){n.style.strokeDasharray=n.style.fillOpacity=""},at:p=>at(len*p)}},
     // single-stroke lettering, written stroke by stroke
-    write(R,n){const all=n.getAttribute("d"),strokes=all.split(/(?=M)/),m=n.getCTM?.(),u=R.svg.getCTM?.();return {set(p){n.setAttribute("d",strokes.slice(0,Math.max(1,Math.round(strokes.length*p))).join(""))},end(){n.setAttribute("d",all)}}},
+    write(R,n){const all=n.getAttribute("d"),strokes=all.split(/(?=M)/);return {set(p){n.setAttribute("d",strokes.slice(0,Math.max(1,Math.round(strokes.length*p))).join(""))},end(){n.setAttribute("d",all)}}},
     // set type is lettered left to right
     letter(R,n){const b=n.getBBox(),c=clipTo(R,n);c.r.setAttribute("x",b.x-2);c.r.setAttribute("y",b.y-3);c.r.setAttribute("height",b.height+6);return {set(p){c.r.setAttribute("width",(b.width+4)*p)},end:c.done}},
     // hatching and long lines are ruled across the drawing in the direction they run
@@ -70,7 +75,7 @@ window.LotDraft=(()=>{
     const topo=tmp.querySelector("[data-l=contours]");
     if(topo){const [a,b]=topo.children;R.topo||(R.topo=contourLines(s));topo.replaceChildren(...R.topo.map((c,i)=>{const n=(c.major?b:a).cloneNode();n.setAttribute("d",c.d);n.dataset.level=i;return n}))}
     // hatch and outline are separate strokes of the pen, so nothing else on the sheet has to change
-    for(const c of R.live)c.end();R.live=[];R.defs.replaceChildren();R.sheet.replaceChildren(...tmp.childNodes);
+    R.live=[];R.dry=[];R.shells.clear();R.wet.replaceChildren();R.defs.replaceChildren();R.sheet.replaceChildren(...tmp.childNodes);
     const now=performance.now(),seen=new Map(),fresh=[],pos=new Map();
     for(const n of R.sheet.querySelectorAll("path,line,rect,circle,text,image")){if(n.closest("defs"))continue;let k=keyOf(n);const c=(seen.get(k)||0)+1;seen.set(k,c);k+="#"+c;n._k=k;
       if(noted(n)||(n.localName==="text"&&!n.closest("g[transform]"))){const y=+(n.getAttribute("y")||n.getAttribute("y1")),was=R.pos.get(k);pos.set(k,y);if(was!==undefined&&Math.abs(was-y)>.3)n.animate?.([{transform:`translateY(${was-y}px)`},{transform:"none"}],{duration:520,easing:"cubic-bezier(.3,0,.2,1)"})}
@@ -78,7 +83,11 @@ window.LotDraft=(()=>{
     R.pos=pos;schedule(R,fresh,now);
     for(const n of R.sheet.querySelectorAll("path,line,rect,circle,text,image")){const b=n._k&&R.born.get(n._k);if(b&&now<b.t0+b.ms)R.live.push(start(R,n,b))}
     step(R,now)}
-  function start(R,n,b){const m=MARK[b.how](R,n,b.a||{});let state=-1;return {n,b,at:m.at,step(now){const p=clamp((now-b.t0)/b.ms);if(p<=0){if(state!==0){state=0;n.style.visibility="hidden"}return true}if(state<=0){state=1;n.style.visibility=""}if(p>=1){m.end();state=2;return false}m.set(b.soft===false?p:glide(p));return true},end(){if(state===2)return;n.style.visibility="";m.end();state=2}}}
+  // A mark is drawn on a light layer of its own and only joins the settled sheet once it is finished, a batch at a time.
+  // Otherwise every frame would repaint the whole sheet, which a phone can't keep up with.
+  function twin(R,n){const shell=p=>{if(p===R.sheet)return R.wet;let g=R.shells.get(p);if(!g){g=p.cloneNode();shell(p.parentNode).append(g);R.shells.set(p,g)}return g},c=n.cloneNode(true);c.style.visibility="";shell(n.parentNode).append(c);return c}
+  function start(R,n,b){let m=null,c=null;n.style.visibility="hidden";return {n,b,at:p=>m?.at?.(p),step(now){const p=clamp((now-b.t0)/b.ms);if(p<=0)return true;if(!m){c=twin(R,n);m=MARK[b.how](R,c,b.a||{})}if(p>=1){m.end();R.dry.push([n,c]);return false}m.set(glide(p));return true}}}
+  function settle(R,now){for(const [n,c] of R.dry){n.style.visibility="";c.remove()}R.dry=[];R.dried=now;if(!R.live.length){R.wet.replaceChildren();R.shells.clear()}}
   function schedule(R,fresh,now){const first=!R.born.size,notes=[],mid=R.mid,add=(n,how,at,ms,a,pen)=>R.born.set(n._k,{how,t0:now+at,ms,a,pen});let far=1;const ring=[];
     for(const n of fresh){const tag=n.localName,draw=n.closest("[clip-path*=cpDraw]"),g=n.closest("[data-l]")?.dataset.l,x=+(n.getAttribute("x")||n.getAttribute("x1")||0);
       if(R.stamped&&first===false&&(/^PRELIMINARY/.test(n.textContent)||n.closest("g[pointer-events]")?.textContent.trim().startsWith("PRELIMINARY"))){add(n,n.closest("[transform*=rotate]")?"fade":"press",n.closest("[transform*=rotate]")?120:tag==="text"&&!draw?420:0,n.closest("[transform*=rotate]")?700:240);continue}
@@ -103,28 +112,32 @@ window.LotDraft=(()=>{
   const near=(n,mid)=>{const m=/translate\((-?[\d.]+) (-?[\d.]+)/.exec(n.closest(".leroy").getAttribute("transform"));return [m[1]-mid[0],m[2]-mid[1]]};
 
   /* ---- the photo from the map, laid on the paper, then bleached to the sheet's own ghost image ---- */
-  function lay(R,url,box,sheet){const at={href:url,x:box[0],y:box[1],width:box[2],height:box[3],preserveAspectRatio:"none"};
-    const late=sheet&&R.photoAt,g=make("image",{...at,opacity:LAYER_ON.aerial?.62:LAYER_ON.ghost?.3:0,...(LAYER_ON.aerial?{}:{filter:"url(#hs-fGhost)"})},R.ghost),c=make("image",at,R.color);R.photoAt||(R.photoAt=performance.now());
-    if(!late)return;const old=[...R.ghost.children].filter(n=>n!==g);if(R.o>0)c.animate?.([{opacity:0},{opacity:1}],{duration:500});g.animate?.([{opacity:0},{opacity:+g.getAttribute("opacity")}],{duration:500});setTimeout(()=>old.forEach(n=>n.remove()),500)}
-  function aerial(R){const a=R.s._reviewImages?.get("aerial");if(R.img||a?.state!=="ok"||R.asking)return;R.asking=true;const im=new Image();im.onload=()=>{if(R.over)return;R.img=im;lay(R,a.blob,[DX,DY,DW,DH],true)};im.src=a.blob}
-  function standIn(R){const b=window.LotMap?.backdrop?.();if(!b)return;const im=new Image();im.onload=()=>{if(R.over||R.img)return;const s=R.s,T=sheetXform(s),p=s.P.f([b.west,b.north]),q=s.P.f([b.east,b.south]);lay(R,b.url,[T.X(p[0]),T.Y(p[1]),T.X(q[0])-T.X(p[0]),T.Y(q[1])-T.Y(p[1])])};im.src=b.url}
+  // Both versions are plain pictures under the ink, so the zoom and the bleaching never repaint a line of it.
+  function lay(R,pic,box,sheet){const late=sheet&&R.photoAt,sit=n=>Object.assign(n.style,{left:(box[0]-DX)/DW*100+"%",top:(box[1]-DY)/DH*100+"%",width:box[2]/DW*100+"%",height:box[3]/DH*100+"%"}),o=LAYER_ON.aerial?.62:LAYER_ON.ghost?.3:0,old=[...R.ghost.children,...R.color.children];
+    sit(pic);if(R.o!==0)R.color.append(pic);R.photoAt||(R.photoAt=performance.now());if(late&&R.o>0)pic.animate?.([{opacity:0},{opacity:1}],{duration:500});
+    setTimeout(()=>{if(R.over||!sheet&&R.img)return;const w=pic.naturalWidth||pic.width,h=pic.naturalHeight||pic.height,k=Math.min(1,1400/Math.max(w,h)),c=document.createElement("canvas"),x=c.getContext("2d");c.width=w*k;c.height=h*k;x.drawImage(pic,0,0,c.width,c.height);
+      // the same washed-out look the finished sheet gives its photo, without a live filter
+      if(!LAYER_ON.aerial){x.globalAlpha=.85;x.globalCompositeOperation="saturation";x.fillStyle="#808080";x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation="destination-in";x.drawImage(pic,0,0,c.width,c.height)}
+      c.toBlob(b=>{if(!b||R.over)return;const url=URL.createObjectURL(b),g=new Image();g.onload=()=>{URL.revokeObjectURL(url);if(R.over||!sheet&&R.img)return;sit(g);g.style.opacity=o;R.ghost.append(g);if(late)g.animate?.([{opacity:0},{opacity:o}],{duration:500});setTimeout(()=>old.forEach(n=>n.remove()),500)};g.src=url},sheet?"image/jpeg":"image/png",.9)},late?0:500)}
+  function aerial(R){const a=R.s._reviewImages?.get("aerial");if(R.img||a?.state!=="ok"||R.asking)return;R.asking=true;const im=new Image();im.onload=()=>{if(R.over)return;R.img=im;lay(R,im,[DX,DY,DW,DH],true)};im.src=a.blob}
+  function standIn(R){let b=null;try{b=window.LotMap?.backdrop?.()}catch(_){}if(!b)return;const s=R.s,T=sheetXform(s),p=s.P.f([b.west,b.north]),q=s.P.f([b.east,b.south]);lay(R,b.image,[T.X(p[0]),T.Y(p[1]),T.X(q[0])-T.X(p[0]),T.Y(q[1])-T.Y(p[1])])}
 
   /* ---- the pen: a hairline carriage over the sheet, as on a plotter ---- */
   function pen(R,now){let to=null;for(const m of R.live)if(m.b.pen&&m.at&&now>=m.b.t0&&(!to||m.b.t0>=to.b.t0))to=m;
     let q=to&&to.at(glide(clamp((now-to.b.t0)/to.b.ms)));
     if(!q&&R.idle&&R.corners.length){const t=(now-R.idle)/900,i=Math.floor(t),a=R.corners[i%R.corners.length],b=R.corners[(i+1)%R.corners.length],f=ease(clamp((t-i)*1.6));q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
     const P=R.at;if(q){const k=to?.5:.3;P[0]+=(q[0]-P[0])*k;P[1]+=(q[1]-P[1])*k}R.lift+=(((q&&!R.up)?1:0)-R.lift)*.14;
-    R.pen.setAttribute("opacity",R.lift.toFixed(3));R.pen.children[0].setAttribute("d",`M6 ${P[1].toFixed(1)}H${SW-6}M${P[0].toFixed(1)} 6V${SH-6}`);R.pen.children[1].setAttribute("d",`M${(P[0]-5).toFixed(1)} ${(P[1]-5).toFixed(1)}h10v10h-10z`)}
-  function step(R,now){R.live=R.live.filter(m=>m.step(now))}
+    const {x,y,k,ox,oy}=R.at2px,px=ox+(P[0]-x)*k,py=oy+(P[1]-y)*k,[h,v,o]=R.pen.children;R.pen.style.opacity=R.lift.toFixed(3);h.style.transform=`translateY(${py.toFixed(1)}px)`;v.style.transform=`translateX(${px.toFixed(1)}px)`;o.style.transform=`translate(${(px-5*k).toFixed(1)}px,${(py-5*k).toFixed(1)}px)`}
+  function step(R,now){R.live=R.live.filter(m=>m.step(now));if(R.dry.length&&(!R.live.length||R.dry.length>=24||now-R.dried>400))settle(R,now)}
   function loop(R){(function tick(now){if(R.over)return;step(R,now);pen(R,now);
-    const t=now-R.t0,z=1+.3*(1-ease(clamp(t/2300))),cx=DX+DW/2,cy=DY+DH/2;if(R.z!==z){R.z=z;R.photo.setAttribute("transform",`translate(${cx} ${cy}) scale(${z.toFixed(4)}) translate(${-cx} ${-cy})`)}
-    const o=R.photoAt?1-glide(clamp((now-Math.max(R.photoAt+350,R.t0+1500))/1800)):1;if(R.o!==o){R.o=o;R.color.setAttribute("opacity",o.toFixed(3))}
+    const t=now-R.t0,z=1+.3*(1-ease(clamp(t/2300)));if(R.z!==z){R.z=z;R.photo.style.transform=z>1?`scale(${z.toFixed(4)})`:""}
+    const o=R.photoAt?1-glide(clamp((now-Math.max(R.photoAt+350,R.t0+1500))/1800)):1;if(R.o!==o){R.o=o;R.color.style.opacity=o.toFixed(3);if(!o)R.color.replaceChildren()}
     requestAnimationFrame(tick)})(performance.now())}
 
   /* ---- the ground: the sheet's own ink, laid over the real elevation grid ---- */
-  async function skin(R){const W=2048,H=Math.round(W*DH/DW),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  async function skin(R){const W=Math.max(1024,Math.min(2048,Math.round((R.cw||DW)*Math.min(2,devicePixelRatio||1)*1.2))),H=Math.round(W*DH/DW),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
     if(R.img&&(LAYER_ON.ghost||LAYER_ON.aerial)){x.globalAlpha=LAYER_ON.aerial?.62:.3;x.drawImage(R.img,0,0,W,H);if(!LAYER_ON.aerial){x.globalAlpha=.85;x.globalCompositeOperation="saturation";x.fillStyle="#808080";x.fillRect(0,0,W,H)}x.globalAlpha=1;x.globalCompositeOperation="source-over"}
-    const g=R.sheet.querySelector("[clip-path*=cpDraw]").cloneNode(true),svg=make("svg",{viewBox:`${DX} ${DY} ${DW} ${DH}`,width:W,height:H});for(const n of g.querySelectorAll(".leroy,text,image"))n.remove();svg.append(R.sheet.querySelector("defs").cloneNode(true),g);
+    const g=(settle(R,0),R.sheet.querySelector("[clip-path*=cpDraw]").cloneNode(true)),svg=make("svg",{viewBox:`${DX} ${DY} ${DW} ${DH}`,width:W,height:H});for(const n of g.querySelectorAll(".leroy,text,image"))n.remove();for(const n of g.querySelectorAll("[style*=visibility]"))n.style.visibility="";svg.append(R.sheet.querySelector("defs").cloneNode(true),g);
     const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))});x.drawImage(im,0,0,W,H);
     // while the ground is up, the lots are picked out in red so they read among the contours
     const m=document.createElement("canvas");m.width=W;m.height=H;const y=m.getContext("2d"),k=W/DW;y.fillStyle="#000";y.fillRect(0,0,W,H);y.scale(k,k);y.translate(-DX,-DY);const P=new Path2D(pathOf(R.s.rings,sheetXform(R.s)));y.fillStyle="#2a2a2a";y.fill(P,"evenodd");y.strokeStyle="#fff";y.lineWidth=4.2;y.lineJoin="round";y.stroke(P);return {ink:c,lots:m}}
@@ -164,23 +177,27 @@ window.LotDraft=(()=>{
     return {times,place,draw(o){for(const n in o)U(n,o[n]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,ids.length,gl.UNSIGNED_INT,0)},free(){gl.getExtension("WEBGL_lose_context")?.loseContext()}}}
   // the highest and lowest ground on the lots
   function ends(s){const g=s.layers.terrain.grid;let hi=null,lo=null;for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const z=g.z[j*g.nx+i];if(isNaN(z)||(hi&&z<=hi[2]&&z>=lo[2]))continue;const x=g.x0+(i+.5)*g.dx,y=g.ytop-(j+.5)*g.dy;if(!inRings(x,y,s.rings))continue;if(!hi||z>hi[2])hi=[x,y,z];if(!lo||z<lo[2])lo=[x,y,z]}return hi?[["HIGH",hi],["LOW",lo]]:[]}
-  async function ground(R){const s=R.s,cv=R.box.querySelector("canvas");R.idle=0;let G=null;
+  async function ground(R){const s=R.s,cv=R.box.querySelector(".dr-gl");R.idle=0;let G=null;
     post(R,"terrain");await wait(R,1300);if(R.over)return;
     try{const ink=await skin(R);await wait(R,Math.max(0,R.t1+2300-performance.now()));if(R.over)return;G=surface(s,cv,ink)}catch(_){G=null}R.gl=G;if(!G){await wait(R,1000);return}
     const flat=R.sheet.querySelector("[clip-path*=cpDraw]"),words=flat.querySelectorAll(".leroy"),flags=ends(s).map(([w,p])=>{const g=make("g",{opacity:0},R.over3);make("path",{stroke:"#a01c22","stroke-width":1,fill:"none"},g);g.insertAdjacentHTML("beforeend",leroyBlock(0,0,[[w+" "+fmt(p[2],0)+" FT",11]],{haloW:4}).svg);return {g,p}});
     R.over3.insertAdjacentHTML("beforeend",`<g class="dr-note" opacity="0">${leroyBlock(DX+DW/2,DY+DH-34,[[scaleNote(G.times),15]]).svg}</g>`);
     const note=R.over3.querySelector(".dr-note"),set=t=>{const up=part(t,0,.24)-part(t,.8,1),o={tilt:up*1.0,yaw:-.42*part(t,.02,.5)*(1-part(t,.74,1))+.34*part(t,.3,.86)*(1-part(t,.8,1)),lift:part(t,.08,.34)-part(t,.8,.98),sun:2.75-1.5*glide(clamp((t-.2)/.62))};G.draw(o);
       const see=clamp((t-.36)*9)*clamp((.78-t)*12);note.setAttribute("opacity",clamp((t-.1)*9)*clamp((.92-t)*12));for(const {g,p} of flags){const q=G.place(...p,o);g.setAttribute("opacity",see);g.children[0].setAttribute("d",`M${q[0].toFixed(1)} ${q[1].toFixed(1)}v-46`);g.children[1].setAttribute("transform",`translate(${q[0].toFixed(1)} ${(q[1]-55).toFixed(1)})`)}};
-    await frames(R,260,t=>{for(const w of words)w.style.opacity=1-t});if(R.over)return;set(0);cv.style.opacity=1;flat.style.visibility=R.photo.style.visibility="hidden";
-    await frames(R,6000,set);if(R.over)return;flat.style.visibility=R.photo.style.visibility="";cv.style.opacity=0;R.over3.replaceChildren();await frames(R,260,t=>{for(const w of words)w.style.opacity=t<1?t:""})}
+    await frames(R,260,t=>{for(const w of words)w.style.opacity=1-t});if(R.over)return;set(0);cv.style.opacity=1;flat.style.visibility=R.photo.style.visibility=R.wet.style.visibility="hidden";
+    await frames(R,6000,set);if(R.over)return;flat.style.visibility=R.photo.style.visibility=R.wet.style.visibility="";cv.style.opacity=0;R.over3.replaceChildren();await frames(R,260,t=>{for(const w of words)w.style.opacity=t<1?t:""})}
 
   /* ---- the show ---- */
-  function build(s){const box=document.createElement("div");box.className="dr";box.id="lotDraft";box.innerHTML=`<svg class="dr-svg" xmlns="${NS}" aria-hidden="true"><rect width="${SW}" height="${SH}" fill="#fff"/><defs class="dr-defs"></defs><clipPath id="drWin"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath><g clip-path="url(#drWin)"><g class="dr-photo"><g class="dr-ghost"></g><g class="dr-color"></g></g></g><g class="dr-sheet"></g></svg><canvas aria-hidden="true"></canvas><svg class="dr-svg" aria-hidden="true"><g class="dr-over"></g><g class="dr-pen" opacity="0" fill="none" stroke="#a01c22"><path stroke-width=".7" opacity=".55"/><path stroke-width="1.3"/></g></svg>`;return box}
+  function build(s){const box=document.createElement("div");box.className="dr";box.id="lotDraft";box.innerHTML=`<div class="dr-win" aria-hidden="true"><div class="dr-photo"><div class="dr-ghost"></div><div class="dr-color"></div></div></div><svg class="dr-svg dr-ink" xmlns="${NS}" aria-hidden="true"><defs class="dr-defs"></defs><g class="dr-sheet"></g></svg><svg class="dr-svg dr-wet" aria-hidden="true"><g></g></svg><canvas class="dr-gl" aria-hidden="true"></canvas><svg class="dr-svg" aria-hidden="true"><g class="dr-over"></g></svg><div class="dr-pen" aria-hidden="true"><i></i><i></i><i></i></div>`;return box}
   // the live sheet can change size or crop at any time; the drawing follows it exactly
   function fit(R){const b=el("sheet"),vb=b.getAttribute("viewBox"),sig=[vb,b.clientWidth,b.clientHeight,b.offsetLeft,b.offsetTop].join();if(sig===R.sig)return;R.sig=sig;const w=el("sheetWrap").getBoundingClientRect(),r=b.getBoundingClientRect(),[x,y,vw,vh]=vb.split(" ").map(Number),wrap=el("sheetWrap");
     Object.assign(R.box.style,{left:r.left-w.left-wrap.clientLeft+wrap.scrollLeft+"px",top:r.top-w.top-wrap.clientTop+wrap.scrollTop+"px",width:r.width+"px",height:r.height+"px"});for(const n of R.box.querySelectorAll(".dr-svg"))n.setAttribute("viewBox",vb);
-    const k=Math.min(r.width/vw,r.height/vh),ox=(r.width-vw*k)/2,oy=(r.height-vh*k)/2;Object.assign(R.box.querySelector("canvas").style,{left:ox+(DX-x)*k+"px",top:oy+(DY-y)*k+"px",width:DW*k+"px",height:DH*k+"px"})}
-  function finish(R){if(R.over)return;R.over=true;R.wake?.();clearInterval(R.tick);removeEventListener("keydown",R.key);R.gl?.free();el("sheetStage").classList.remove("drafting");R.box.remove();R.bar.remove();if(run===R)run=null}
+    const k=Math.min(r.width/vw,r.height/vh),ox=(r.width-vw*k)/2,oy=(r.height-vh*k)/2;R.cw=DW*k;R.at2px={x,y,k,ox,oy};Object.assign(R.pen.children[2].style,{width:10*k+"px",height:10*k+"px"});for(const n of R.box.querySelectorAll(".dr-win,.dr-gl"))Object.assign(n.style,{left:ox+(DX-x)*k+"px",top:oy+(DY-y)*k+"px",width:DW*k+"px",height:DH*k+"px"})}
+  // The live sheet is covered while the drawing runs, so it isn't redrawn for each record; it catches up at the end, or as
+  // soon as the visitor scrolls to the report. The one exception is its contours, which the PDF button waits for.
+  function holds(s,whole=false){if(!run||run.s!==s||scrollY>120)return false;const t=s.layers.terrain;if(!whole&&t?.status==="ok"&&LAYER_ON.contours&&s._contourDraw?.grid!==t.grid)return false;return run.held=true}
+  function release(R){R.held=false;if(current!==R.s)return;queueReviewDraw(R.s);window.LotReport?.sync(R.s)}
+  function finish(R){if(R.over)return;R.over=true;R.wake?.();clearInterval(R.tick);removeEventListener("keydown",R.key);R.gl?.free();el("sheetStage").classList.remove("drafting");R.box.remove();R.bar.remove();if(run===R)run=null;if(R.held&&current===R.s){R.held=false;drawSheet(R.s);release(R)}}
   function say(R,name,text){const n=R.bar.firstElementChild,h=`<b>${esc(name)}</b> ${esc(text)}`;if(R.said!==h){R.said=h;n.innerHTML=h}}
   function post(R,k){R.played.add(k);R.t1=performance.now();plate(R);say(R,NAMES[k][0],says(R.s,k))}
   async function play(s,R){const n=s.parcels?.length||1;plate(R);loop(R);say(R,n>1?n+" lots":"One lot",acTxt(s.acres)+" acres, more or less");await wait(R,2100);let sawGround=0;
@@ -208,12 +225,12 @@ window.LotDraft=(()=>{
     // a screen that is already read, or a visitor who asked for less motion, goes straight to the sheet
     s._drafted=true;if(still()||s._done||document.hidden)return;
     const wrap=el("sheetWrap"),box=build(s),q=c=>box.querySelector(c),T=sheetXform(s),c=interiorPoint(s.rings),view=Object.create(s),bar=document.createElement("div"),
-      R=run={s,view,box,bar,t0:performance.now(),t1:0,played:new Set(),born:new Map(),pos:new Map(),live:[],defs:q(".dr-defs"),svg:q(".dr-svg"),sheet:q(".dr-sheet"),photo:q(".dr-photo"),ghost:q(".dr-ghost"),color:q(".dr-color"),pen:q(".dr-pen"),over3:q(".dr-over"),mid:[T.X(c[0]),T.Y(c[1])],at:[DX,DY],lift:0,idle:0,
+      R=run={s,view,box,bar,t0:performance.now(),t1:0,played:new Set(),born:new Map(),pos:new Map(),live:[],defs:q(".dr-defs"),svg:q(".dr-svg"),sheet:q(".dr-sheet"),wet:q(".dr-wet>g"),shells:new Map(),dry:[],dried:0,photo:q(".dr-photo"),ghost:q(".dr-ghost"),color:q(".dr-color"),pen:q(".dr-pen"),over3:q(".dr-over"),mid:[T.X(c[0]),T.Y(c[1])],at:[DX,DY],lift:0,idle:0,
         corners:s.rings[0].filter((p,i,a)=>{const b=a[(i+a.length-1)%a.length],n=a[(i+1)%a.length],t=Math.atan2(n[1]-p[1],n[0]-p[0])-Math.atan2(p[1]-b[1],p[0]-b[0]);return Math.abs(Math.atan2(Math.sin(t),Math.cos(t)))>.3}).map(p=>[T.X(p[0]),T.Y(p[1])])};
     bar.className="dr-bar";bar.innerHTML='<p role="status"></p><button type="button">Skip</button>';R.key=e=>{if(e.key==="Escape")finish(R)};addEventListener("keydown",R.key);
     wrap.append(box);el("lotStatusDock").before(bar);el("sheetStage").classList.add("drafting");fit(R);for(const n of [box,bar.lastElementChild])n.addEventListener("click",e=>{e.stopPropagation();finish(R)});
-    R.tick=setInterval(()=>{if(current!==s||wrap.hidden||!document.body.classList.contains("lot-report"))return finish(R);fit(R);aerial(R)},100);aerial(R);if(!R.img)standIn(R);play(s,R).catch(e=>{console.warn("Drawing stopped:",e);finish(R)})}
+    R.tick=setInterval(()=>{if(current!==s||wrap.hidden||!document.body.classList.contains("lot-report"))return finish(R);fit(R);aerial(R);if(R.held&&scrollY>120)release(R)},100);aerial(R);setTimeout(()=>{if(!R.over&&!R.img)standIn(R)});play(s,R).catch(e=>{console.warn("Drawing stopped:",e);finish(R)})}
   addEventListener("beforeprint",()=>{if(run)finish(run)});
   document.addEventListener("click",e=>{if(run&&e.target.closest("#paperTopic button,.zoombar button,#btnStageFull,#appFull,#paperWhole,#btnSketch,[data-ask]"))finish(run)},true);
-  return {sync,skip(){if(run)finish(run)}};
+  return {sync,holds,skip(){if(run)finish(run)}};
 })();
