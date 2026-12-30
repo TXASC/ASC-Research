@@ -26,3 +26,6 @@ test("print: no mid-word breaks, shadows or forced page after the register",()=>
 test("free print: only for a loaded map sheet while the packet is locked",()=>{const M=read("lot-map.js"),on={},cls=new Set();let disabled=false;const scope={current:{mapSelected:true},VIEW:"sheet",setView(){},track(){},print(){},addEventListener:(k,f)=>on[k]=f,el:()=>({disabled}),document:{body:{classList:{contains:c=>cls.has(c),add:c=>cls.add(c),remove:c=>cls.delete(c)}}}};
  vm.runInNewContext(cut(M,"const packetOpen=","  // the button prints"),scope);
  on.beforeprint();assert.ok(!cls.has("free-sheet"));cls.add("lot-report");disabled=true;on.beforeprint();assert.ok(!cls.has("free-sheet"));disabled=false;on.beforeprint();assert.ok(cls.has("free-sheet"));on.afterprint();assert.ok(!cls.has("free-sheet"));cls.add("unlocked");on.beforeprint();assert.ok(!cls.has("free-sheet"))});
+test("only a packet print freezes the ground",()=>{const cls=new Set(),current={};let go;const document={body:{classList:{contains:c=>cls.has(c)}}};
+ vm.runInNewContext(read("lot-ground.js"),{document,current,window:{addEventListener:(k,f)=>{if(k==="beforeprint")go=f}}});
+ go();assert.ok(!current._pdfAsked);cls.add("unlocked").add("free-sheet");go();assert.ok(!current._pdfAsked);cls.delete("free-sheet");go();assert.equal(current._pdfAsked,true)});
