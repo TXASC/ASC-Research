@@ -59,7 +59,7 @@ window.LotDraft=(()=>{
   const noted=n=>!n.closest("g")&&+(n.getAttribute("x")||n.getAttribute("x1"))>=NX&&+(n.getAttribute("x")||n.getAttribute("x1"))<NX+20;
   const keyOf=n=>noted(n)&&n.localName!=="text"?n.localName+["width","height","fill","stroke","stroke-width","stroke-dasharray"].map(a=>n.getAttribute(a)).join():n.localName+(n.localName==="text"?n.textContent+"|"+n.getAttribute("x"):n.getAttribute("d")||["x","y","x1","y1","x2","y2","cx","cy","width","height","href"].map(a=>n.getAttribute(a)).join())+"|"+(n.parentNode.getAttribute("transform")||"")+(n.getAttribute("stroke")||"");
   // the part of a road, line or stream that shows in the drawing, as one direction to rule it in
-  function heading(d){const p=[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]),q=p.filter(([x,y])=>x>DX-60&&x<DX+DW+60&&y>DY-60&&y<DY+DH+60),pts=q.length>1?q:p;let a=pts[0],b=a;for(let i=0;i<2;i++){const far=o=>pts.reduce((m,c)=>Math.hypot(c[0]-o[0],c[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?c:m,o);b=far(a);a=far(b)}
+  function heading(d){const p=[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]),q=p.filter(([x,y])=>x>DX-60&&x<DX+DW+60&&y>DY-60&&y<DY+DH+60),pts=q.length>1?q:p;if(!pts.length)return {deg:0,from:0,to:0,line:[0,0,0,0]};let a=pts[0],b=a;for(let i=0;i<2;i++){const far=o=>pts.reduce((m,c)=>Math.hypot(c[0]-o[0],c[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?c:m,o);b=far(a);a=far(b)}
     if(a[0]>b[0])[a,b]=[b,a];const r=Math.atan2(b[1]-a[1],b[0]-a[0]),cx=DX+DW/2,cy=DY+DH/2,on=c=>(c[0]-cx)*Math.cos(r)+(c[1]-cy)*Math.sin(r);return {deg:r*180/Math.PI,from:Math.max(-560,on(a)-3),to:Math.min(560,on(b)+3),line:[...a,...b]}}
 
   // draw the sheet as of the records played so far; marks already made stay, new ones get a pen and a start time
@@ -112,7 +112,7 @@ window.LotDraft=(()=>{
   /* ---- the pen: a hairline carriage over the sheet, as on a plotter ---- */
   function pen(R,now){let to=null;for(const m of R.live)if(m.b.pen&&m.at&&now>=m.b.t0&&(!to||m.b.t0>=to.b.t0))to=m;
     let q=to&&to.at(glide(clamp((now-to.b.t0)/to.b.ms)));
-    if(!q&&R.idle&&R.corners.length){const t=(now-R.idle)/900,i=Math.floor(t),a=R.corners[i%R.corners.length],b=R.corners[(i+1)%R.corners.length],f=ease(clamp((t-i)*1.6));q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+    if(!q&&R.idle&&R.corners.length){const t=Math.max(0,now-R.idle)/900,i=Math.floor(t),a=R.corners[i%R.corners.length],b=R.corners[(i+1)%R.corners.length],f=ease(clamp((t-i)*1.6));q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
     const P=R.at;if(q){const k=to?.5:.3;P[0]+=(q[0]-P[0])*k;P[1]+=(q[1]-P[1])*k}R.lift+=(((q&&!R.up)?1:0)-R.lift)*.14;
     R.pen.setAttribute("opacity",R.lift.toFixed(3));R.pen.children[0].setAttribute("d",`M6 ${P[1].toFixed(1)}H${SW-6}M${P[0].toFixed(1)} 6V${SH-6}`);R.pen.children[1].setAttribute("d",`M${(P[0]-5).toFixed(1)} ${(P[1]-5).toFixed(1)}h10v10h-10z`)}
   function step(R,now){R.live=R.live.filter(m=>m.step(now))}

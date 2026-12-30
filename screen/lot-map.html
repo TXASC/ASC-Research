@@ -34,18 +34,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="screen.css?v=20261216c">
+<link rel="stylesheet" href="screen.css?v=20261230a">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
-<link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=12">
-<link rel="stylesheet" href="lot-report.css?v=3">
+<link rel="stylesheet" href="paper-review.css?v=2">
+<link rel="stylesheet" href="lot-map.css?v=13">
+<link rel="stylesheet" href="lot-report.css?v=4">
 <link rel="stylesheet" href="lot-draft.css?v=2">
-<link rel="stylesheet" href="lot-brand.css?v=1">
+<link rel="stylesheet" href="lot-brand.css?v=2">
 <link rel="stylesheet" href="lot-quote.css?v=1">
-<link rel="stylesheet" href="lot-phone.css?v=4" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-phone.css?v=5" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-print.css?v=1" media="print">
 </head>
 <body class="lot-map-page lot-browse">
-<a class="skip" href="#loc">Skip to the site screen</a>
+<a class="skip" href="#loc">Skip to the search box</a>
 
 <header class="hdr" id="hdr">
   <div class="hdr-in">
@@ -177,6 +178,7 @@
             <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
             <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
           </div>
+          <button type="button" class="linkbtn small lot-phone-only" id="appLayers" aria-expanded="false" aria-controls="layers">Layers</button>
           <button type="button" class="linkbtn small lot-phone-only" id="appFull">Full screen</button>
           <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
@@ -205,7 +207,7 @@
         <p id="paperLinkNotice" class="paper-status" role="status" hidden></p>
         <div class="paper-finding" aria-live="polite">
           <p class="paper-measure" id="paperMeasure"></p>
-          <h3 id="paperFinding">The site at a glance</h3>
+          <h2 id="paperFinding">The site at a glance</h2>
           <p id="paperExplain"></p>
           <p class="paper-source" id="paperSource"></p>
         </div>
@@ -541,17 +543,17 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks-webops-paper.js?v=8"></script>
-<script src="lot-ground.js?v=1"></script>
-<script src="screen-webops-dec17.js?v=21"></script>
-<script src="paper-review.js?v=5"></script>
+<script src="checks-webops-paper.js?v=9"></script>
+<script src="lot-ground.js?v=2"></script>
+<script src="screen-webops-dec17.js?v=22"></script>
+<script src="paper-review.js?v=6"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script src="lot-geometry.js?v=3"></script>
-<script src="lot-map.js?v=13"></script>
-<script src="lot-report.js?v=2"></script>
-<script src="lot-draft.js?v=2"></script>
-<script src="lot-phone.js?v=1"></script>
+<script src="lot-map.js?v=14"></script>
+<script src="lot-report.js?v=3"></script>
+<script src="lot-draft.js?v=3"></script>
+<script src="lot-phone.js?v=2"></script>
 <script src="lot-quote.js?v=1"></script>
 </body>
 </html>

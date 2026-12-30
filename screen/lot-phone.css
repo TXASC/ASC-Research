@@ -122,7 +122,14 @@ body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66p
 .lot-tabbar .lot-tab-pdf[aria-disabled=true]{background:#33271c;color:#c5b6a9}
 .lot-map-page .qbar{display:none!important}
 .lot-map-page.stage-open :is(.lot-appbar,.lot-tabbar){visibility:hidden}
-.lot-map-page.lot-report.dry::after{bottom:calc(var(--ph-bottom) + 72px)}
+/* the test label closes the page instead of sitting on its words */
+.lot-map-page.lot-report.dry::after{position:static;display:block;margin:0;padding:10px 16px;border-radius:0;background:none;color:#c5b6a9;font-size:12px;text-align:center;opacity:1}
+/* anything to tap in a record is a full finger tall */
+.lot-map-page.lot-report :is(.chk [data-rechk],.chk .chk-show,.chk .chk-cta,.chk .chk-more,.retry button,.lot-status-dock button,.linkbtn){min-height:44px}
+.lot-map-page.lot-report :is(.chk [data-rechk],.chk .chk-show,.chk .chk-cta,.quote .linkbtn){display:inline-flex;align-items:center}
+.lot-map-page.lot-report label:has(>input:is([type=checkbox],[type=radio])){min-height:44px;align-items:center}
+.lot-map-page.lot-report .dd label:has(>input[type=checkbox]){position:relative}
+.lot-map-page.lot-report .chk-next a{display:inline-block;padding:12px 0}
 
 .lot-map-page.lot-report .results{padding-top:6px}
 .lot-map-page.lot-report #sheetStage:not(:fullscreen){animation:none!important}
@@ -136,6 +143,19 @@ body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66p
 #appFull{display:inline-flex;align-items:center;align-self:center}
 .lot-map-page .viewbar .linkbtn{min-height:44px;align-items:center}
 #sheetStage:is(.is-overlay,:fullscreen) #appFull{display:none}
+/* all nine layers in one panel, opened from the row under the sheet */
+#appLayers{display:inline-flex;align-items:center;align-self:center}
+#appLayers[aria-expanded=true]{color:#efe4cf}
+.lot-map-page #sheetStage[data-map-selected=true] .lot-layers{display:none!important}
+.lot-map-page #sheetStage[data-map-selected=true].ph-layers .lot-layers{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0;padding:4px 0 10px;overflow:visible;border-bottom:1px solid var(--ph-line)}
+.lot-map-page #sheetStage[data-map-selected=true] .lot-layers .lyr{min-height:46px;justify-content:flex-start;text-align:left;font-size:15px}
+#sheetReturn{flex:1 0 100%;order:-1;justify-content:flex-start;text-align:left}
+/* full screen: tools wrap onto a second row, and the sheet sits in the middle of what is left */
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen)>.paper-workspace{display:flex!important;flex-direction:column}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) .sheet-col{display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto;width:100%;min-height:0}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) .viewbar{flex-wrap:wrap;justify-content:space-between;gap:2px 12px;overflow:visible}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) :is(#btnSketch,.lot-sheet-imagery){display:none!important}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) :is(.sheet-wrap,.model-wrap){margin-block:auto;flex:0 0 auto;align-self:center}
 
 .lot-map-page .quote{margin-top:0;padding-top:26px}
 
