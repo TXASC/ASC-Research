@@ -180,15 +180,18 @@ window.LotDraft=(()=>{
   function say(R,name,text){const n=R.bar.firstElementChild,h=`<b>${esc(name)}</b> ${esc(text)}`;if(R.said!==h){R.said=h;n.innerHTML=h}}
   function post(R,k){R.played.add(k);R.t1=performance.now();plate(R);say(R,NAMES[k][0],says(R.s,k))}
   async function play(s,R){const n=s.parcels?.length||1;plate(R);loop(R);say(R,n>1?n+" lots":"One lot",acTxt(s.acres)+" acres, more or less");await wait(R,2100);let sawGround=0;
+    const enter=k=>{R.idle=0;post(R,k);return wait(R,ok(s,k)&&["road","power","water","wet","flood"].includes(k)&&R.live.some(m=>m.at)?760:380)};
     while(!R.over){
       if(!R.adj&&settled(s,"adj")){R.adj=true;R.idle=0;plate(R);await wait(R,900);continue}
       const k=ORDER.find(k=>!R.played.has(k)&&settled(s,k)),left=ORDER.filter(k=>!R.played.has(k)),t=settled(s,"terrain");if(t&&!sawGround)sawGround=performance.now();
-      if(k){R.idle=0;post(R,k);await wait(R,ok(s,k)&&["road","power","water","wet","flood"].includes(k)&&R.live.some(m=>m.at)?760:380);continue}
+      if(k){await enter(k);continue}
       // the ground closes the show, but it doesn't wait long for a slow neighbor
       if(t&&(!left.length||performance.now()-sawGround>4000)){if(ok(s,"terrain")&&s.layers.terrain.grid)await ground(R);else{post(R,"terrain");await wait(R,900)}break}
       if(performance.now()-R.t0>GIVE_UP)break;
       const slow=left.find(k=>!settled(s,k))||"terrain",sec=Math.round((performance.now()-R.t0)/1000);R.idle||(R.idle=performance.now());
       say(R,NAMES[slow][0],`${s._retrying?"asking again,":"reading from"} ${NAMES[slow][1]}${sec>3?", "+sec+" s":""}`);await wait(R,150)}
+    // a slow record that answered while the ground was up is still drawn and named
+    for(const k of ORDER)if(!R.over&&!R.played.has(k)&&settled(s,k))await enter(k);
     if(R.over)return;
     // the last ink: the preliminary stamp, on the sheet for good
     const read=ALL.filter(k=>settled(s,k)&&s.layers[k].status!=="fail").length,sec=Math.max(1,Math.round((performance.now()-R.t0)/1000)),late=ALL.some(k=>s.layers[k]?.status==="wait");
