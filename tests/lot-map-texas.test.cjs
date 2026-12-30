@@ -22,8 +22,9 @@ test("two quick taps on lots are not a zoom, and a pinch stops where it is left"
   assert.match(map,/map\.doubleClickZoom\[far\|\|!touch\(\)\?"enable":"disable"\]/);assert.match(read("lot-open.js"),/SNAP=finger\?0:1/);
 });
 test("a lot narrower than a fingertip asks to come closer; a bigger or already picked one does not",()=>{
-  const go=(px,finger=true,picked=[])=>{let ask=null;const no=vm.runInNewContext(cut(map,"function tooSmall(","\n  function frame(")+"\ntooSmall('a',{lat:1,lng:2})",{touch:()=>finger,across:()=>px,sized:()=>17,selection:picked,key:x=>x,status:(t,r,p)=>{ask=p}});return [no,ask?.zoom]};
+  const go=(px,finger=true,picked=[],z=15,long=px)=>{let ask=null;const no=vm.runInNewContext(cut(map,"function tooSmall(","\n  function frame(")+"\ntooSmall('a',{lat:1,lng:2})",{touch:()=>finger,across:(l,pick=Math.max)=>pick(px,long),sized:()=>17,map:{getZoom:()=>z},selection:picked,key:x=>x,status:(t,r,p)=>{ask=p}});return [no,ask?.zoom]};
   assert.deepEqual(go(8),[true,17]);assert.deepEqual(go(20),[false,undefined]);assert.deepEqual(go(8,false),[false,undefined]);assert.deepEqual(go(8,true,["a"]),[false,undefined]);
+  assert.deepEqual(go(5,true,[],15,20),[true,17],"a thin, deep lot counts as small");assert.deepEqual(go(5,true,[],18,200),[false,undefined],"nothing is refused at zoom 18");
 });
 test("picking a lot with a finger never changes the zoom",()=>{
   const go=(finger,px)=>vm.runInNewContext("let did;"+cut(map,"function frame(","\n  async function exactClick(")+"\nframe({});did",{touch:()=>finger,across:()=>px,reveal:()=>{},sized:()=>17,bounds:()=>({getCenter:()=>0}),center:()=>{throw Error("zoomed")}});
