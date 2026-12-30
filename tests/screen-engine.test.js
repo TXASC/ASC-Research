@@ -186,3 +186,9 @@ test("spam trap: every lead form carries the hidden field, and it is off screen 
   }
   assert.match(SRC, /trap: spamTrap\(d\)/);
 });
+test("both sheets that carry the firm number also say they are not a boundary survey", () => {
+  for(const f of ["screen.js", "screen-webops-dec17.js"]){
+    const src = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
+    assert.match(src, /TBPELS Firm No\./, f); assert.match(src, /"This is not a boundary survey and should not be used as such\."/, f);
+  }
+});
