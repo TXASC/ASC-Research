@@ -112,12 +112,12 @@ window.LotMap=(()=>{
   // the lot under the point, or on a phone the nearest one a fingertip away (a road or a gap between lots)
   async function under(p){const hits=await at(p);if(hits.length||!touch())return hits;
     const reach=18*40075016.7*3.28084*Math.cos(p.lat*Math.PI/180)/(256*Math.pow(2,map.getZoom())),near=(await closest(p))[0];return near&&near.ft<=reach?[near.p]:[]}
-  // Lots narrower than a fingertip can't be told apart, so those ask to come closer first. One that is picked while still
-  // small is brought up just far enough to see it and its neighbors.
+  // Lots narrower than a fingertip can't be told apart, so those ask to come closer first. On a phone a pick
+  // never changes the zoom. With a mouse, a lot picked while still small is brought up just far enough to see its neighbors.
   function across(p){const b=bounds(p),q=map.latLngToContainerPoint(b.getNorthWest()),k=map.latLngToContainerPoint(b.getSouthEast());return Math.max(k.x-q.x,k.y-q.y,1)}
   const sized=(p,want)=>Math.min(18,map.getZoom()+Math.min(4,Math.log2(want/across(p))));
   function tooSmall(lot,p){if(!touch()||across(lot)>=16||selection.some(q=>key(q)===key(lot)))return false;status("Lots are too small to pick here.",false,{lat:p.lat,lng:p.lng,zoom:sized(lot,56)});return true}
-  function frame(p){if(across(p)>=44)reveal(p);else center(bounds(p).getCenter(),sized(p,80))}
+  function frame(p){if(touch()||across(p)>=44)reveal(p);else center(bounds(p).getCenter(),sized(p,80))}
   async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;mark(p);status("Checking the parcel at this point…");try{const hits=await under(p);if(token!==findRevision)return;unmark();if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");status(help());return}const a=choose(hits);if(a&&tooSmall(a,p))return;if(a){toggle(a,{search:true});if(selection.some(q=>key(q)===key(a)))frame(a);status(help())}else{status(help());issue("No appraisal parcel at this point. "+(touch()?"Tap inside an outlined lot.":"Zoom in and select an outlined parcel."))}}catch(_){if(token!==findRevision)return;unmark();issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
   function removeRaster(){if(raster){map.removeLayer(raster);raster=null}}
   const lineRenderer=JSON.stringify([{id:0,source:{type:"mapLayer",mapLayerId:0},drawingInfo:{renderer:{type:"simple",symbol:{type:"esriSFS",style:"esriSFSNull",outline:{type:"esriSLS",style:"esriSLSSolid",color:[255,246,228,210],width:1}}}}}]);
