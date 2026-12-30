@@ -17,3 +17,10 @@
 .lot-map-page #sheetStage .sheet-wrap,.lot-map-page #sheet{background:#fff!important}
 .lot-map-page.lot-report :is(.packet-grid,.packet-copy,.brief,.brief-in,.b-card,.ctable,.ctable-wrap){width:100%!important;max-width:none!important;margin-inline:0!important}
 .lot-map-page .packet *{border-radius:0!important;box-shadow:none!important}
+
+/* one free sheet: only the plotted page prints (lot-map.js sets free-sheet for the length of the print) */
+body.lot-map-page.free-sheet{padding:0!important;background:#fff!important}
+body.lot-map-page.free-sheet.lot-report>main:not(.noprint){display:block!important}
+body.lot-map-page.free-sheet.lot-report>:not(main):not(#x),.free-sheet main *:not(:has(#sheetWrap)):not(#sheetWrap):not(#sheetWrap *),.free-sheet #sheetWrap>:not(#sheet){display:none!important}
+.lot-map-page.free-sheet #sheetWrap{display:block!important}
+.lot-map-page.free-sheet main :has(#sheetWrap){display:block!important;position:static!important;height:auto!important;min-height:0!important;overflow:visible!important}
