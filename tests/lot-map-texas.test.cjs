@@ -36,3 +36,12 @@ test("line measuring matches the geometry, gaps between runs excluded",()=>{
   r=m(n("M0 0L10 0L10 10L0 10Z"));assert.equal(r.len,40);near(r.at(35),[0,5]);
   r=m(n("M0 0L10 0M100 0L110 0"));assert.equal(r.len,20);near(r.at(15),[105,0]);
 });
+test("a cut-short or rejected answer is asked again",async()=>{
+  const {H}=store();let asks=0,j={exceededTransferLimit:true};const src=cut(engine,"async function getJSON(","function toast(");
+  const get=vm.runInNewContext(src+"\ngetJSON",{window:{LotMap:{}},HELD:H,cacheKey:u=>u,cachePut(){},ARC_RE:/$^/,JSON,Math,fetchOnce:async()=>{asks++;return {j,txt:JSON.stringify(j)}}});
+  await get("u");await get("u");assert.equal(asks,2);
+  j={features:Array(300)};await get("early");let turn=H.turn;await get("w");await get("w");assert.equal(asks,4);
+  H.dropSince(turn);await get("w");assert.equal(asks,5);await get("early");assert.equal(asks,5);
+  turn=H.turn;await get("early");H.dropSince(turn);await get("early");assert.equal(asks,6);
+  assert.match(engine,/catch\(e\)\{ HELD\.dropSince\(turn\)/);
+});

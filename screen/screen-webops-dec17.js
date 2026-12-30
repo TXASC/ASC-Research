@@ -112,12 +112,13 @@ async function cacheGet(key){ try { if(!self.caches) return null; const c = awai
   if(Date.now() - (+r.headers.get("x-at")||0) > CACHE_TTL){ c.delete(key); return null; } return r; } catch(_){ return null; } }
 async function cachePut(key, body, type){ try { if(!self.caches) return; const c = await caches.open(CACHE_NAME); await c.put(key, new Response(body, {headers:{"content-type":type, "x-at":String(Date.now())}})); } catch(_){} }
 /* The lot map keeps nothing on disk. It holds the answers it already received in this page's memory for half an hour, so going
-   back to the map and screening the same lots again asks the agencies nothing twice. Only complete answers are kept: whatever
-   failed is asked again. Closing or reloading the page clears it. */
-const HELD = {all:new Map(), size:0, most:48e6, life:18e5,
-  get(k){ const e = this.all.get(k); if(!e) return null; if(Date.now()-e.at > this.life){ this.drop(k); return null; } this.all.delete(k); this.all.set(k,e); return e.v; },
-  put(k,v,size){ if(size > this.most/4) return; this.drop(k); this.all.set(k,{v,size,at:Date.now()}); this.size += size; for(const old of this.all.keys()){ if(this.size <= this.most) break; this.drop(old); } },
-  drop(k){ const e = this.all.get(k); if(e){ this.size -= e.size; this.all.delete(k); } } };
+   back to the map and screening the same lots again asks the agencies nothing twice. Only complete answers are kept: one marked
+   cut short is never stored, and when a layer rejects what it read, everything read or reused since it started is dropped. Closing or reloading the page clears it. */
+const HELD = {all:new Map(), size:0, turn:0, most:48e6, life:18e5,
+  get(k){ const e = this.all.get(k); if(!e) return null; if(Date.now()-e.at > this.life){ this.drop(k); return null; } this.all.delete(k); e.used = ++this.turn; this.all.set(k,e); return e.v; },
+  put(k,v,size){ if(size > this.most/4) return; this.drop(k); this.all.set(k,{v,size,at:Date.now(),used:++this.turn}); this.size += size; for(const old of this.all.keys()){ if(this.size <= this.most) break; this.drop(old); } },
+  drop(k){ const e = this.all.get(k); if(e){ this.size -= e.size; this.all.delete(k); } },
+  dropSince(turn){ for(const [k,e] of this.all) if(e.used > turn) this.drop(k); } };
 /* Public map services drop requests now and then (a busy server, a rate limit answered without CORS headers,
    which the browser reports as a network error). Each read gets up to three tries with a short, jittered backoff.
    ArcGIS query and identify reads switch to a form POST after a network error or when the URL is long: a plain
@@ -144,7 +145,7 @@ async function getJSON(url, opt={}, ms=12000, {cache=true, tries=3}={}){
   const arc = ARC_RE.test(url) && !opt.method;
   let post = arc && url.length > 1800, last;
   for(let n = 0; n < tries; n++){
-    try { const {j, txt} = await fetchOnce(url, opt, ms, post); if(cache) cachePut(key, txt, "application/json"); if(page) HELD.put(key, txt, txt.length*2); return j; }
+    try { const {j, txt} = await fetchOnce(url, opt, ms, post); if(cache) cachePut(key, txt, "application/json"); if(page && !j?.exceededTransferLimit) HELD.put(key, txt, txt.length*2); return j; }
     catch(e){ last = e; if(!retryable(e) || n === tries-1) break;
       if(arc && !e.status && e.name !== "AbortError") post = !post; // network-level failure: try the other request shape
       await sleep(350 * Math.pow(2, n) + Math.random()*250); }
@@ -1011,9 +1012,9 @@ async function screenLayers(s, only){
   const c = s.center, toFt = rr => rr.map(r=>r.map(s.P.f));
   // each layer gets a fixed time budget: up to two quick retries, then "Not read this time". A slow layer never holds up the rest.
   const job = async (key, fn) => { if(only && !only.includes(key)) return; setStatus(key,"wait"); L[key] = {status:"wait"}; if(s.mapSelected&&s===current&&window.LotMap) {LotMap.updateReadiness(s);queueReviewDraw(s)}else renderReadout(s); const t0 = performance.now(), BUD = JOB_BUDGETS[key] || JOB_BUDGET;
-    for(let n = 0; ; n++){ try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
+    for(let n = 0; ; n++){ const turn = HELD.turn; try { const left = BUD - (performance.now()-t0); if(left < 1200) throw new Error("out of time");
         const r = await withTimeout(fn(n), left); L[key] = {...r, status:r._status||"ok", ...(s.mapSelected?{read_at:new Date().toISOString()}:{} )}; break; }
-      catch(e){ const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg) || (key==="terrain" && s.mapSelected && typeof LotGround!=="undefined"); // that read does its own asking again
+      catch(e){ HELD.dropSince(turn); const msg = String(e.message||e), final = /no elevation cells|out of time/.test(msg) || (key==="terrain" && s.mapSelected && typeof LotGround!=="undefined"); // that read does its own asking again
         if(final || n >= (SLOW_RETRY[key] ? SLOW_RETRY[key].length : 2) || s !== current || performance.now()-t0 > BUD-2500){ L[key] = {status:"fail", err:msg}; break; }
         // soils (USDA) and terrain (USGS) drop queries under load: back off before asking again
         await sleep(SLOW_RETRY[key] ? SLOW_RETRY[key][Math.min(n, SLOW_RETRY[key].length-1)] : 400 + Math.random()*300); } }
