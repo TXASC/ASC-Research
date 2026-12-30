@@ -129,7 +129,14 @@ body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66p
 .lot-map-page.lot-report :is(.chk [data-rechk],.chk .chk-show,.chk .chk-cta,.quote .linkbtn){display:inline-flex;align-items:center}
 .lot-map-page.lot-report label:has(>input:is([type=checkbox],[type=radio])){min-height:44px;align-items:center}
 .lot-map-page.lot-report .dd label:has(>input[type=checkbox]){position:relative}
-.lot-map-page.lot-report .chk-next a{display:inline-block;padding:12px 0}
+/* links inside a sentence keep their line and still take a full finger */
+.lot-map-page :is(.chk,.brief,.packet,.quote,.close-cta) :is(p,li,td) a:not(.btn){display:inline-block;padding:14px 0;margin:-14px 0}
+.lot-map-page .foot p a{display:inline-flex;align-items:center;min-height:44px}
+.lot-map-page.lot-report .dd-all{min-height:44px}
+.lot-map-page .skip{display:inline-flex;align-items:center;min-height:44px}
+.rp-on .dd input{width:44px;height:44px;margin:-12px;border:0;background:none!important}
+.rp-on .dd input::before{content:"";display:block;width:20px;height:20px;margin:12px;box-sizing:border-box;border:1px solid var(--asc-rule2);border-radius:2px;background:center/14px no-repeat}
+.rp-on .dd input:checked::before{border-color:#a01c22;background-color:#a01c22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E")}
 
 .lot-map-page.lot-report .results{padding-top:6px}
 .lot-map-page.lot-report #sheetStage:not(:fullscreen){animation:none!important}

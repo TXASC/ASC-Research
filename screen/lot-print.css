@@ -24,3 +24,6 @@ body.lot-map-page.free-sheet.lot-report>main:not(.noprint){display:block!importa
 body.lot-map-page.free-sheet.lot-report>:not(main):not(#x),.free-sheet main *:not(:has(#sheetWrap)):not(#sheetWrap):not(#sheetWrap *),.free-sheet #sheetWrap>:not(#sheet){display:none!important}
 .lot-map-page.free-sheet #sheetWrap{display:block!important}
 .lot-map-page.free-sheet main :has(#sheetWrap){display:block!important;position:static!important;height:auto!important;min-height:0!important;overflow:visible!important}
+
+/* links print as dark ink */
+.lot-map-page :is(.packet,.brief,.b-card,.ctable,#lotPrint) a{color:#111!important;text-decoration:underline;text-decoration-color:#777}
