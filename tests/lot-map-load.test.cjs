@@ -11,3 +11,4 @@ test("late scripts start through LotOpen.ready, since DOMContentLoaded has passe
   for(const [,f] of html.matchAll(/type="lot-later" src="([^"?]+)/g))if(!/vendor|webops|paper-review/.test(f))assert.doesNotMatch(read(f),/DOMContentLoaded/,f);
 });
 test("late files resolve from the script's own address, and a shared link loads at once",()=>{assert.match(open,/currentScript/);assert.match(open,/loc\|sketch/)});
+test("a slow font server never holds up the engine",()=>assert.match(open,/origin===new URL\(HERE\)\.origin\)jobs\.push/));

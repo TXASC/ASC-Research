@@ -27,7 +27,7 @@ window.LotOpen=(()=>{
   function ready(f){up?f():waiting.push(f)}
   function rest(){if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",rest,{once:true});return}if(started)return;started=true;   // the list of files is below this one
     const done=n=>new Promise((yes,no)=>{n.onload=yes;n.onerror=no}),jobs=[];
-    for(const l of document.querySelectorAll('link[rel="lot-later"]')){jobs.push(done(l).catch(()=>{}));lateCss(l)}
+    for(const l of document.querySelectorAll('link[rel="lot-later"]')){const p=done(l).catch(()=>{});lateCss(l);if(new URL(l.href).origin===new URL(HERE).origin)jobs.push(p)}   // our own styles only: a slow font server must not hold up the engine
     for(const s of document.querySelectorAll('script[type="lot-later"]')){const n=document.createElement("script");n.async=false;jobs.push(done(n).catch(()=>{}));n.src=at(s.getAttribute("src"));s.replaceWith(n)}
     Promise.all(jobs).then(()=>{if(!window.LotMap){release();el("lotStatus").textContent="The page didn't finish loading. Reload to try again.";return}up=true;for(const f of waiting)try{f()}catch(e){setTimeout(()=>{throw e})}replay()})}
   // a tap or a search made before the engine is here is kept, and done as soon as it is
