@@ -3,13 +3,16 @@
 "use strict";
 window.LotOpen=(()=>{
   const el=id=>document.getElementById(id),TEXAS=[[25.84,-106.65],[36.5,-93.51]],BASE="https://server.arcgisonline.com/ArcGIS/rest/services/",URL_AT="/MapServer/tile/{z}/{y}/{x}";
-  const map=L.map("lotMap",{zoomControl:false,preferCanvas:true,minZoom:5,maxZoom:19,scrollWheelZoom:true,keyboard:true,maxBounds:[[8,-140],[52,-60]],maxBoundsViscosity:.8});
+  // On a phone a pinch stops where the fingers leave it instead of jumping to the next whole step, and a tap may wander a
+  // little, as a real fingertip does, without turning into a drag.
+  const finger=matchMedia("(pointer:coarse)").matches,SNAP=finger?0:1;if(finger)L.Draggable.mergeOptions({clickTolerance:8});
+  const map=L.map("lotMap",{zoomControl:false,zoomSnap:SNAP,preferCanvas:true,minZoom:5,maxZoom:19,scrollWheelZoom:true,keyboard:true,maxBounds:[[8,-140],[52,-60]],maxBoundsViscosity:.8});
   // what covers the map: the search panel at the top, the lot drawer at the bottom (phone) or the right (desktop, or a phone on its side)
   function room(){const m=el("lotMap").getBoundingClientRect(),q=document.querySelector(".lot-search").getBoundingClientRect(),s=el("lotSelection").getBoundingClientRect(),side=s.left>m.left+m.width*.3,phone=m.width<=760,cap=(v,most)=>Math.max(0,Math.min(most,v));
     return {left:phone||side&&m.height<=520?14:cap(q.right-m.left,m.width*.34)+10,top:phone?cap(q.bottom-m.top,m.height*.35)+12:20,right:side?cap(m.right-s.left,m.width*.4)+14:14,bottom:side?20:cap(m.bottom-s.top,m.height*.6)+12}}
   // the whole state fills the open part of the map, at an in-between zoom if that is what fits
   let home=false,placing=false;map.on("movestart",()=>{if(!placing)home=false});
-  function texas(){const r=room();placing=true;map.options.zoomSnap=.1;map.fitBounds(TEXAS,{paddingTopLeft:[r.left,r.top],paddingBottomRight:[r.right,r.bottom],animate:false});map.options.zoomSnap=1;placing=false;home=true}
+  function texas(){const r=room();placing=true;map.options.zoomSnap=.1;map.fitBounds(TEXAS,{paddingTopLeft:[r.left,r.top],paddingBottomRight:[r.right,r.bottom],animate:false});map.options.zoomSnap=SNAP;placing=false;home=true}
   const tiles=(name,o)=>L.tileLayer(BASE+name+URL_AT,{maxZoom:19,crossOrigin:true,attribution:"",...o});
   const pane=(name,z)=>{map.createPane(name).style.zIndex=z;return name};
   texas();

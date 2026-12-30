@@ -11,9 +11,24 @@ test("the map opens on all of Texas, before the screening engine loads",()=>{
   assert(!/setView\(\[32\.7948/.test(map));
 });
 test("the aerial is cached tiles, not one export per move",()=>{assert(!/CONFIG\.imagery/.test(map));assert.match(read("lot-open.js"),/World_Imagery/)});
-test("a click from far out zooms in instead of asking for a parcel",()=>{
-  const calls=[],run=z=>vm.runInNewContext(cut(map,"function closer(","  async function exactClick")+"\ncloser({lat:32,lng:-97})",{map:{getZoom:()=>z},inTexas:()=>true,center:(p,to)=>calls.push([z,to])});
-  assert.equal(run(6.1),true);assert.equal(run(10),true);assert.equal(run(14),true);assert.equal(run(16),false);assert.deepEqual(calls,[[6.1,10],[10,14],[14,17]]);
+test("from the zoom where lines show, a tap never moves the map; farther out a tap explains and a mouse click zooms",()=>{
+  const go=(z,finger)=>{const calls=[],said=[];const took=vm.runInNewContext(cut(map,"function closer(","  // a ring under")+"\ncloser({lat:32,lng:-97})",{NEAR:14,touch:()=>finger,status:(t,r,p)=>said.push(!!p),map:{getZoom:()=>z},inTexas:()=>true,center:(p,to)=>calls.push(to)});return {took,calls,said}};
+  assert.match(map,/const NEAR=14;/);
+  for(const z of [14,15,16.4,18])for(const f of [true,false])assert.deepEqual(go(z,f),{took:false,calls:[],said:[]});
+  for(const z of [5.2,10,13.9])assert.deepEqual(go(z,true),{took:true,calls:[],said:[true]});
+  assert.deepEqual(go(6.1,false).calls,[10]);assert.deepEqual(go(10,false).calls,[14]);
+});
+test("two quick taps on lots are not a zoom, and a pinch stops where it is left",()=>{
+  assert.match(map,/map\.doubleClickZoom\[far\|\|!touch\(\)\?"enable":"disable"\]/);assert.match(read("lot-open.js"),/SNAP=finger\?0:1/);
+});
+test("a lot narrower than a fingertip asks to come closer; a bigger or already picked one does not",()=>{
+  const go=(px,finger=true,picked=[],z=15,long=px)=>{let ask=null;const no=vm.runInNewContext(cut(map,"function tooSmall(","\n  function frame(")+"\ntooSmall('a',{lat:1,lng:2})",{touch:()=>finger,across:(l,pick=Math.max)=>pick(px,long),sized:()=>17,map:{getZoom:()=>z},selection:picked,key:x=>x,status:(t,r,p)=>{ask=p}});return [no,ask?.zoom]};
+  assert.deepEqual(go(8),[true,17]);assert.deepEqual(go(20),[false,undefined]);assert.deepEqual(go(8,false),[false,undefined]);assert.deepEqual(go(8,true,["a"]),[false,undefined]);
+  assert.deepEqual(go(5,true,[],15,20),[true,17],"a thin, deep lot counts as small");assert.deepEqual(go(5,true,[],18,200),[false,undefined],"nothing is refused at zoom 18");
+});
+test("picking a lot with a finger never changes the zoom",()=>{
+  const go=(finger,px)=>vm.runInNewContext("let did;"+cut(map,"function frame(","\n  async function exactClick(")+"\nframe({});did",{touch:()=>finger,across:()=>px,reveal:()=>{},sized:()=>17,bounds:()=>({getCenter:()=>0}),center:()=>{throw Error("zoomed")}});
+  go(true,20);go(true,60);go(false,60);assert.throws(()=>go(false,20),/zoomed/);
 });
 function store(){let now=0;const env={Date:{now:()=>now}};const H=vm.runInNewContext(cut(engine,"const HELD =","/* Public map services")+"\nHELD",env);return {H,later:ms=>{now+=ms}}}
 test("answers are held in memory for half an hour, within a size limit",()=>{

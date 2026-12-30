@@ -2023,6 +2023,8 @@ body.has-results:not(.ex-shown) #asc-screen .explain{padding-top:34px;padding-bo
 #asc-screen .lot-lists{display:contents}
 #asc-screen .lot-grip,#asc-screen .lot-loc-clear,#asc-screen .lot-form .btn svg,#asc-screen .lot-more svg,#asc-screen .lot-menu-head,#asc-screen .lot-menu-links,#asc-screen .lot-scrim,#asc-screen .lot-appbar,#asc-screen .lot-tabbar,#asc-screen .lot-phone-only{display:none}
 @layer asc-strong{.lot-map-page:not(.dry) #asc-screen .dry-only,.lot-map-page.dry #asc-screen .live-only{display:none!important}}
+@layer asc-shield{#asc-screen .lot-tap{border:2px solid #efe4cf!important;border-radius:50%!important;background:rgba(239,228,207,.18)!important}}
+#asc-screen .lot-tap{box-sizing:border-box}
 /* lot-report.css */
 #asc-screen .rp-lots[hidden],#asc-screen .rp-sheet[hidden]{display:none}
 @media print{@layer asc-strong{#asc-screen .rp-lots,#asc-screen .rp-pic,#asc-screen .rp-sheet{display:none!important}}}

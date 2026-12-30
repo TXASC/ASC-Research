@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="screen.css?v=20261230a">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="lot-later" href="paper-review.css?v=2">
-<link rel="stylesheet" href="lot-map.css?v=15">
+<link rel="stylesheet" href="lot-map.css?v=16">
 <link rel="lot-later" href="lot-report.css?v=4">
 <link rel="lot-later" href="lot-draft.css?v=3">
 <link rel="stylesheet" href="lot-brand.css?v=2">
@@ -85,7 +85,7 @@
     <div id="noticePicks" hidden></div>
   </div>
   <div class="lot-tools" aria-label="Map controls"><button type="button" id="lotLocate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button type="button" id="lotFit" hidden title="Fit selected parcels" aria-label="Fit selected parcels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
-  <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button></div>
+  <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button><button id="lotCloser" class="lot-inline" type="button" hidden>Zoom in here</button></div>
   <div class="lot-map-key" aria-hidden="true"><span><i class="lot-key-line"></i> Appraisal parcel</span><span><i class="lot-key-selected"></i> Selected</span></div>
   <aside class="lot-selection" id="lotSelection" aria-label="Selected appraisal parcels">
     <button type="button" id="lotGrip" class="lot-grip" aria-controls="lotDetails" aria-expanded="false" aria-label="Show the lot list"></button>
@@ -547,14 +547,14 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../grade/vendor/leaflet.js" fetchpriority="high"></script>
-<script src="lot-open.js?v=3" fetchpriority="high"></script>
+<script src="lot-open.js?v=4" fetchpriority="high"></script>
 <script type="lot-later" src="checks-webops-paper.js?v=13"></script>
 <script type="lot-later" src="lot-ground.js?v=4"></script>
 <script type="lot-later" src="screen-webops-dec17.js?v=27"></script>
 <script type="lot-later" src="paper-review.js?v=7"></script>
 <script type="lot-later" src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script type="lot-later" src="lot-geometry.js?v=3"></script>
-<script type="lot-later" src="lot-map.js?v=16"></script>
+<script type="lot-later" src="lot-map.js?v=17"></script>
 <script type="lot-later" src="lot-report.js?v=4"></script>
 <script type="lot-later" src="lot-draft.js?v=4"></script>
 <script type="lot-later" src="lot-phone.js?v=3"></script>
