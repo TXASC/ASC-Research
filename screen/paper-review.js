@@ -47,7 +47,7 @@ function paperFinding(s, key){
   }
   const x=L[readKey], [title,src]=topics[key];
   if(!x || x.status==="wait") return ["Reading…",title,"We’re checking the source. Nothing is assumed while it loads.",src];
-  if(x.status==="fail") return ["Not read",title,"The source did not respond this time. Retry from the layer details below.",src];
+  if(x.status==="fail") return ["Not read",title,"The source did not respond this time. "+(window.LotMap?"Retry missing, above the sheet, asks again.":"Retry from the layer details below."),src];
   if(x.status!=="ok") return ["No data returned", title, key==="flood"?"FEMA coverage was not returned for this area. That is not a finding of low flood risk.":"This layer did not return a result for the screened area.",src];
   if(key==="flood"){
     const measure = x.sfhaStrip ? "Narrow overlap" : x.shareSFHA>.005 ? `≈ ${fmt(x.shareSFHA*100,0)}%` : floodUncertain(x)?"Undetermined":"No mapped overlap";

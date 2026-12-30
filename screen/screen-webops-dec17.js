@@ -21,6 +21,8 @@ const CONFIG = {
   hydro: "https://feature.geographic.texas.gov/arcgis/rest/services/Hydrography/Tx_Rivers_Streams_Waterbodies/MapServer",
   fema: "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28",
   nwi: "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0",
+  // the same inventory as Esri republishes it (April 2026 edition). The Wildlife Service's own server drops most requests.
+  nwiCopy: "https://services5.arcgis.com/7weheFjxuNkGGiZi/arcgis/rest/services/USA_Wetlands/FeatureServer/0",
   sda: "https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest",
   dem: "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
   lines: "https://services1.arcgis.com/Hp6G80Pky0om7QvQ/arcgis/rest/services/Electric_Power_Transmission_Lines/FeatureServer/0",
@@ -109,6 +111,13 @@ const cacheKey = (url, opt) => opt && opt.body ? "https://cache.asc.invalid/post
 async function cacheGet(key){ try { if(!self.caches) return null; const c = await caches.open(CACHE_NAME), r = await c.match(key); if(!r) return null;
   if(Date.now() - (+r.headers.get("x-at")||0) > CACHE_TTL){ c.delete(key); return null; } return r; } catch(_){ return null; } }
 async function cachePut(key, body, type){ try { if(!self.caches) return; const c = await caches.open(CACHE_NAME); await c.put(key, new Response(body, {headers:{"content-type":type, "x-at":String(Date.now())}})); } catch(_){} }
+/* The lot map keeps nothing on disk. It holds the answers it already received in this page's memory for half an hour, so going
+   back to the map and screening the same lots again asks the agencies nothing twice. Only complete answers are kept: whatever
+   failed is asked again. Closing or reloading the page clears it. */
+const HELD = {all:new Map(), size:0, most:48e6, life:18e5,
+  get(k){ const e = this.all.get(k); if(!e) return null; if(Date.now()-e.at > this.life){ this.drop(k); return null; } this.all.delete(k); this.all.set(k,e); return e.v; },
+  put(k,v,size){ if(size > this.most/4) return; this.drop(k); this.all.set(k,{v,size,at:Date.now()}); this.size += size; for(const old of this.all.keys()){ if(this.size <= this.most) break; this.drop(old); } },
+  drop(k){ const e = this.all.get(k); if(e){ this.size -= e.size; this.all.delete(k); } } };
 /* Public map services drop requests now and then (a busy server, a rate limit answered without CORS headers,
    which the browser reports as a network error). Each read gets up to three tries with a short, jittered backoff.
    ArcGIS query and identify reads switch to a form POST after a network error or when the URL is long: a plain
@@ -128,13 +137,14 @@ async function fetchOnce(url, opt, ms, post){
 }
 const retryable = e => !e.status || e.status === 429 || e.status >= 500 || e.name === "AbortError";
 async function getJSON(url, opt={}, ms=12000, {cache=true, tries=3}={}){
-  if(typeof window!=="undefined"&&window.LotMap) cache=false; // Review map stores no agency lookup responses in persistent CacheStorage.
+  const page = typeof window!=="undefined"&&!!window.LotMap&&cache; if(page) cache=false; // Review map stores no agency lookup responses in persistent CacheStorage.
   const key = cacheKey(url, opt);
+  if(page){ const hit = HELD.get(key); if(hit) return JSON.parse(hit); }
   if(cache){ const hit = await cacheGet(key); if(hit){ try { return await hit.json(); } catch(_){} } }
   const arc = ARC_RE.test(url) && !opt.method;
   let post = arc && url.length > 1800, last;
   for(let n = 0; n < tries; n++){
-    try { const {j, txt} = await fetchOnce(url, opt, ms, post); if(cache) cachePut(key, txt, "application/json"); return j; }
+    try { const {j, txt} = await fetchOnce(url, opt, ms, post); if(cache) cachePut(key, txt, "application/json"); if(page) HELD.put(key, txt, txt.length*2); return j; }
     catch(e){ last = e; if(!retryable(e) || n === tries-1) break;
       if(arc && !e.status && e.name !== "AbortError") post = !post; // network-level failure: try the other request shape
       await sleep(350 * Math.pow(2, n) + Math.random()*250); }
@@ -513,11 +523,17 @@ function floodFlags(f, s){ if(!f || f.status!=="ok" || (s && s.sample)) return [
   return out; }
 function zoneName(a){ if(!a) return null; if(/FLOODWAY/i.test(a.ZONE_SUBTY||"")) return "AE floodway"; if(/0\.2/.test(a.ZONE_SUBTY||"")) return "X (0.2% annual chance)"; if(a.FLD_ZONE==="X") return "X (minimal)"; return a.FLD_ZONE; }
 async function fetchWetlands(envLL){
-  const j = await getJSON(CONFIG.nwi + "/query?" + qs({geometry:envLL.join(","), geometryType:"esriGeometryEnvelope", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"ATTRIBUTE,WETLAND_TYPE",
-    returnGeometry:true, outSR:4326, geometryPrecision:6, maxAllowableOffset:0.00001, resultRecordCount:300, f:"json"}), {}, 10000);
+  const read = async (base, ms, how) => { const j = await getJSON(base + "/query?" + qs({geometry:envLL.join(","), geometryType:"esriGeometryEnvelope", inSR:4326, spatialRel:"esriSpatialRelIntersects", outFields:"ATTRIBUTE,WETLAND_TYPE",
+    returnGeometry:true, outSR:4326, geometryPrecision:6, maxAllowableOffset:0.00001, resultRecordCount:300, f:"json"}), {}, ms, how);
   if(window.LotMap && (j.exceededTransferLimit || (j.features||[]).length>=300))throw new Error("Wetlands inventory response was incomplete");
-  return (j.features||[]).filter(f=>f.geometry&&f.geometry.rings).map(f=>({code:f.attributes.ATTRIBUTE, type:f.attributes.WETLAND_TYPE, ringsLL:f.geometry.rings}));
+  return (j.features||[]).filter(f=>f.geometry&&f.geometry.rings).map(f=>({code:f.attributes.ATTRIBUTE, type:f.attributes.WETLAND_TYPE, ringsLL:f.geometry.rings})); };
+  if(!window.LotMap) return read(CONFIG.nwi, 10000);
+  // The Wildlife Service is asked first. If it fails, or is still working after a moment, the copy is asked beside it.
+  let have = false; const own = read(CONFIG.nwi, 12000, {tries:1}).then(w=>{ have = true; return w; });
+  const copy = Promise.race([own.catch(()=>{}), sleep(1200)]).then(()=>have ? own : read(CONFIG.nwiCopy, 8000, {tries:2}).then(w=>{ w.copy = true; return w; }));
+  return Promise.any([own, copy]).catch(()=>{ throw new Error("wetlands inventory did not answer"); });
 }
+const wetSource = w => "USFWS National Wetlands Inventory" + (w && w.copy ? " (Esri copy)" : "");
 async function fetchWater(envLL){
   const j = await getJSON(CONFIG.hydro + "/identify?" + qs({geometry:envLL.join(","), geometryType:"esriGeometryEnvelope", sr:4326, layers:"all", tolerance:0, mapExtent:envLL.join(","),
     imageDisplay:"800,800,96", returnGeometry:true, maxAllowableOffset:0.000005, f:"json"}), {}, 14000);
@@ -564,17 +580,19 @@ function terrainGrid(site,buf){
   return {nx:tif.W,ny:tif.H,x0,ytop:y1,dx:(x1-x0)/tif.W,dy:(y1-y0)/tif.H,z};
 }
 function groundChanged(site,grid){if(site!==current||site.layers?.terrain?.grid!==grid)return;LotMap.updateReadiness(site);queueReviewDraw(site);if(site._settled)refreshAfterLayer(site)}
-async function fetchTerrain(site){
+async function fetchTerrain(site,finerOnly=false){
   const [x0,y0,x1,y1] = site.frame, w=x1-x0,h=y1-y0,a=site.P.i([x0,y0]),b=site.P.i([x1,y1]),[nx,ny]=degSize(a,b,128).map(v=>Math.max(24,v));
   const url=CONFIG.dem+"/exportImage?"+qs({bbox:[a[0],a[1],b[0],b[1]].join(","),bboxSR:4326,imageSR:4326,size:nx+","+ny,format:"tiff",pixelType:"F32",noData:-9999,interpolation:"RSP_BilinearInterpolation",compression:"None",f:"image"});
-  terrainPhase(site,"contacting USGS");
+  if(!finerOnly)terrainPhase(site,"contacting USGS");
   if(site.mapSelected&&typeof LotGround!=="undefined"){
     const make=buf=>{const g=terrainGrid(site,buf);g.lidar={unknown:true,checking:true};return g};
     // The ground can be drawn before the catalog says how finely it was flown. The PDF waits for that answer; the drawing does not.
     let catalog=fetchTerrainCatalog(site);
     const flown=g=>{g.known=catalog.then(v=>v.unknown&&site._finer===g?fetchTerrainCatalog(site):v).then(v=>{g.lidar=v;groundChanged(site,g)});return g};
+    const put=g=>{site._finer=g;return flown(g).known.then(()=>LotGround.swap(site,()=>{const st=terrainStats(site,g);if(!st.ok||site.layers.terrain?.status!=="ok")return;site.layers.terrain={...st,grid:g,status:"ok",read_at:new Date().toISOString()};groundChanged(site,g)}))};
+    if(finerOnly)return LotGround.finer(site,url,make,put);
     site._finer=null;
-    return LotGround.read(site,url,nx,ny,make,g=>{site._finer=g;flown(g).known.then(()=>LotGround.swap(site,()=>{const st=terrainStats(site,g);if(!st.ok||site.layers.terrain?.status!=="ok")return;site.layers.terrain={...st,grid:g,status:"ok",read_at:new Date().toISOString()};groundChanged(site,g)}))})
+    return LotGround.read(site,url,nx,ny,make,put)
       .then(g=>{terrainPhase(site,"drawing contours");return g.standIn?g:flown(g)});
   }
   // Catalog and DEM are independent. A slow catalog must not consume the grid's time budget.
@@ -887,7 +905,7 @@ function terrainStats(s, g){
   return { ok:true, min:mn, max:mx, relief:mx-mn, meanSlope:mean, p90:slopes.length?slopes[Math.floor(slopes.length*.9)]:null, over5:over(5), over10:over(10),
     planeSlope:Math.hypot(a,b)*100, fallDir:(Math.hypot(a,b)>0.0015 ? compass(-a,-b) : null), lowSide: lo ? compass(lo[0]-cx, lo[1]-cy) : null, balanceCY:cutCY, cellFt:Math.max(Math.round((g.dx+g.dy)/2), g.sourceFt||0) };
 }
-function lineDistText(d, short){ if(d <= 60) return short ? "Crosses the tract" : "A mapped transmission line crosses this tract";
+function lineDistText(d, short){ if(d <= 60) return short ? "Crosses the tract" : "HIFLD shows a mapped transmission line crossing this tract (approximate)";
   if(d < 1320) return short ? `About ${fmt(sig2(d),0)} ft away` : `Nearest mapped transmission line about ${fmt(sig2(d),0)} ft from the tract`;
   return short ? `About ${fmt(d/5280,1)} mi away` : `Nearest mapped transmission line about ${fmt(d/5280,1)} mi from the tract`; }
 function powerStats(s, lines){
@@ -1012,7 +1030,7 @@ async function screenLayers(s, only){
       if((!polys.length || fs.cover < 0.02) && !f.pointZone) return {_status:"none", polys:[], noneText:"No digital FEMA flood data here (unmapped, not cleared). Check the official map at FEMA's Map Service Center", firm:f.firm};
       return {polys, pointZone:f.pointZone, panel:f.panel, firm:f.firm, bfe:f.bfe, ...fs}; }),
     job("wet", async()=>{ const [wx0,wy0,wx1,wy1] = bbox(s.rings), wp = 900, wa = s.P.i([wx0-wp,wy0-wp]), wb = s.P.i([wx1+wp,wy1+wp]);
-      const w = await fetchWetlands([Math.min(wa[0],wb[0]), Math.min(wa[1],wb[1]), Math.max(wa[0],wb[0]), Math.max(wa[1],wb[1])]); const polys = w.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length); return {polys, ...wetStats(s, s.unionOutline?w.map(p=>({...p,rings:toFt(p.ringsLL)})):polys)}; }),
+      const w = await fetchWetlands([Math.min(wa[0],wb[0]), Math.min(wa[1],wb[1]), Math.max(wa[0],wb[0]), Math.max(wa[1],wb[1])]); const polys = w.map(p=>({...p, rings:fitRings(toFt(p.ringsLL), s.frame)})).filter(p=>p.rings.length); return {polys, ...wetStats(s, s.unionOutline?w.map(p=>({...p,rings:toFt(p.ringsLL)})):polys), copy:!!w.copy}; }),
     job("water", async()=>{ const w = await fetchWater(env); const items = w.map(i=>({name:i.name, paths:i.paths?toFt(i.paths):null, rings:i.ringsLL?fitRings(toFt(i.ringsLL), s.frame):null}));
       return waterStats(s, items); }),
     // USDA Soil Data Access drops an occasional query: ask once more after a short pause before showing Retry
@@ -1093,14 +1111,21 @@ async function secondPass(s){ if(!s.mapSelected || s !== current) return;
   const keys = STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail"); if(!keys.length) return;
   s._retrying = true; LotMap.updateReadiness(s); await sleep(1500);
   try { if(s === current) await screenLayers(s, keys); } finally { s._retrying = false; } }
-async function retryMissing(only){ const s = current; if(!s) return; const keys = typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
-  if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(s.mapSelected){for(let i=keys.length-1;i>=0;i--)if(s.layers[keys[i]]?.status==="wait")keys.splice(i,1)} if(!keys.length) return; toast("Asking the public services again…");
-  await screenLayers(s, keys); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
+async function retryMissing(only){ const s = current; if(!s) return;
+  // coarse stand-in ground and half-read site checks count as missing too
+  const all = typeof only !== "string", coarse = (all || only==="terrain") && coarseGround(s), checks = s.mapSelected && (all || only==="flood") && typeof checksMissed === "function" ? checksMissed(s) : [];
+  const keys = coarse && only==="terrain" ? [] : typeof only === "string" ? [only] : STEPS.map(x=>x[0]).filter(k=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
+  if(s.layers.adj && s.layers.adj.status==="fail") keys.push("adj"); if(s.mapSelected){for(let i=keys.length-1;i>=0;i--)if(s.layers[keys[i]]?.status==="wait")keys.splice(i,1)} if(!keys.length && !coarse && !checks.length) return; toast("Asking the public services again…");
+  await Promise.all([keys.length && screenLayers(s, keys), coarse && finerGround(s), checks.length && runChecks(s, checks)]); if(s===current){ renderBrief(s); renderReadout(s); renderInsights(s); renderMatch(s); renderStatus(s); } }
+// the 10 m stand-in is on the sheet and nothing finer is on its way
+const coarseGround = s => !!(s.mapSelected && s.layers.terrain?.status==="ok" && s.layers.terrain.grid?.standIn && !s._finerAsking);
+// ask for the finer ground again and leave the stand-in on the sheet meanwhile
+async function finerGround(s){ s._pdfAsked = false; const p = fetchTerrain(s, true).catch(()=>{}); LotMap.updateReadiness(s); await p; }
 function renderRetry(s){ const b = $("#retryBox"); if(!b) return; b.hidden = true; return; const miss = STEPS.filter(([k])=>k!=="parcel" && s.layers[k] && s.layers[k].status==="fail");
   b.hidden = !miss.length || s.sample; if(miss.length) $("#retryTxt").textContent = `${miss.length===1?"One public service":miss.length+" public services"} didn't answer: ${miss.map(x=>x[1]).join(", ")}.`; }
 /* a pin with no parcel describes the ground around the pin, never "the tract" */
 function pinWords(s, t){ if(!s || !s.pin || !t) return t;
-  return String(t).replace(/crosses this tract|crosses the tract/gi, "runs near this pin").replace(/(touches|on|into|of) (this|the) tract/gi, (m, w) => w.toLowerCase()==="of" ? "of the area near this pin" : "near this pin")
+  return String(t).replace(/crossing this tract/gi, "near this pin").replace(/crosses this tract|crosses the tract/gi, "runs near this pin").replace(/(touches|on|into|of) (this|the) tract/gi, (m, w) => w.toLowerCase()==="of" ? "of the area near this pin" : "near this pin")
     .replace(/from the tract/gi, "from this pin").replace(/(this|the) tract/gi, "this pin's area").replace(/runs along or near this pin/gi, "runs near this pin"); }
 function renderReadout(s){
   RO_S = s; const L = s.layers, rows = [], P = t => pinWords(s, t), row = (k, label, v, sub, st) => rows.push(readoutRow(k, label, P(v), P(sub), st));
@@ -1253,15 +1278,15 @@ function heroCorner(){
 }
 function disposeReviewImages(s){if(!s?._reviewImages)return;for(const entry of s._reviewImages.values()){entry.controller?.abort();if(entry.blob)URL.revokeObjectURL(entry.blob)}s._reviewImages.clear()}
 function retryReviewImages(s){if(!s?._reviewImages)return;for(const [key,e] of s._reviewImages)if(e.state==="fail")s._reviewImages.delete(key);drawSheet(s)}
-function sheetAerialURL(s){ const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
-  return CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(400, Math.min(1400, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"}); }
+function sheetAerialURL(s, most=1400){ const [x0,y0,x1,y1] = s.frame, a = s.P.i([x0,y0]), b = s.P.i([x1,y1]);
+  return CONFIG.imagery + "?" + qs({bbox:[a[0],a[1],b[0],b[1]].join(","), bboxSR:4326, imageSR:4326, size:degSize(a,b,Math.max(Math.min(400, most), Math.min(most, Math.round(Math.max(x1-x0, y1-y0)/0.8)))).join(","), format:"jpg", f:"image"}); }
 function reviewSheetImage(s,key,url){
   if(!s.mapSelected)return url;
   const all=s._reviewImages||(s._reviewImages=new Map()),prior=all.get(key);if(prior?.url===url)return prior.state==="ok"?prior.blob:null;
   if(prior){prior.controller?.abort();if(prior.blob)URL.revokeObjectURL(prior.blob)}
   const controller=new AbortController(),entry={url,state:"wait",controller,blob:null};all.set(key,entry);
-  const timeout=setTimeout(()=>controller.abort(),14000);
-  fetch(url,{signal:controller.signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok||!r.headers.get("content-type")?.includes("image"))throw new Error("Image unavailable");const blob=await r.blob();if(all.get(key)!==entry)return;entry.blob=URL.createObjectURL(blob);entry.state="ok"}).catch(()=>{if(all.get(key)===entry)entry.state="fail"}).finally(()=>{clearTimeout(timeout);if(s===current&&all.get(key)===entry)queueReviewDraw(s)});
+  const timeout=setTimeout(()=>controller.abort(),14000),held=HELD.get(url);
+  (held?Promise.resolve(held):fetch(url,{signal:controller.signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok||!r.headers.get("content-type")?.includes("image"))throw new Error("Image unavailable");const blob=await r.blob();HELD.put(url,blob,blob.size);return blob})).then(blob=>{if(all.get(key)!==entry)return;entry.blob=URL.createObjectURL(blob);entry.state="ok"}).catch(()=>{if(all.get(key)===entry)entry.state="fail"}).finally(()=>{clearTimeout(timeout);if(s===current&&all.get(key)===entry)queueReviewDraw(s)});
   return null;
 }
 function sheetContourPaths(s,t,T){
@@ -1291,7 +1316,8 @@ function drawSheet(s, target){
   const aerialOn = LAYER_ON.aerial && !s.sample;
   const ghostOn = LAYER_ON.ghost && !aerialOn && !s.sample;
   if(aerialOn || ghostOn){
-    const src=reviewSheetImage(s,"aerial",sheetAerialURL(s));if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
+    // a shared link opens straight on the sheet, so a small picture comes first and the full one takes its place
+    const src=reviewSheetImage(s,"aerial",sheetAerialURL(s))||(s._shared?reviewSheetImage(s,"aerialFirst",sheetAerialURL(s,360)):null);if(src)o.push(aerialOn ? `<image data-basemap="aerial" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".62"/>`
       : `<image data-basemap="ghost" href="${esc(src)}" x="${DX}" y="${DY}" width="${DW}" height="${DH}" preserveAspectRatio="none" opacity=".3" filter="url(#fGhost)"/>`); }
   const ink = "#111", halo = "#fff";
   // contours: light index-and-intermediate pattern like a plotted topo
@@ -1480,7 +1506,7 @@ function notesColumn(s, T){
     t && t.status==="ok" ? `Contours: USGS 3DEP ${t.grid.standIn?"10 m national elevation":s.mapSelected?"public elevation grid":"public lidar"}${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? (s._drafting ? "" : "Contours: public lidar was still loading when this sheet was drawn.") : "Contours: public lidar was not available for this sheet.",
     "Positions: WGS 84 from public map services. No survey datum or coordinate system is established.",
     "Transmission lines: HIFLD public dataset (last edited 2023). Proximity only; says nothing about capacity or service."];
-  if(s.mapSelected&&!s._drafting&&["wait","fail"].includes(s._reviewImages?.get("aerial")?.state))gn.splice(2,0,"Aerial imagery was not available when this sheet was drawn; mapped linework is shown without it.");
+  if(s.mapSelected&&!s._drafting&&["wait","fail"].includes(s._reviewImages?.get("aerial")?.state)){ if(s._reviewImages.get("aerial").state==="fail") gn.splice(2,0,"Aerial imagery was not available when this sheet was drawn; mapped linework is shown without it."); else if(s._reviewImages.get("aerialFirst")?.state!=="ok") gn.splice(2,0,"Aerial imagery is still loading."); }
   gn.filter(Boolean).forEach(g=>{ para(g); y += 1.5*K; widen(); });
   y += 4; widen();
   head("FLOOD (FEMA)");
@@ -1631,7 +1657,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
   const f = L.flood; row("Floodplain", f&&f.status==="ok"?`${floodFinding(f)}.${f.shareFloodway>0.005?` About ${fmt(f.shareFloodway*100,0)}% in mapped floodway.`:""} Zones touching the screened area: ${f.zonesOnTract.length?esc(f.zonesOnTract.join(", ")):"not established"}.${floodFlags(f, s).map(x=>` <b>${esc(x)}</b>`).join("")}`:"",
     "Measured on the FEMA map.", s.sample?"Illustrative sample":`FEMA National Flood Hazard Layer, queried ${today()}${f&&f.panel?` (study ${esc(f.panel)})`:""}`, st("flood"));
   const w = L.wet; row("Wetlands", w&&w.status==="ok"?(wetPositive(w)?`About ${wetPercent(w)} of the tract is mapped as ${esc(w.typesOnTract.join(", ").toLowerCase()||"wetland or water")}.`:w.nearby?"None mapped on the tract. Mapped features nearby are drawn on the sheet.":"None mapped on or near the tract."):"",
-    "Mapped from aerials. Not a delineation.", s.sample?"Illustrative sample":"USFWS National Wetlands Inventory", st("wet"));
+    "Mapped from aerials. Not a delineation.", s.sample?"Illustrative sample":wetSource(w), st("wet"));
   const wa = L.water; row("Streams", wa&&wa.status==="ok"?esc(waterText(wa))+".":"", "Regional-scale centerlines.", s.sample?"Illustrative sample":"TxGIO / USGS National Hydrography Dataset", st("water"));
   const so = L.soils; row("Soils", so&&so.status==="ok"&&so.units.length?so.units.slice(0,4).map(u=>`${esc(u.name)} <span class="opt">(~${fmt(u.share*100,0)}%, hydrologic group ${esc(u.hyd||"n/a")}${u.drain?", "+esc(u.drain.toLowerCase()):""})</span>`).join("<br>"):so&&so.status==="ok"?"No soil map units returned.":"",
     "County-scale mapping. Not a geotech report.", s.sample?"Illustrative sample":"USDA NRCS SSURGO via Soil Data Access", st("soils"));
@@ -1678,7 +1704,7 @@ function renderSite(s){
   $("#resTitle").textContent = headTitle(s);
   try { document.title = `${headTitle(s)} | Site Screen | Adams Surveying Company`; } catch(_){}
   const matchedAs = "";
-  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':(s.mapSelected?'<span class="tag live">Public records</span>':'<span class="tag live">Live public data</span>')}${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}${typedDiffers(s)?`<span class="res-you">You entered: ${esc(fmtEntered(s.input))}</span>`:""}`;
+  $("#resSub").innerHTML = `${s.sample?'<span class="tag sample">Illustrative sample</span>':s.pin?'<span class="tag sketch">No parcel at this pin</span>':s.sketch?'<span class="tag sketch">Your outline</span>':(s.mapSelected?'<span class="tag live">Public records</span>':'<span class="tag live">Live public data</span>')} ${matchedAs}${esc(s.area)}${s.sample?"":", "+s.center.lat.toFixed(5)+", "+s.center.lng.toFixed(5)}${typedDiffers(s)?`<span class="res-you">You entered: ${esc(fmtEntered(s.input))}</span>`:""}`;
   $("#layers").innerHTML = LAYERS.map(([k,l,c])=>`<button type="button" class="lyr" data-k="${k}" aria-pressed="${LAYER_ON[k]}" ${s.sample&&(k==="aerial"||k==="ghost"||k==="adj")?"disabled":""}><i style="background:${c}"></i>${l}</button>`).join("");
   renderListBtn(s); renderStatus(s); if($("#covers")) $("#covers").hidden = true;
   if(typeof paperPrepare === "function"){ paperPrepare(s); paperRender(s); }
@@ -1693,6 +1719,8 @@ function layerCounts(s){ const L = s.layers, keys = LAYER_KEYS(), st = k => L[k]
   const n = keys.length + (s.pin ? 0 : 1), r = read.length + (s.pin ? 0 : 1); return {n, r, wait, fail}; }
 const nameList = ks => { const a = ks.map(k=>LOWER[k]||k); return a.length < 3 ? a.join(" and ") : a.slice(0,-1).join(", ") + " and " + a[a.length-1]; };
 function renderStatus(s){ if(s===current&&window.LotMap) LotMap.updateReadiness(s); if(s===current && typeof paperRender === "function") paperRender(s); const el = $("#resStatus"); if(!el) return; if(!s || s.sample){ el.innerHTML = s && s.sample ? `<button type="button" class="linkbtn" data-covers>What this covers</button>` : ""; return; }
+  // on the map page the line above the sheet is the one place that counts sources
+  if(s.mapSelected){ el.innerHTML = `Screen ${screenNo(s)}, <button type="button" class="linkbtn" data-covers>What this covers</button>`; return; }
   const c = layerCounts(s), parts = [`${s.pin ? "Near this pin, " : ""}${c.r} of ${c.n} layers read`];
   if(c.wait.length) parts.push(c.wait.length > 2 ? "reading the rest" : `${nameList(c.wait)} still loading`);
   if(c.fail.length) parts.push(`${nameList(c.fail)} not read this time <button type="button" class="linkbtn" data-retry="all">Retry</button>`);
@@ -1790,6 +1818,7 @@ function takeAhead(s,k){ const p=s._early?.[k]; if(p) delete s._early[k]; return
 function takeEarly(list){ const e=EARLY?.key===earlyKey(list)?EARLY.site:null; if(e) EARLY=null; dropEarly(); if(e) e.preparedAt=new Date().toISOString(); return e; }
 async function screenParcels(list,{replace=false}={}){
   const s=takeEarly(list)||siteFromSelectedParcels(list);
+  if(replace)s._shared=s._drafted=true; // someone was sent this sheet: show it finished, not being drawn
   return screen(s.input,{prepared:s,replace});
 }
 async function screen(raw, {quiet=false,prepared=null,replace=false}={}){

@@ -300,7 +300,7 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-map-page #sheetStage .viewbar{flex-wrap:nowrap;margin:0 0 8px}
 
 /* the whole sheet fits a laptop screen without scrolling */
-@media(min-width:1101px){.lot-map-page #sheetStage[data-map-selected=true]:not(:fullscreen):not(.is-overlay) .sheet-wrap{max-width:max(760px,calc((100vh - 316px)*1.5));margin-inline:auto}}
+@media(min-width:1101px){.lot-map-page #sheetStage[data-map-selected=true]:not(:fullscreen):not(.is-overlay) .sheet-wrap{max-width:max(760px,calc((100vh - 384px)*1.5));margin-inline:auto}}
 
 /* layer switches in plain sight under the sheet */
 .lot-map-page #sheetStage .lot-layers{margin:10px 0 0;gap:6px}

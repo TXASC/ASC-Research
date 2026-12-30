@@ -45,19 +45,24 @@ const LotGround=(()=>{
   }
 
   /* ---- the live service: a second ask goes out beside the first, and whichever answers is used ---- */
-  function live(url,signal){return new Promise((yes,no)=>{let open=0,asked=0,over=false;const end=(f,v)=>{if(!over){over=true;clearTimeout(second);f(v)}};
-    const ask=()=>{if(over||asked>2)return;asked++;open++;fetch(url,{signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=await r.arrayBuffer();if(b.byteLength<100||![0x4949,0x4d4d].includes(new DataView(b).getUint16(0)))throw Error("no elevation image");end(yes,b)}).catch(e=>{open--;if(signal.aborted)end(no,e);else if(asked<3)setTimeout(ask,1200);else if(!open)end(no,e)})};
+  function live(url,signal){const store=typeof HELD==="undefined"?null:HELD,held=store?.get(url);if(held)return Promise.resolve(held.slice(0));return new Promise((yes,no)=>{let open=0,asked=0,over=false;const end=(f,v)=>{if(!over){over=true;clearTimeout(second);f(v)}};
+    const ask=()=>{if(over||asked>2)return;asked++;open++;fetch(url,{signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=await r.arrayBuffer();if(b.byteLength<100||![0x4949,0x4d4d].includes(new DataView(b).getUint16(0)))throw Error("no elevation image");store?.put(url,b.slice(0),b.byteLength);end(yes,b)}).catch(e=>{open--;if(signal.aborted)end(no,e);else if(asked<3)setTimeout(ask,1200);else if(!open)end(no,e)})};
     const second=setTimeout(ask,ASK_AGAIN_AFTER);ask()})}
 
   /* make(buffer) builds the fine grid. Resolves with the first usable ground; better(grid) is called if finer ground follows. */
   function read(site,url,nx,ny,make,better){
     site._ground?.abort();const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),PATIENCE);site._ground=stop;
     return new Promise((yes,no)=>{let used=null,failed=0;const miss=e=>{if(++failed===2&&!used)no(e)};
-      live(url,stop.signal).then(make).then(g=>{clearTimeout(limit);if(!used){used=g;yes(g)}else better(g);stop.abort()}).catch(miss);
-      pause(STAND_IN_AFTER,stop.signal).then(()=>Promise.all([standIn(site,nx,ny,stop.signal),pause(USE_IT_AFTER-STAND_IN_AFTER,stop.signal)])).then(([g])=>g).then(g=>{if(!used){used=g;yes(g)}}).catch(miss)});
+      live(url,stop.signal).then(make).then(g=>{clearTimeout(limit);if(!used){used=g;yes(g)}else Promise.resolve(better(g)).catch(()=>{}).then(()=>asking(site,false));stop.abort()}).catch(e=>{if(used)asking(site,false);miss(e)});
+      pause(STAND_IN_AFTER,stop.signal).then(()=>Promise.all([standIn(site,nx,ny,stop.signal),pause(USE_IT_AFTER-STAND_IN_AFTER,stop.signal)])).then(([g])=>g).then(g=>{if(!used){used=g;asking(site,!stop.signal.aborted&&!failed);yes(g)}}).catch(miss)});
   }
+  // while the stand-in is on the sheet the page can say whether finer ground is still on its way
+  function asking(site,on){site._finerAsking=on;if(!on&&typeof LotMap!=="undefined"&&typeof current!=="undefined"&&site===current)LotMap.updateReadiness(site)}
+  /* ask the live service alone, for a sheet that already shows the stand-in */
+  function finer(site,url,make,put){site._ground?.abort();const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),PATIENCE);site._ground=stop;site._finerAsking=true;
+    return live(url,stop.signal).then(make).then(put).finally(()=>{clearTimeout(limit);asking(site,false)})}
   // finer ground waits for the drawing to finish, and stays out of the way once a PDF has been asked for
   async function swap(site,put){while(document.getElementById("lotDraft")&&site===current)await pause(400);const ask=document.getElementById("stageAsk");if(site!==current||site._pdfAsked||(ask&&!ask.hidden))return false;put();return true}
   if(typeof window!=="undefined")window.addEventListener("beforeprint",()=>{if(typeof current!=="undefined"&&current)current._pdfAsked=true});
-  return {read,swap,standIn,live,header,unLZW,unStep,stop:site=>site?._ground?.abort()};
+  return {read,finer,swap,standIn,live,header,unLZW,unStep,stop:site=>site?._ground?.abort()};
 })();

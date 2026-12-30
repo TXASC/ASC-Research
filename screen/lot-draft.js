@@ -9,7 +9,7 @@ window.LotDraft=(()=>{
   const el=id=>document.getElementById(id),still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,GIVE_UP=25000,NS="http://www.w3.org/2000/svg";
   const ORDER=["juris","road","power","water","wet","flood","soils"],ALL=[...ORDER,"terrain"];
   const NAMES={juris:["City limits","TxGIO"],road:["Roads","TxDOT"],power:["Power lines","HIFLD"],water:["Streams","USGS"],wet:["Wetlands","USFWS"],flood:["Flood","FEMA"],soils:["Soils","USDA"],terrain:["Ground","USGS"]};
-  let run=null;
+  let run=null;const drawn=new Set();
   const ok=(s,k)=>s.layers[k]?.status==="ok";
   // a source that failed gets its second try before the drawing says so
   const settled=(s,k)=>{const st=s.layers[k]?.status;return !!st&&st!=="wait"&&(st!=="fail"||!!s._done)};
@@ -64,7 +64,7 @@ window.LotDraft=(()=>{
   const noted=n=>!n.closest("g")&&+(n.getAttribute("x")||n.getAttribute("x1"))>=NX&&+(n.getAttribute("x")||n.getAttribute("x1"))<NX+20;
   const keyOf=n=>noted(n)&&n.localName!=="text"?n.localName+["width","height","fill","stroke","stroke-width","stroke-dasharray"].map(a=>n.getAttribute(a)).join():n.localName+(n.localName==="text"?n.textContent+"|"+n.getAttribute("x"):n.getAttribute("d")||["x","y","x1","y1","x2","y2","cx","cy","width","height","href"].map(a=>n.getAttribute(a)).join())+"|"+(n.parentNode.getAttribute("transform")||"")+(n.getAttribute("stroke")||"");
   // the part of a road, line or stream that shows in the drawing, as one direction to rule it in
-  function heading(d){const p=[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]),q=p.filter(([x,y])=>x>DX-60&&x<DX+DW+60&&y>DY-60&&y<DY+DH+60),pts=q.length>1?q:p;let a=pts[0],b=a;for(let i=0;i<2;i++){const far=o=>pts.reduce((m,c)=>Math.hypot(c[0]-o[0],c[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?c:m,o);b=far(a);a=far(b)}
+  function heading(d){const p=[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]),q=p.filter(([x,y])=>x>DX-60&&x<DX+DW+60&&y>DY-60&&y<DY+DH+60),pts=q.length>1?q:p;if(!pts.length)return {deg:0,from:0,to:0,line:[0,0,0,0]};let a=pts[0],b=a;for(let i=0;i<2;i++){const far=o=>pts.reduce((m,c)=>Math.hypot(c[0]-o[0],c[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?c:m,o);b=far(a);a=far(b)}
     if(a[0]>b[0])[a,b]=[b,a];const r=Math.atan2(b[1]-a[1],b[0]-a[0]),cx=DX+DW/2,cy=DY+DH/2,on=c=>(c[0]-cx)*Math.cos(r)+(c[1]-cy)*Math.sin(r);return {deg:r*180/Math.PI,from:Math.max(-560,on(a)-3),to:Math.min(560,on(b)+3),line:[...a,...b]}}
 
   // draw the sheet as of the records played so far; marks already made stay, new ones get a pen and a start time
@@ -125,7 +125,7 @@ window.LotDraft=(()=>{
   /* ---- the pen: a hairline carriage over the sheet, as on a plotter ---- */
   function pen(R,now){let to=null;for(const m of R.live)if(m.b.pen&&m.at&&now>=m.b.t0&&(!to||m.b.t0>=to.b.t0))to=m;
     let q=to&&to.at(glide(clamp((now-to.b.t0)/to.b.ms)));
-    if(!q&&R.idle&&R.corners.length){const t=(now-R.idle)/900,i=Math.floor(t),a=R.corners[i%R.corners.length],b=R.corners[(i+1)%R.corners.length],f=ease(clamp((t-i)*1.6));q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+    if(!q&&R.idle&&R.corners.length){const t=Math.max(0,now-R.idle)/900,i=Math.floor(t),a=R.corners[i%R.corners.length],b=R.corners[(i+1)%R.corners.length],f=ease(clamp((t-i)*1.6));q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
     const P=R.at;if(q){const k=to?.5:.3;P[0]+=(q[0]-P[0])*k;P[1]+=(q[1]-P[1])*k}R.lift+=(((q&&!R.up)?1:0)-R.lift)*.14;
     const {x,y,k,ox,oy}=R.at2px,px=ox+(P[0]-x)*k,py=oy+(P[1]-y)*k,[h,v,o]=R.pen.children;R.pen.style.opacity=R.lift.toFixed(3);h.style.transform=`translateY(${py.toFixed(1)}px)`;v.style.transform=`translateX(${px.toFixed(1)}px)`;o.style.transform=`translate(${(px-5*k).toFixed(1)}px,${(py-5*k).toFixed(1)}px)`}
   function step(R,now){R.live=R.live.filter(m=>m.step(now));if(R.dry.length&&(!R.live.length||R.dry.length>=24||now-R.dried>400))settle(R,now)}
@@ -223,7 +223,7 @@ window.LotDraft=(()=>{
     if(run)return aerial(run);
     if(!s?.mapSelected||s._drafted||current!==s||VIEW!=="sheet"||!document.body.classList.contains("lot-report"))return;
     // a screen that is already read, or a visitor who asked for less motion, goes straight to the sheet
-    s._drafted=true;if(still()||s._done||document.hidden)return;
+    s._drafted=true;const lots=earlyKey(s.parcels);if(still()||s._done||document.hidden||drawn.has(lots))return;drawn.add(lots); // the same lots a second time go straight to the sheet
     const wrap=el("sheetWrap"),box=build(s),q=c=>box.querySelector(c),T=sheetXform(s),c=interiorPoint(s.rings),view=Object.create(s),bar=document.createElement("div"),
       R=run={s,view,box,bar,t0:performance.now(),t1:0,played:new Set(),born:new Map(),pos:new Map(),live:[],defs:q(".dr-defs"),svg:q(".dr-svg"),sheet:q(".dr-sheet"),wet:q(".dr-wet>g"),shells:new Map(),dry:[],dried:0,photo:q(".dr-photo"),ghost:q(".dr-ghost"),color:q(".dr-color"),pen:q(".dr-pen"),over3:q(".dr-over"),mid:[T.X(c[0]),T.Y(c[1])],at:[DX,DY],lift:0,idle:0,
         corners:s.rings[0].filter((p,i,a)=>{const b=a[(i+a.length-1)%a.length],n=a[(i+1)%a.length],t=Math.atan2(n[1]-p[1],n[0]-p[0])-Math.atan2(p[1]-b[1],p[0]-b[0]);return Math.abs(Math.atan2(Math.sin(t),Math.cos(t)))>.3}).map(p=>[T.X(p[0]),T.Y(p[1])])};

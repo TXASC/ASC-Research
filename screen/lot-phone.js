@@ -68,6 +68,8 @@ window.LotPhone=(()=>{
   el("appBack").addEventListener("click",()=>window.LotMap.showMap());
   el("appPdf").addEventListener("click",()=>(el("stageDone").hidden?pdf:el("stageSave")).click());
   el("appFull").addEventListener("click",()=>el("btnStageFull").click());
+  // every layer switch in one panel under the sheet's tools
+  el("appLayers").addEventListener("click",e=>{const b=e.currentTarget,v=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(v));el("sheetStage").classList.toggle("ph-layers",v);if(v&&VIEW!=="sheet")setView("sheet")});
   el("appShare").addEventListener("click",async()=>{const b=el("appShare");if(b.disabled)return;if(navigator.share&&typeof current!=="undefined"&&current){try{await navigator.share({title:"Site Screen: "+title.firstElementChild.textContent,url:paperShareLink(current,paperKey)});return}catch(e){if(e.name==="AbortError")return}}
     if(typeof current==="undefined"||!current)return;await paperCopy(current);if(!el("paperCopyFallback").hidden)return;b.setAttribute("aria-label","Link copied");const old=title.lastElementChild.textContent;title.lastElementChild.textContent="Link copied";setTimeout(()=>{title.lastElementChild.textContent=old;b.setAttribute("aria-label","Share this site")},1800)});
   // once the PDF is ready, show the line that says so and offers the next step

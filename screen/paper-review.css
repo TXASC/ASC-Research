@@ -31,7 +31,7 @@
 .paper-topic button{appearance:none;border:1px solid #7d674c;border-radius:4px;background:#211910;color:#f0e1cb;min-height:44px;padding:7px 10px;font:600 .8rem/1 var(--sans);cursor:pointer}
 .paper-topic button[aria-pressed=true]{background:#eacb95;color:#24180e;border-color:#eacb95}
 .paper-topic button:focus-visible,.paper-docket .btn:focus-visible,#paperWhole:focus-visible,.paper-next button:focus-visible{outline:2px solid #f2d28c;outline-offset:2px}
-.paper-finding h3{margin:3px 0 8px;color:#fff4e4;font:500 clamp(21px,2vw,29px)/1.12 var(--hd)}
+.paper-finding :is(h2,h3){margin:3px 0 8px;color:#fff4e4;font:500 clamp(21px,2vw,29px)/1.12 var(--hd)}
 .paper-finding p{margin:0 0 10px;color:#efdfcb;line-height:1.48}
 .paper-finding .paper-measure{font:500 clamp(26px,3.2vw,43px)/1.03 var(--hd);color:#f5d7a0;letter-spacing:-.025em}
 .paper-finding .paper-source{font:500 .73rem/1.45 var(--mono);color:#dbc399}
