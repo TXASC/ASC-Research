@@ -398,3 +398,6 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-grip,.lot-loc-clear,.lot-form .btn svg,.lot-more svg,.lot-menu-head,.lot-menu-links,.lot-scrim,.lot-appbar,.lot-tabbar,.lot-phone-only{display:none}
 /* wording that differs between the staging copy, where nothing is sent, and txasc.com */
 .lot-map-page:not(.dry) .dry-only,.lot-map-page.dry .live-only{display:none!important}
+
+/* where a tap landed, until its lot is found */
+.lot-tap{box-sizing:border-box;border:2px solid #efe4cf;border-radius:50%;background:rgba(239,228,207,.18)}

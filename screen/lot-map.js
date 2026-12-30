@@ -11,9 +11,11 @@ window.LotMap=(()=>{
   const valid=p=>realParcel(p)&&p.oid!=null&&p.ringsLL.every(r=>r.length>=4&&r.every(v=>v.length>=2&&Number.isFinite(v[0])&&Number.isFinite(v[1])));
   const format=n=>acTxt(n);
   function geo(ps){const P=projection(ps),multi=LotGeo.union(ps.map(p=>p.ringsLL.map(r=>r.map(P.f))));return {P,multi,area:LotGeo.area(multi)/SQFT_AC}}
-  function status(s,retry=false){el("lotStatus").textContent=s;el("lotHint").dataset.quiet=String(!retry&&s===help());el("lotRetry").hidden=!retry}
+  // NEAR is where lot lines start to show. From there a tap always picks the lot under it; it never moves the map in instead.
+  const NEAR=14;let closerTo=null;
+  function status(s,retry=false,spot=null){closerTo=spot;el("lotStatus").textContent=s;el("lotHint").dataset.quiet=String(!retry&&!spot&&s===help()&&(!far||map.getZoom()<9));el("lotRetry").hidden=!retry;el("lotCloser").hidden=!spot}
   const touch=()=>matchMedia("(pointer:coarse)").matches;
-  const help=()=>far?(touch()?"Search, or tap the map to zoom in":"Search, or click the map to zoom in"):touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
+  const help=()=>far?(touch()?"Zoom in to see lot lines":"Search, or click the map to zoom in"):touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
   let mode="map";
   function viewMode(next){mode=next;if(next==="map"&&typeof pauseReviewModel==="function")pauseReviewModel();const browse=next==="map";document.documentElement.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-report",!browse);el("lotBack").hidden=browse||!!current;
     if(browse){toggleExtras(false);requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
@@ -45,7 +47,7 @@ window.LotMap=(()=>{
       try { const g=geo(selection); acreage=g.area;
         const k=selection.map(key).join(";"),fresh=k!==tracedKey;tracedKey=k;
         for(const poly of g.multi){const rings=poly.map(r=>r.map(v=>{const [x,y]=g.P.i(v);return [y,x]}));L.polygon(rings,{pane:"lot-selected",renderer:outline,className:fresh?"lot-outline lot-trace":"lot-outline",color:"#ff5c54",weight:3.2,opacity:1,fillColor:"#cf343b",fillOpacity:.22,interactive:false}).addTo(picks).getElement()?.setAttribute("pathLength","1")}
-        for(const p of selection)L.polygon(ll(p),{pane:"lot-picked-lines",bubblingMouseEvents:false,className:"lot-parcel-picked",color:"#ffe0c1",weight:1.5,dashArray:"5 5",opacity:.95,fillOpacity:0,interactive:true}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);status(help())}).bindTooltip("Click to remove",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(picks);
+        for(const p of selection){const lot=L.polygon(ll(p),{pane:"lot-picked-lines",bubblingMouseEvents:false,className:"lot-parcel-picked",color:"#ffe0c1",weight:1.5,dashArray:"5 5",opacity:.95,fillOpacity:0,interactive:true}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);status(help())}).addTo(picks);if(!touch())lot.bindTooltip("Click to remove",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]})}
       } catch(e){issue("The selected appraisal geometry could not be combined. Remove the last parcel and try again.")}
     }
     if(!busy&&typeof readAhead==="function"&&!(current?.mapSelected&&selection.length===current.parcels.length&&selection.every((p,i)=>key(p)===key(current.parcels[i]))))readAhead(acreage===null?[]:selection);
@@ -78,7 +80,7 @@ window.LotMap=(()=>{
   }
   // On a phone the search bar and the drawer float over the map. These are the pixels they cover, so lots land in the open part.
   const covered=()=>window.LotPhone?.covered(el("lotMap"))||null;
-  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const c=covered(),size=map.getSize();map.fitBounds(b,{paddingTopLeft:c?[34,c.top+(pin?58:20)]:[Math.min(300,size.x*.22),Math.min(288,size.y*.35)],paddingBottomRight:c?[34+c.right,c.bottom+20]:[Math.min(310,size.x*.22),42],maxZoom:c?18:19,animate:animate&&!motion()})}
+  function fit(ps=selection,animate=true){if(!ps.length)return;map.invalidateSize({pan:false});const b=L.latLngBounds(ps.flatMap(p=>flat(p).map(([x,y])=>[y,x])));const c=covered(),size=map.getSize();map.fitBounds(b,{paddingTopLeft:c?[56,c.top+(pin?62:40)]:[Math.min(300,size.x*.22),Math.min(288,size.y*.35)],paddingBottomRight:c?[56+c.right,c.bottom+40]:[Math.min(310,size.x*.22),42],maxZoom:c?18:19,animate:animate&&!motion()})}
   function center(p,z){const c=covered();let at=L.latLng(p.lat,p.lng);if(c){const v=map.project(at,z);v.x+=c.right/2;v.y+=(c.bottom-c.top)/2;at=map.unproject(v,z)}map.setView(at,z,{animate:!motion()})}
   function middle(){const c=covered(),s=map.getSize();return c?map.containerPointToLatLng([(s.x-c.right)/2,(c.top+s.y-c.bottom)/2]):map.getCenter()}
   // a tapped lot that ends up behind the drawer slides back into view
@@ -99,13 +101,25 @@ window.LotMap=(()=>{
   async function closest(p){const d=.0018,b=[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",");
     return normalized(await identify(b,"esriGeometryEnvelope",b)).map(q=>({p:q,ft:pinFeet(p,q)})).sort((a,b)=>a.ft-b.ft).slice(0,3)}
   function choose(hits,p){if(!hits.length)return null;return hits.length===1?hits[0]:null}
-  // Too far out to see lots: a click moves in on that spot, four zoom steps at a time so the picture carries through.
-  function closer(p){const z=map.getZoom();if(z>=15||!inTexas(p))return z<15;center(p,z<10?10:z<14?14:17);return true}
-  async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;status("Checking the parcel at this point…");try{const hits=await at(p);if(token!==findRevision)return;if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");return}const a=choose(hits);if(a){toggle(a,{search:true});reveal(a);status(help())}else{status(help());issue("No appraisal parcel at this point. Zoom in and select an outlined parcel.")}}catch(_){issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
+  // Too far out to see lots. A mouse click moves in on that spot, as its pointer shows. A tap says what is needed and offers
+  // to do it, so the map never moves when someone meant to pick a lot.
+  function moveIn(p){const z=map.getZoom();center(p,z<10?12:16)}
+  function closer(p){const z=map.getZoom();if(z>=NEAR)return false;if(!inTexas(p))return true;
+    if(touch())status("Lot lines show closer in.",false,p);else center(p,z<10?10:z<14?14:17);return true}
+  // a ring under the finger until the lot answers
+  let ring=null;function mark(p){unmark();ring=L.marker([p.lat,p.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:"lot-tap",iconSize:[34,34]})}).addTo(map)}
+  function unmark(){if(ring)map.removeLayer(ring);ring=null}
+  // the lot under the point, or on a phone the nearest one a fingertip away (a road or a gap between lots)
+  async function under(p){const hits=await at(p);if(hits.length||!touch())return hits;
+    const reach=18*40075016.7*3.28084*Math.cos(p.lat*Math.PI/180)/(256*Math.pow(2,map.getZoom())),near=(await closest(p))[0];return near&&near.ft<=reach?[near.p]:[]}
+  // a lot picked from far out is a speck: once it is selected, come in just far enough to see it and its neighbors
+  function frame(p){const b=bounds(p),q=map.latLngToContainerPoint(b.getNorthWest()),k=map.latLngToContainerPoint(b.getSouthEast()),px=Math.max(k.x-q.x,k.y-q.y,1);
+    if(px>=44){reveal(p);return}center(b.getCenter(),Math.min(18,map.getZoom()+Math.min(3,Math.log2(80/px))))}
+  async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;mark(p);status("Checking the parcel at this point…");try{const hits=await under(p);if(token!==findRevision)return;unmark();if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");status(help());return}const a=choose(hits);if(a){toggle(a,{search:true});if(selection.some(q=>key(q)===key(a)))frame(a);status(help())}else{status(help());issue("No appraisal parcel at this point. "+(touch()?"Tap inside an outlined lot.":"Zoom in and select an outlined parcel."))}}catch(_){if(token!==findRevision)return;unmark();issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
   function removeRaster(){if(raster){map.removeLayer(raster);raster=null}}
   const lineRenderer=JSON.stringify([{id:0,source:{type:"mapLayer",mapLayerId:0},drawingInfo:{renderer:{type:"simple",symbol:{type:"esriSFS",style:"esriSFSNull",outline:{type:"esriSLS",style:"esriSLSSolid",color:[255,246,228,210],width:1}}}}}]);
   function fallback(b,seq,wipe){const size=map.getSize(),p=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.min(1800,size.x)+","+Math.min(1200,size.y),format:"png32",transparent:"true",dynamicLayers:lineRenderer,f:"image"});
-    const old=raster,next=raster=L.imageOverlay(CONFIG.parcels+"/export?"+p,b,{pane:"lot-lines",interactive:false,opacity:.87}).on("load",()=>{if(old)map.removeLayer(old);if(seq===revision){raster=null;wipe();raster=next;update();status(help())}}).on("error",()=>{if(old)map.removeLayer(old);if(seq===revision)status("Parcel map unavailable. Retry.",true)}).addTo(map);
+    const old=raster,next=raster=L.imageOverlay(CONFIG.parcels+"/export?"+p,b,{pane:"lot-lines",interactive:false,opacity:map.getZoom()<15?.6:.87}).on("load",()=>{if(old)map.removeLayer(old);if(seq===revision){raster=null;wipe();raster=next;update();status(help())}}).on("error",()=>{if(old)map.removeLayer(old);if(seq===revision)status("Parcel map unavailable. Retry.",true)}).addTo(map);
   }
   async function refresh(force=false){
     const seq=++revision;ctl?.abort();ctl=new AbortController();
@@ -113,12 +127,12 @@ window.LotMap=(()=>{
     if(!force&&loaded&&loaded.z<=z&&loaded.bounds.contains(b)&&loaded.complete)return;
     // The lines already drawn stay up until the new ones arrive, so a pan or zoom never empties the map.
     const wipe=()=>{vectors.clearLayers();removeRaster();nearby=[];loaded=null};
-    if(z<15){wipe();update();status(help());return}
+    if(z<NEAR){wipe();update();status(help());return}
     if(z<(phone?16:17)){status("Loading parcel outlines…");fallback(b,seq,wipe);return}
     const ext=b.pad(z>17?.3:.12);status("Loading appraisal parcels…");
     try{const j=await identify(ext.toBBoxString(),"esriGeometryEnvelope",ext.toBBoxString(),ctl.signal);if(seq!==revision)return;
       if(LotGeo.capped(j)){fallback(b,seq,wipe);status("Dense area: tap an outline, or zoom in for the parcel list.");return}
-      const found=normalized(j);wipe();nearby=found;for(const p of nearby){L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);reveal(p);status(help())}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(vectors)}
+      const found=normalized(j);wipe();nearby=found;for(const p of nearby){const lot=L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);reveal(p);status(help())}).addTo(vectors);if(!touch())lot.on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]})}
       loaded={z,bounds:ext,complete:true};status(nearby.length?help():"No appraisal parcels returned for this view. Pan or zoom.");update();
     }catch(e){if(seq!==revision)return;status("The parcel map is not answering. Retry.",true)}
   }
@@ -126,7 +140,8 @@ window.LotMap=(()=>{
   function watchAerial(){let got=0,lost=0;const say=()=>{const down=!got&&lost>3;el("lotImageStatus").hidden=!down;el("lotImageStatus").textContent=down?"Aerial image unavailable; appraisal outlines may still be visible.":""};
     aerial.on("loading",()=>{got=lost=0}).on("tileload",()=>{got++;if(got===1)say()}).on("tileerror",()=>{lost++;say()})}
   // From far out the state is picked out from its neighbors; close in there is nothing over the photo.
-  function distance(){const z=map.getZoom();far=z<15;map.getContainer().classList.toggle("lot-far",far);
+  function distance(){const z=map.getZoom();far=z<NEAR;map.doubleClickZoom[far||!touch()?"enable":"disable"]();   // two quick taps are two lots, not a zoom
+    map.getContainer().classList.toggle("lot-far",far);
     if(z<9&&!state)state=L.polygon([[[-20,-179],[-20,20],[75,20],[75,-179]],...TX_OUTLINE.map(r=>r.map(([x,y])=>[y,x]))],{pane:"lot-state",renderer:L.svg({pane:"lot-state",padding:1}),color:"#efe4cf",weight:1.4,fillColor:"#120d09",fillOpacity:.62,interactive:false});
     if(state&&z<9!==map.hasLayer(state))z<9?state.addTo(map):map.removeLayer(state)}
   function queue(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==="map")refresh()},200)}
@@ -266,7 +281,7 @@ window.LotMap=(()=>{
     el("lotData").addEventListener("click",downloadData);el("lotQuickData").addEventListener("click",downloadData);
     el("lotDetailsStatus").addEventListener("click",()=>{const l=el("lotSourceList");l.hidden=!l.hidden;el("lotDetailsStatus").setAttribute("aria-expanded",String(!l.hidden));el("lotStatusDock").dataset.expanded=String(!l.hidden)});
     el("lotTerrainToggle").addEventListener("click",()=>{document.querySelector('#layers [data-k="contours"]')?.click();if(current)updateReadiness(current)});el("lotRetryImage").addEventListener("click",()=>{if(current&&typeof retryReviewImages==="function")retryReviewImages(current)});
-    el("lotRetry").addEventListener("click",()=>refresh(true));el("lotFit").addEventListener("click",()=>fit());
+    el("lotRetry").addEventListener("click",()=>refresh(true));el("lotCloser").addEventListener("click",()=>{if(closerTo)moveIn(closerTo)});el("lotFit").addEventListener("click",()=>fit());
     el("lotClear").addEventListener("click",()=>{if(busy)return;remember();selection=[];markDirty();clearPin();issue("");update()});
     el("lotUndo").addEventListener("click",()=>{if(busy||!undo.length)return;selection=undo.pop();markDirty();issue("");update();if(selection.length)fit()});
     el("lotReplace").addEventListener("click",()=>{if(pending){const p=pending;pinNear=null;toggle(p,{replace:true});fit()}});
