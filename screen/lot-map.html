@@ -43,7 +43,7 @@
 <link rel="stylesheet" href="lot-brand.css?v=2">
 <link rel="stylesheet" href="lot-quote.css?v=1">
 <link rel="stylesheet" href="lot-phone.css?v=6" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
-<link rel="stylesheet" href="lot-print.css?v=1" media="print">
+<link rel="stylesheet" href="lot-print.css?v=2" media="print">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the search box</a>
@@ -130,7 +130,7 @@
           <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
           <p class="res-rec" id="resRec" hidden></p>
         </div>
-        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
+        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full packet (PDF)</a></div>
       </div>
       <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
@@ -182,6 +182,7 @@
           <button type="button" class="linkbtn small lot-phone-only" id="appFull">Full screen</button>
           <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
+          <button type="button" class="linkbtn small" id="lotPrintSheet" disabled>Print this sheet</button>
         </div>
         <div class="sheet-wrap" id="sheetWrap">
           <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
@@ -476,7 +477,7 @@
     <div class="faq">
       <div class="faq-q">
         <h3>Is the Texas Site Screen free?</h3>
-        <p>Yes. The screen and its findings are free. The full packet is a PDF you download after telling us who you are.</p>
+        <p>Yes. The screen, its findings and the printed sheet are free. The full packet is a PDF you download after telling us who you are.</p>
       </div>
       <div class="faq-q">
         <h3>What does the Site Screen show?</h3>
@@ -538,20 +539,20 @@
 
 <div class="noprint" aria-hidden="true">
   <img src="img/sheet-logo.png" alt="" width="80" height="149" loading="lazy">
-  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
+  <p><strong>There is no finished sheet to print yet.</strong> Generate a site on the Site Screen page and print once its records have loaded.</p>
   <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../grade/vendor/leaflet.js" fetchpriority="high"></script>
 <script src="lot-open.js?v=1" fetchpriority="high"></script>
-<script src="checks-webops-paper.js?v=10" fetchpriority="low"></script>
-<script src="lot-ground.js?v=3" fetchpriority="low"></script>
+<script src="checks-webops-paper.js?v=11" fetchpriority="low"></script>
+<script src="lot-ground.js?v=4" fetchpriority="low"></script>
 <script src="screen-webops-dec17.js?v=24" fetchpriority="low"></script>
 <script src="paper-review.js?v=6" fetchpriority="low"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js" fetchpriority="low"></script>
 <script src="lot-geometry.js?v=3" fetchpriority="low"></script>
-<script src="lot-map.js?v=15" fetchpriority="low"></script>
+<script src="lot-map.js?v=16" fetchpriority="low"></script>
 <script src="lot-report.js?v=3" fetchpriority="low"></script>
 <script src="lot-draft.js?v=4" fetchpriority="low"></script>
 <script src="lot-phone.js?v=3" fetchpriority="low"></script>

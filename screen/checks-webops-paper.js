@@ -497,7 +497,7 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
   /* a new site starts with the stage's own ask closed and no "ready" state from the last one */
   globalThis.resetStageAsk = () => { const ask = $i("stageAsk"), d = $i("stageDone"), pb = $i("btnStagePdf"), err = $i("stageAskErr");
     if(ask){ ask.hidden = true; delete ask.dataset.pending;const submit=ask.querySelector("button[type=submit]");if(submit)submit.disabled=false;ask.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); } if(d) d.hidden = true; if(err) err.hidden = true; window.STAGE_ASK = false;
-    if(pb){ pb.textContent = "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
+    if(pb){ pb.textContent = window.LotMap ? "Get the full packet (PDF)" : "Get the full-size sheet (PDF)"; pb.setAttribute("aria-expanded","false"); } };
   const go = () => { wire(); full(); askWire(); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
