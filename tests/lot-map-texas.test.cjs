@@ -21,6 +21,10 @@ test("from the zoom where lines show, a tap never moves the map; farther out a t
 test("two quick taps on lots are not a zoom, and a pinch stops where it is left",()=>{
   assert.match(map,/map\.doubleClickZoom\[far\|\|!touch\(\)\?"enable":"disable"\]/);assert.match(read("lot-open.js"),/SNAP=finger\?0:1/);
 });
+test("a lot narrower than a fingertip asks to come closer; a bigger or already picked one does not",()=>{
+  const go=(px,finger=true,picked=[])=>{let ask=null;const no=vm.runInNewContext(cut(map,"function tooSmall(","\n  function frame(")+"\ntooSmall('a',{lat:1,lng:2})",{touch:()=>finger,across:()=>px,sized:()=>17,selection:picked,key:x=>x,status:(t,r,p)=>{ask=p}});return [no,ask?.zoom]};
+  assert.deepEqual(go(8),[true,17]);assert.deepEqual(go(20),[false,undefined]);assert.deepEqual(go(8,false),[false,undefined]);assert.deepEqual(go(8,true,["a"]),[false,undefined]);
+});
 function store(){let now=0;const env={Date:{now:()=>now}};const H=vm.runInNewContext(cut(engine,"const HELD =","/* Public map services")+"\nHELD",env);return {H,later:ms=>{now+=ms}}}
 test("answers are held in memory for half an hour, within a size limit",()=>{
   const {H,later}=store();H.put("a","x",10);assert.equal(H.get("a"),"x");later(18e5+1);assert.equal(H.get("a"),null);assert.equal(H.size,0);
