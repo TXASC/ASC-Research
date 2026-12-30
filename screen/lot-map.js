@@ -11,7 +11,7 @@ window.LotMap=(()=>{
   const valid=p=>realParcel(p)&&p.oid!=null&&p.ringsLL.every(r=>r.length>=4&&r.every(v=>v.length>=2&&Number.isFinite(v[0])&&Number.isFinite(v[1])));
   const format=n=>acTxt(n);
   function geo(ps){const P=projection(ps),multi=LotGeo.union(ps.map(p=>p.ringsLL.map(r=>r.map(P.f))));return {P,multi,area:LotGeo.area(multi)/SQFT_AC}}
-  // NEAR is where lot lines start to show. From there a tap always picks the lot under it; it never moves the map in instead.
+  // NEAR is where lot lines start to show. From there a tap picks the lot under it, or says the lots are too small; it never moves the map in instead.
   const NEAR=14;let closerTo=null;
   function status(s,retry=false,spot=null){closerTo=spot;el("lotStatus").textContent=s;el("lotHint").dataset.quiet=String(!retry&&!spot&&s===help()&&(!far||map.getZoom()<9));el("lotRetry").hidden=!retry;el("lotCloser").hidden=!spot}
   const touch=()=>matchMedia("(pointer:coarse)").matches;
@@ -103,7 +103,7 @@ window.LotMap=(()=>{
   function choose(hits,p){if(!hits.length)return null;return hits.length===1?hits[0]:null}
   // Too far out to see lots. A mouse click moves in on that spot, as its pointer shows. A tap says what is needed and offers
   // to do it, so the map never moves when someone meant to pick a lot.
-  function moveIn(p){const z=map.getZoom();center(p,z<10?12:16)}
+  function moveIn(p){const z=map.getZoom();center(p,p.zoom||(z<10?12:17))}
   function closer(p){const z=map.getZoom();if(z>=NEAR)return false;if(!inTexas(p))return true;
     if(touch())status("Lot lines show closer in.",false,p);else center(p,z<10?10:z<14?14:17);return true}
   // a ring under the finger until the lot answers
@@ -112,10 +112,12 @@ window.LotMap=(()=>{
   // the lot under the point, or on a phone the nearest one a fingertip away (a road or a gap between lots)
   async function under(p){const hits=await at(p);if(hits.length||!touch())return hits;
     const reach=18*40075016.7*3.28084*Math.cos(p.lat*Math.PI/180)/(256*Math.pow(2,map.getZoom())),near=(await closest(p))[0];return near&&near.ft<=reach?[near.p]:[]}
-  // a lot picked from far out is a speck: once it is selected, come in just far enough to see it and its neighbors
-  function frame(p){const b=bounds(p),q=map.latLngToContainerPoint(b.getNorthWest()),k=map.latLngToContainerPoint(b.getSouthEast()),px=Math.max(k.x-q.x,k.y-q.y,1);
-    if(px>=44){reveal(p);return}center(b.getCenter(),Math.min(18,map.getZoom()+Math.min(3,Math.log2(80/px))))}
-  async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;mark(p);status("Checking the parcel at this point…");try{const hits=await under(p);if(token!==findRevision)return;unmark();if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");status(help());return}const a=choose(hits);if(a){toggle(a,{search:true});if(selection.some(q=>key(q)===key(a)))frame(a);status(help())}else{status(help());issue("No appraisal parcel at this point. "+(touch()?"Tap inside an outlined lot.":"Zoom in and select an outlined parcel."))}}catch(_){if(token!==findRevision)return;unmark();issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
+  // Lots narrower than a fingertip can't be told apart, so those ask to come closer first. One that is picked while still
+  // small is brought up just far enough to see it and its neighbors.
+  function across(p){const b=bounds(p),q=map.latLngToContainerPoint(b.getNorthWest()),k=map.latLngToContainerPoint(b.getSouthEast());return Math.max(k.x-q.x,k.y-q.y,1)}
+  const sized=(p,want)=>Math.min(18,map.getZoom()+Math.min(4,Math.log2(want/across(p))));
+  function frame(p){if(across(p)>=44)reveal(p);else center(bounds(p).getCenter(),sized(p,80))}
+  async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;mark(p);status("Checking the parcel at this point…");try{const hits=await under(p);if(token!==findRevision)return;unmark();if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");status(help());return}const a=choose(hits);if(a&&touch()&&across(a)<16&&!selection.some(q=>key(q)===key(a))){status("Lots are too small to pick here.",false,{...p,zoom:sized(a,56)});return}if(a){toggle(a,{search:true});if(selection.some(q=>key(q)===key(a)))frame(a);status(help())}else{status(help());issue("No appraisal parcel at this point. "+(touch()?"Tap inside an outlined lot.":"Zoom in and select an outlined parcel."))}}catch(_){if(token!==findRevision)return;unmark();issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
   function removeRaster(){if(raster){map.removeLayer(raster);raster=null}}
   const lineRenderer=JSON.stringify([{id:0,source:{type:"mapLayer",mapLayerId:0},drawingInfo:{renderer:{type:"simple",symbol:{type:"esriSFS",style:"esriSFSNull",outline:{type:"esriSLS",style:"esriSLSSolid",color:[255,246,228,210],width:1}}}}}]);
   function fallback(b,seq,wipe){const size=map.getSize(),p=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.min(1800,size.x)+","+Math.min(1200,size.y),format:"png32",transparent:"true",dynamicLayers:lineRenderer,f:"image"});
