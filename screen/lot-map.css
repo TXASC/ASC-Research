@@ -396,3 +396,5 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 /* parts that only the phone layout (lot-phone.css) shows */
 .lot-lists{display:contents}
 .lot-grip,.lot-loc-clear,.lot-form .btn svg,.lot-more svg,.lot-menu-head,.lot-menu-links,.lot-scrim,.lot-appbar,.lot-tabbar,.lot-phone-only{display:none}
+/* wording that differs between the staging copy, where nothing is sent, and txasc.com */
+.lot-map-page:not(.dry) .dry-only,.lot-map-page.dry .live-only{display:none!important}

@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://www.txasc.com/site-screen">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Site Screen · Parcel map review | Adams Surveying Company</title>
+<title>Free Texas Site Screen | Adams Surveying Company</title>
 <meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch.png">
@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="screen.css?v=20261230a">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="lot-later" href="paper-review.css?v=2">
-<link rel="stylesheet" href="lot-map.css?v=14">
+<link rel="stylesheet" href="lot-map.css?v=15">
 <link rel="lot-later" href="lot-report.css?v=4">
 <link rel="lot-later" href="lot-draft.css?v=3">
 <link rel="stylesheet" href="lot-brand.css?v=2">
@@ -72,7 +72,7 @@
 <section class="lot-hero" aria-labelledby="h1">
   <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
-    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">Review copy</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview dry-only">Review copy</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
     <p class="lot-intro">Search, or zoom in and click a parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
@@ -140,7 +140,7 @@
         <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
         <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
         <button class="btn btn-red" type="submit">Get the PDF</button>
-        <p class="sa-fine">Review only. Use a test name and email; nothing is sent. <a href="#packet" data-ask="full">More options</a></p>
+        <p class="sa-fine"><span class="dry-only">Review only. Use a test name and email; nothing is sent.</span><span class="live-only">Free. We email you only about this site.</span> <a href="#packet" data-ask="full">More options</a></p>
         <p class="notice" id="stageAskErr" role="alert" hidden></p>
       </form>
       <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
@@ -357,7 +357,8 @@
           <p class="done-h" id="doneH">Your packet is ready to download.</p>
           <ol class="next">
             <li><strong>Download it now.</strong> Save the sheet and the brief as a PDF to forward to your team.</li>
-            <li><strong>Review only.</strong> Nothing was sent to ASC or <span id="doneEmail">your email</span>.</li>
+            <li class="dry-only"><strong>Review only.</strong> Nothing was sent to ASC or your email.</li>
+            <li class="live-only"><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
             <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a>.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
@@ -448,7 +449,7 @@
       <p class="kicker">Request sent</p>
       <p class="done-h" id="qDoneH">Your request is in.</p>
       <dl class="q-review" id="qDoneReview"></dl>
-      <p>This is a review receipt. No request was sent to ASC or <span id="qDoneEmail">your email</span>. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+      <p><span class="dry-only">This is a review receipt. No request was sent to ASC or your email.</span><span class="live-only">A surveyor reads it and replies to <span id="qDoneEmail">your email</span> with a written scope.</span> Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
       <div class="done-act"><button class="btn btn-line" type="button" id="qAgain">Screen another site</button></div>
     </div>
   </div>
@@ -546,10 +547,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../grade/vendor/leaflet.js" fetchpriority="high"></script>
-<script src="lot-open.js?v=2" fetchpriority="high"></script>
-<script type="lot-later" src="checks-webops-paper.js?v=12"></script>
+<script src="lot-open.js?v=3" fetchpriority="high"></script>
+<script type="lot-later" src="checks-webops-paper.js?v=13"></script>
 <script type="lot-later" src="lot-ground.js?v=4"></script>
-<script type="lot-later" src="screen-webops-dec17.js?v=26"></script>
+<script type="lot-later" src="screen-webops-dec17.js?v=27"></script>
 <script type="lot-later" src="paper-review.js?v=7"></script>
 <script type="lot-later" src="vendor/polygon-clipping-0.15.7.min.js"></script>
 <script type="lot-later" src="lot-geometry.js?v=3"></script>
