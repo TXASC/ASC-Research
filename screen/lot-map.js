@@ -3,7 +3,7 @@
 window.LotMap=(()=>{
   const el=id=>document.getElementById(id), motion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,
     label=p=>p.situs||("Appraisal ID "+(p.propId||p.oid)), key=p=>[String(p.county||"").toUpperCase(),String(p.propId||""),String(p.oid),...(p.piece?[p.piece]:[])].join("|");
-  let map, vectors, picks, raster, aerial, aerialCtl, aerialURL, aerialRequestKey=null,aerialReadyKey=null, roadLabels, aerialSeq=0, loaded, timer, ctl, revision=0, findRevision=0, selection=[], undo=[], nearby=[], ambiguous=null, pin=null, pinNear=null, underlay, tracedKey="", leftURL=null, outline, pending, busy=false, started=false;
+  let map, vectors, picks, raster, aerial, state, far=false, loaded, timer, ctl, revision=0, findRevision=0, selection=[], undo=[], nearby=[], ambiguous=null, pin=null, pinNear=null, tracedKey="", leftURL=null, outline, pending, busy=false, started=false;
   const ll=p=>p.ringsLL.map(r=>r.map(([x,y])=>[y,x])), flat=p=>p.ringsLL.flat(),
     bounds=p=>L.latLngBounds(flat(p).map(([x,y])=>[y,x])),
     projection=ps=>{const r=ps.flatMap(p=>p.ringsLL).filter(r=>r.length);return proj(r.length?centroidLL(r):{lat:32.78,lng:-96.8})},
@@ -13,7 +13,7 @@ window.LotMap=(()=>{
   function geo(ps){const P=projection(ps),multi=LotGeo.union(ps.map(p=>p.ringsLL.map(r=>r.map(P.f))));return {P,multi,area:LotGeo.area(multi)/SQFT_AC}}
   function status(s,retry=false){el("lotStatus").textContent=s;el("lotHint").dataset.quiet=String(!retry&&s===help());el("lotRetry").hidden=!retry}
   const touch=()=>matchMedia("(pointer:coarse)").matches;
-  const help=()=>touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
+  const help=()=>far?(touch()?"Search, or tap the map to zoom in":"Search, or click the map to zoom in"):touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
   let mode="map";
   function viewMode(next){mode=next;if(next==="map"&&typeof pauseReviewModel==="function")pauseReviewModel();const browse=next==="map";document.documentElement.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-report",!browse);el("lotBack").hidden=browse||!!current;
     if(browse){toggleExtras(false);requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
@@ -50,8 +50,8 @@ window.LotMap=(()=>{
     }
     if(!busy&&typeof readAhead==="function"&&!(current?.mapSelected&&selection.length===current.parcels.length&&selection.every((p,i)=>key(p)===key(current.parcels[i]))))readAhead(acreage===null?[]:selection);
     el("lotSelection").dataset.empty=String(!selection.length);el("lotCount").textContent=selection.length?selection.length+(selection.length===1?" parcel selected":" parcels selected"):"Your selection";
-    el("lotAcres").textContent=acreage===null?(touch()?"Find a lot to start":"Select a parcel"):"≈ "+format(acreage)+" acres";
-    el("lotAddress").textContent=selection.length?label(selection[0])+(selection.length>1?" + "+(selection.length-1)+" adjoining":"")+" · "+((describeCounty(selection)?describeCounty(selection)+(new Set(selection.map(p=>p.county)).size>1?" counties":" County"):"Texas"))+(selection.length===1&&selection[0].pieces?". "+pieceNote(selection[0])+".":""):touch()?"Adams Surveying Company: free flood, ground and access check for Texas land.":"Click a parcel on the map or find an address.";
+    el("lotAcres").textContent=acreage===null?(touch()||far?"Find a lot to start":"Select a parcel"):"≈ "+format(acreage)+" acres";
+    el("lotAddress").textContent=selection.length?label(selection[0])+(selection.length>1?" + "+(selection.length-1)+" adjoining":"")+" · "+((describeCounty(selection)?describeCounty(selection)+(new Set(selection.map(p=>p.county)).size>1?" counties":" County"):"Texas"))+(selection.length===1&&selection[0].pieces?". "+pieceNote(selection[0])+".":""):touch()?"Adams Surveying Company: free flood, ground and access check for Texas land.":far?"Search an address, or click the map to zoom in.":"Click a parcel on the map or find an address.";
     el("lotClear").hidden=!selection.length;el("lotUndo").hidden=!undo.length;el("lotFit").hidden=!selection.length;el("lotGenerate").disabled=busy||acreage===null;if(!busy)el("lotGenerate").textContent=current?.mapSelected?"View Site Screen":"Generate Site Screen";
     el("lotDetailsCount").textContent=selection.length?"("+selection.length+")":"";
     const list=el("lotSelected"),other=el("lotNearby");list.replaceChildren();other.replaceChildren();
@@ -99,38 +99,37 @@ window.LotMap=(()=>{
   async function closest(p){const d=.0018,b=[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",");
     return normalized(await identify(b,"esriGeometryEnvelope",b)).map(q=>({p:q,ft:pinFeet(p,q)})).sort((a,b)=>a.ft-b.ft).slice(0,3)}
   function choose(hits,p){if(!hits.length)return null;return hits.length===1?hits[0]:null}
-  async function exactClick(p){if(busy)return;const token=++findRevision;status("Checking the parcel at this point…");try{const hits=await at(p);if(token!==findRevision)return;if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");return}const a=choose(hits);if(a){toggle(a,{search:true});reveal(a);status(help())}else{status(help());issue("No appraisal parcel at this point. Zoom in and select an outlined parcel.")}}catch(_){issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
+  // Too far out to see lots: a click moves in on that spot, four zoom steps at a time so the picture carries through.
+  function closer(p){const z=map.getZoom();if(z>=15||!inTexas(p))return z<15;center(p,z<10?10:z<14?14:17);return true}
+  async function exactClick(p){if(busy||closer(p))return;const token=++findRevision;status("Checking the parcel at this point…");try{const hits=await at(p);if(token!==findRevision)return;if(hits.length>1){ambiguous=hits;update();el("lotDetails").open=true;issue("More than one appraisal record covers that point. Choose the intended parcel from the list.");return}const a=choose(hits);if(a){toggle(a,{search:true});reveal(a);status(help())}else{status(help());issue("No appraisal parcel at this point. Zoom in and select an outlined parcel.")}}catch(_){issue("Parcel lookup did not complete. Try again.");status("Parcel map unavailable.",true)}}
   function removeRaster(){if(raster){map.removeLayer(raster);raster=null}}
   const lineRenderer=JSON.stringify([{id:0,source:{type:"mapLayer",mapLayerId:0},drawingInfo:{renderer:{type:"simple",symbol:{type:"esriSFS",style:"esriSFSNull",outline:{type:"esriSLS",style:"esriSLSSolid",color:[255,246,228,210],width:1}}}}}]);
-  function fallback(b,seq){removeRaster();const size=map.getSize(),p=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.min(1800,size.x)+","+Math.min(1200,size.y),format:"png32",transparent:"true",dynamicLayers:lineRenderer,f:"image"});
-    raster=L.imageOverlay(CONFIG.parcels+"/export?"+p,b,{pane:"lot-lines",interactive:false,opacity:.87}).on("load",()=>{if(seq===revision)status(help())}).on("error",()=>{if(seq===revision)status("Parcel map unavailable. Retry.",true)}).addTo(map);
+  function fallback(b,seq,wipe){const size=map.getSize(),p=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.min(1800,size.x)+","+Math.min(1200,size.y),format:"png32",transparent:"true",dynamicLayers:lineRenderer,f:"image"});
+    const old=raster,next=raster=L.imageOverlay(CONFIG.parcels+"/export?"+p,b,{pane:"lot-lines",interactive:false,opacity:.87}).on("load",()=>{if(old)map.removeLayer(old);if(seq===revision){raster=null;wipe();raster=next;update();status(help())}}).on("error",()=>{if(old)map.removeLayer(old);if(seq===revision)status("Parcel map unavailable. Retry.",true)}).addTo(map);
   }
   async function refresh(force=false){
     const seq=++revision;ctl?.abort();ctl=new AbortController();
     const z=map.getZoom(),b=map.getBounds(),phone=matchMedia("(max-width:760px)").matches;
-    if(!force&&loaded&&loaded.z===z&&loaded.bounds.contains(b)&&loaded.complete)return;
-    vectors.clearLayers();removeRaster();nearby=[];loaded=null;update();
-    if(z<15){status("Zoom in to see appraisal parcels.");return}
-    if(z<(phone?16:17)){status("Loading parcel outlines…");fallback(b,seq);return}
-    const ext=b.pad(.12);status("Loading appraisal parcels…");
+    if(!force&&loaded&&loaded.z<=z&&loaded.bounds.contains(b)&&loaded.complete)return;
+    // The lines already drawn stay up until the new ones arrive, so a pan or zoom never empties the map.
+    const wipe=()=>{vectors.clearLayers();removeRaster();nearby=[];loaded=null};
+    if(z<15){wipe();update();status(help());return}
+    if(z<(phone?16:17)){status("Loading parcel outlines…");fallback(b,seq,wipe);return}
+    const ext=b.pad(z>17?.3:.12);status("Loading appraisal parcels…");
     try{const j=await identify(ext.toBBoxString(),"esriGeometryEnvelope",ext.toBBoxString(),ctl.signal);if(seq!==revision)return;
-      if(LotGeo.capped(j)){fallback(b,seq);status("Dense area: tap an outline, or zoom in for the parcel list.");return}
-      nearby=normalized(j);for(const p of nearby){L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);reveal(p);status(help())}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(vectors)}
+      if(LotGeo.capped(j)){fallback(b,seq,wipe);status("Dense area: tap an outline, or zoom in for the parcel list.");return}
+      const found=normalized(j);wipe();nearby=found;for(const p of nearby){L.polygon(ll(p),{pane:"lot-lines",bubblingMouseEvents:false,className:"lot-parcel",color:"#fff0d8",weight:1.35,opacity:.91,fillColor:"#fff0d8",fillOpacity:.001}).on("mouseover",function(){this.setStyle({color:"#ffd486",fillColor:"#ffca75",fillOpacity:.23,weight:2.7});this.bringToFront()}).on("mouseout",function(){this.setStyle({color:"#fff0d8",fillColor:"#fff0d8",fillOpacity:.001,weight:1.35})}).on("click",e=>{L.DomEvent.stopPropagation(e.originalEvent);toggle(p);reveal(p);status(help())}).bindTooltip("Click to select",{className:"lot-hover",sticky:true,direction:"top",offset:[0,-9]}).addTo(vectors)}
       loaded={z,bounds:ext,complete:true};status(nearby.length?help():"No appraisal parcels returned for this view. Pan or zoom.");update();
-    }catch(e){if(seq!==revision||e.name==="AbortError")return;status("The parcel map is not answering. Retry.",true)}
+    }catch(e){if(seq!==revision)return;status("The parcel map is not answering. Retry.",true)}
   }
-  async function drawAerial(){
-    const b=map.getBounds(),size=map.getSize(),scale=Math.min(1,1600/Math.max(size.x,size.y)),key=b.toBBoxString()+"|"+size.x+"x"+size.y;if(aerialRequestKey===key||aerialReadyKey===key)return;const seq=++aerialSeq;aerialRequestKey=key;aerialCtl?.abort();aerialCtl=new AbortController();const ctl=aerialCtl;
-    const q=new URLSearchParams({bbox:b.toBBoxString(),bboxSR:"4326",imageSR:"3857",size:Math.round(size.x*scale)+","+Math.round(size.y*scale),format:"jpg",f:"image"});
-    el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="true";el("lotImageStatus").textContent="Loading aerial imagery…";const timeout=setTimeout(()=>ctl.abort(),14000);
-    try{const res=await fetch(CONFIG.imagery+"?"+q,{signal:ctl.signal,referrerPolicy:"no-referrer"});if(!res.ok||!res.headers.get("content-type")?.includes("image"))throw Error("Aerial unavailable");const blob=await res.blob();if(seq!==aerialSeq)return;const url=URL.createObjectURL(blob);
-      const layer=L.imageOverlay(url,b,{pane:"lot-aerial",interactive:false,opacity:0});
-      layer.on("load",()=>{if(seq!==aerialSeq){map.removeLayer(layer);URL.revokeObjectURL(url);return}const old=aerial,oldURL=aerialURL;setTimeout(()=>{if(old)map.removeLayer(old);if(oldURL)URL.revokeObjectURL(oldURL)},motion()?0:260);aerial=layer;aerialURL=url;aerialReadyKey=key;aerialRequestKey=null;layer.setOpacity(1);el("lotImageStatus").hidden=true;
-        if(!roadLabels)roadLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,pane:"lot-road-labels",keepBuffer:0,updateWhenIdle:true,opacity:.8,attribution:""}).addTo(map)
-      }).on("error",()=>{map.removeLayer(layer);URL.revokeObjectURL(url);if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="false";el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}).addTo(map)
-    }catch(_){if(seq===aerialSeq){aerialRequestKey=null;el("lotImageStatus").hidden=false;el("lotImageStatus").dataset.loading="false";el("lotImageStatus").textContent="Aerial image unavailable; appraisal outlines may still be visible."}}finally{clearTimeout(timeout)}
-  }
-  function queue(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==="map"){refresh();drawAerial()}},200)}
+  // The aerial comes as small cached tiles. The line under the button speaks up only if none of them arrive.
+  function watchAerial(){let got=0,lost=0;const say=()=>{const down=!got&&lost>3;el("lotImageStatus").hidden=!down;el("lotImageStatus").textContent=down?"Aerial image unavailable; appraisal outlines may still be visible.":""};
+    aerial.on("loading",()=>{got=lost=0}).on("tileload",()=>{got++;if(got===1)say()}).on("tileerror",()=>{lost++;say()})}
+  // From far out the state is picked out from its neighbors; close in there is nothing over the photo.
+  function distance(){const z=map.getZoom();far=z<15;map.getContainer().classList.toggle("lot-far",far);
+    if(z<9&&!state)state=L.polygon([[[-20,-179],[-20,20],[75,20],[75,-179]],...TX_OUTLINE.map(r=>r.map(([x,y])=>[y,x]))],{pane:"lot-state",renderer:L.svg({pane:"lot-state",padding:1}),color:"#efe4cf",weight:1.4,fillColor:"#120d09",fillOpacity:.62,interactive:false});
+    if(state&&z<9!==map.hasLayer(state))z<9?state.addTo(map):map.removeLayer(state)}
+  function queue(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==="map")refresh()},200)}
   // "1200 Main St" with no city is in many Texas towns. Ask which one instead of guessing.
   async function cityChoices(raw){
     try{const j=await getJSON(CONFIG.geocoder+"/findAddressCandidates?"+qs({SingleLine:/\btx\b|texas/i.test(raw)?raw:raw+", TX",f:"json",maxLocations:10,countryCode:"USA",outFields:"Match_addr,Addr_type,City,AddNum",searchExtent:"-106.7,25.8,-93.5,36.6"}));
@@ -179,6 +178,8 @@ window.LotMap=(()=>{
   async function generate(ps=selection){if(busy||!ps.length)return null;if(current?.mapSelected&&current.parcels.length===ps.length&&current.parcels.every((p,i)=>key(p)===key(ps[i]))){showReport();el("results").hidden=false;toHeading();return current}setBusy(true);
     // editing cleared the address bar; give the earlier screen its link back so Back returns to it
     if(leftURL){safeReplace(null,"",leftURL);leftURL=null}
+    // let the button answer the tap before the heavy part starts
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
     try{const run=screenParcels(ps);toHeading();return await run}catch(e){issue("The screen could not be generated. Check the parcel selection and retry.");return null}finally{setBusy(false)}}
   const core=["flood","wet","water","soils","terrain","power","juris","road"];
   const sourceLabels={flood:"Flood · FEMA",wet:"Wetlands · USFWS",water:"Streams · USGS",soils:"Soils · USDA",terrain:"Elevation · USGS 3DEP",power:"Transmission · HIFLD",juris:"City limits · TxGIO",road:"Roads · TxDOT / OSM"};
@@ -196,7 +197,9 @@ window.LotMap=(()=>{
     const focus=el("sheet").dataset.focus;const muted=VIEW==="model"||!!focus&&focus!=="overview"&&focus!=="contours";
     return {state:muted?"muted":"ok",title:"Contours · "+d.iv+" ft interval · "+(muted?(VIEW==="model"?"on sheet":"dimmed"):"drawn"),detail:quality+" · ~"+fmt(t.cellFt,0)+" ft grid cells. "+(muted?"Select Terrain on the sheet to emphasize the lines.":"Interval is not vertical accuracy; not a design topo."),retry:coarse&&!s._finerAsking,toggle:true,show:"Hide"};
   }
-  function updateReadiness(s){readiness(s);window.LotReport?.sync(s);window.LotDraft?.sync(s)}
+  function updateReadiness(s){readiness(s);window.LotDraft?.sync(s);report(s)}
+  // the report's pictures are made once the report is on the screen and the drawing isn't covering it
+  function report(s){if(!s||document.body.classList.contains("lot-report")&&!window.LotDraft?.holds(s,true))window.LotReport?.sync(s)}
   function readiness(s){
     const dock=el("lotStatusDock"),mapSite=!!s?.mapSelected,p=el("lotReadiness");
     dock.hidden=!mapSite;el("sheetStage").dataset.mapSelected=String(mapSite);el("lotSheetImagery").hidden=!mapSite;el("lotRetryImage").hidden=true;
@@ -225,7 +228,7 @@ window.LotMap=(()=>{
     el("lotPrintMeta").textContent=s.title+" · "+s.parcels.length+" mapped parcel"+(s.parcels.length===1?"":"s")+" · combined ≈ "+format(s.acres)+" acres";
     const P=s.P;
     for(const p of s.parcels){const tr=document.createElement("tr");for(const value of [p.propId||String(p.oid),titleCase(p.county)||"Not listed",p.situs||"No situs address listed",[p.legal||"Not listed",pieceNote(p)].filter(Boolean).join(". "),format(LotGeo.area(LotGeo.union([p.ringsLL.map(r=>r.map(P.f))]))/SQFT_AC)]){const td=document.createElement("td");td.textContent=value;tr.append(td)}rows.append(tr)}
-    window.LotReport?.sync(s);
+    report(s);
   }
   function onSite(s){if(!started)return;register(s);showReport();if(s.sample||s.pin||s.sketch)return;selection=s.parcels.slice();issue("");update()}
   // A link names each lot by county and appraisal ID. The service's own row number changes with each yearly roll,
@@ -249,16 +252,14 @@ window.LotMap=(()=>{
     finally{setBusy(false)}return true
   }
   function init(){if(started)return;started=true;
-    map=L.map("lotMap",{zoomControl:false,preferCanvas:true,minZoom:6,maxZoom:19,scrollWheelZoom:true,keyboard:true, maxBounds:[[24,-107],[37,-92]],maxBoundsViscosity:.8}).setView([32.7948,-96.8215],18);
+    map=LotOpen.map;aerial=LotOpen.aerial;
     L.control.zoom({position:"topright"}).addTo(map);const tools=document.querySelector(".lot-tools");map.getContainer().append(tools);L.DomEvent.disableClickPropagation(tools);L.DomEvent.disableScrollPropagation(tools);
     map.attributionControl.addAttribution("Imagery and road labels © Esri, Maxar, Earthstar Geographics · Parcels: TxGIO");
-    map.createPane("lot-under").style.zIndex=202;map.createPane("lot-aerial").style.zIndex=205;
-    // a soft low-zoom aerial sits under the sharp one, so a pan or zoom never opens onto a blank map
-    underlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{pane:"lot-under",maxZoom:19,maxNativeZoom:15,keepBuffer:3}).addTo(map);
-    map.createPane("lot-road-labels").style.zIndex=210;map.createPane("lot-lines").style.zIndex=410;map.createPane("lot-selected").style.zIndex=430;map.createPane("lot-picked-lines").style.zIndex=420;map.getPane("lot-selected").style.pointerEvents="none";outline=L.svg({pane:"lot-selected",padding:.5});
+    LotOpen.pane("lot-state",207);LotOpen.tiles("Reference/World_Boundaries_and_Places",{pane:LotOpen.pane("lot-places",211),maxZoom:14}).addTo(map);
+    LotOpen.tiles("Reference/World_Transportation",{pane:LotOpen.pane("lot-road-labels",210),minZoom:13,keepBuffer:0,updateWhenIdle:true,opacity:.8}).addTo(map);map.createPane("lot-lines").style.zIndex=410;map.createPane("lot-selected").style.zIndex=430;map.createPane("lot-picked-lines").style.zIndex=420;map.getPane("lot-selected").style.pointerEvents="none";outline=L.svg({pane:"lot-selected",padding:.5});
     vectors=L.layerGroup().addTo(map);picks=L.layerGroup().addTo(map);
-    map.on("moveend zoomend",()=>{if(mode==="map")queue()});let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:false,animate:false});queue()}},180)});map.on("click",e=>exactClick(e.latlng));
-    if(typeof ResizeObserver!=="undefined"){let sizeKey="";new ResizeObserver(entries=>{const r=entries[0].contentRect,k=Math.round(r.width)+"x"+Math.round(r.height);if(mode!=="map"||!r.width||!r.height||k===sizeKey)return;sizeKey=k;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:true,animate:false,debounceMoveend:true});queue()}},100)}).observe(el("lotMap"))}
+    watchAerial();distance();map.on("zoomend",distance);map.on("moveend zoomend",()=>{if(mode==="map")queue()});let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:false,animate:false});LotOpen.refit();queue()}},180)});map.on("click",e=>exactClick(e.latlng));
+    if(typeof ResizeObserver!=="undefined"){let sizeKey="";new ResizeObserver(entries=>{const r=entries[0].contentRect,k=Math.round(r.width)+"x"+Math.round(r.height);if(mode!=="map"||!r.width||!r.height||k===sizeKey)return;sizeKey=k;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(mode==="map"){map.invalidateSize({pan:true,animate:false,debounceMoveend:true});LotOpen.refit();queue()}},100)}).observe(el("lotMap"))}
     el("lotMore").addEventListener("click",()=>toggleExtras());el("lotBack").addEventListener("click",()=>showMap());
     document.querySelector(".nav a[href=\"#console\"]")?.addEventListener("click",e=>{e.preventDefault();showMap({focus:true})});
     document.addEventListener("click",e=>{const a=e.target.closest("a[href=\"#shortlist\"],a[href=\"#quote\"]");if(a&&mode==="map")showAux()},true);
@@ -271,10 +272,13 @@ window.LotMap=(()=>{
     el("lotReplace").addEventListener("click",()=>{if(pending){const p=pending;pinNear=null;toggle(p,{replace:true});fit()}});
     el("lotGenerate").addEventListener("click",()=>generate());el("lotChange").addEventListener("click",()=>showMap());el("lotPrintSheet").addEventListener("click",printSheet);el("lotMobileBack").addEventListener("click",()=>showMap());
     el("lotLocate").addEventListener("click",()=>navigator.geolocation?.getCurrentPosition(p=>{center({lat:p.coords.latitude,lng:p.coords.longitude},18);status("Location centered. Select an appraisal parcel.")},()=>status("Location not available. Search by address."),{timeout:10000}));
-    viewMode("map");update();requestAnimationFrame(()=>{map.invalidateSize({pan:false,animate:false});refresh(true);drawAerial()});
+    viewMode("map");update();requestAnimationFrame(()=>{map.invalidateSize({pan:false,animate:false});LotOpen.refit();refresh(true)});
   }
-  // the aerial already on this map, so the sheet's drawing has a picture from its first moment
-  function backdrop(){if(!aerial||!aerialURL)return null;const b=aerial.getBounds();return {url:aerialURL,west:b.getWest(),south:b.getSouth(),east:b.getEast(),north:b.getNorth()}}
+  // the aerial already on this map, as one picture, so the sheet's drawing has a photo from its first moment
+  function backdrop(){const t=Object.values(aerial?._tiles||{}).filter(t=>t.current&&t.loaded&&t.el.naturalWidth);if(t.length<4||t.length>140)return null;
+    const xs=t.map(t=>t.coords.x),ys=t.map(t=>t.coords.y),x0=Math.min(...xs),y0=Math.min(...ys),nx=Math.max(...xs)-x0+1,ny=Math.max(...ys)-y0+1,z=t[0].coords.z,size=256;if(t.length<nx*ny*.7)return null;
+    const c=document.createElement("canvas"),k=Math.min(1,2048/(Math.max(nx,ny)*size));c.width=nx*size*k;c.height=ny*size*k;const g=c.getContext("2d");g.scale(k,k);for(const {el,coords} of t)g.drawImage(el,(coords.x-x0)*size,(coords.y-y0)*size,size,size);
+    const nw=map.unproject([x0*size,y0*size],z),se=map.unproject([(x0+nx)*size,(y0+ny)*size],z);return {image:c,west:nw.lng,south:se.lat,east:se.lng,north:nw.lat}}
   /* The single sheet prints without contact details; the full packet still asks for them. A sheet with records still loading does not print. */
   const packetOpen=()=>document.body.classList.contains("unlocked")||document.body.classList.contains("staff");
   const sheetReady=()=>typeof current!=="undefined"&&!!current?.mapSelected&&document.body.classList.contains("lot-report")&&!el("lotPrintSheet").disabled;

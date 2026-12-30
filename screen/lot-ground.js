@@ -45,8 +45,8 @@ const LotGround=(()=>{
   }
 
   /* ---- the live service: a second ask goes out beside the first, and whichever answers is used ---- */
-  function live(url,signal){return new Promise((yes,no)=>{let open=0,asked=0,over=false;const end=(f,v)=>{if(!over){over=true;clearTimeout(second);f(v)}};
-    const ask=()=>{if(over||asked>2)return;asked++;open++;fetch(url,{signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=await r.arrayBuffer();if(b.byteLength<100||![0x4949,0x4d4d].includes(new DataView(b).getUint16(0)))throw Error("no elevation image");end(yes,b)}).catch(e=>{open--;if(signal.aborted)end(no,e);else if(asked<3)setTimeout(ask,1200);else if(!open)end(no,e)})};
+  function live(url,signal){const store=typeof HELD==="undefined"?null:HELD,held=store?.get(url);if(held)return Promise.resolve(held.slice(0));return new Promise((yes,no)=>{let open=0,asked=0,over=false;const end=(f,v)=>{if(!over){over=true;clearTimeout(second);f(v)}};
+    const ask=()=>{if(over||asked>2)return;asked++;open++;fetch(url,{signal,cache:"no-store",referrerPolicy:"no-referrer"}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const b=await r.arrayBuffer();if(b.byteLength<100||![0x4949,0x4d4d].includes(new DataView(b).getUint16(0)))throw Error("no elevation image");store?.put(url,b.slice(0),b.byteLength);end(yes,b)}).catch(e=>{open--;if(signal.aborted)end(no,e);else if(asked<3)setTimeout(ask,1200);else if(!open)end(no,e)})};
     const second=setTimeout(ask,ASK_AGAIN_AFTER);ask()})}
 
   /* make(buffer) builds the fine grid. Resolves with the first usable ground; better(grid) is called if finer ground follows. */

@@ -82,9 +82,10 @@ window.LotPhone=(()=>{
   document.addEventListener("keydown",e=>{if(e.key!=="Escape"||scrim.hidden)return;e.stopPropagation();menuOpen?window.LotMap.toggleExtras(false):closeAsk()},true);
   window.visualViewport?.addEventListener("resize",()=>root.style.setProperty("--ph-kb",Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+"px"));
 
-  const watch=new MutationObserver(report);watch.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  let due=0;const soon=()=>{due||(due=requestAnimationFrame(()=>{due=0;report()}))};   // many changes in one frame are read once
+  const watch=new MutationObserver(soon);watch.observe(document.body,{attributes:true,attributeFilter:["class"]});
   for(const n of [el("results"),el("quote"),ask])watch.observe(n,{attributes:true,attributeFilter:["hidden"]});
   watch.observe(pdf,{attributes:true,attributeFilter:["aria-disabled"]});watch.observe(el("btnShare"),{attributes:true,attributeFilter:["disabled"]});watch.observe(el("resTitle"),{childList:true,characterData:true,subtree:true});
-  addEventListener("scroll",mark,{passive:true});mq.addEventListener("change",()=>{if(!on())menu(false);report()});report();
+  let marking=0;addEventListener("scroll",()=>{marking||(marking=requestAnimationFrame(()=>{marking=0;mark()}))},{passive:true});mq.addEventListener("change",()=>{if(!on())menu(false);report()});report();
   return {covered,menu};
 })();
