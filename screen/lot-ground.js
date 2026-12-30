@@ -53,11 +53,16 @@ const LotGround=(()=>{
   function read(site,url,nx,ny,make,better){
     site._ground?.abort();const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),PATIENCE);site._ground=stop;
     return new Promise((yes,no)=>{let used=null,failed=0;const miss=e=>{if(++failed===2&&!used)no(e)};
-      live(url,stop.signal).then(make).then(g=>{clearTimeout(limit);if(!used){used=g;yes(g)}else better(g);stop.abort()}).catch(miss);
-      pause(STAND_IN_AFTER,stop.signal).then(()=>Promise.all([standIn(site,nx,ny,stop.signal),pause(USE_IT_AFTER-STAND_IN_AFTER,stop.signal)])).then(([g])=>g).then(g=>{if(!used){used=g;yes(g)}}).catch(miss)});
+      live(url,stop.signal).then(make).then(g=>{clearTimeout(limit);if(!used){used=g;yes(g)}else Promise.resolve(better(g)).catch(()=>{}).then(()=>asking(site,false));stop.abort()}).catch(e=>{if(used)asking(site,false);miss(e)});
+      pause(STAND_IN_AFTER,stop.signal).then(()=>Promise.all([standIn(site,nx,ny,stop.signal),pause(USE_IT_AFTER-STAND_IN_AFTER,stop.signal)])).then(([g])=>g).then(g=>{if(!used){used=g;asking(site,!stop.signal.aborted&&!failed);yes(g)}}).catch(miss)});
   }
+  // while the stand-in is on the sheet the page can say whether finer ground is still on its way
+  function asking(site,on){site._finerAsking=on;if(!on&&typeof LotMap!=="undefined"&&typeof current!=="undefined"&&site===current)LotMap.updateReadiness(site)}
+  /* ask the live service alone, for a sheet that already shows the stand-in */
+  function finer(site,url,make,put){site._ground?.abort();const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),PATIENCE);site._ground=stop;site._finerAsking=true;
+    return live(url,stop.signal).then(make).then(put).finally(()=>{clearTimeout(limit);asking(site,false)})}
   // finer ground waits for the drawing to finish, and stays out of the way once a PDF has been asked for
   async function swap(site,put){while(document.getElementById("lotDraft")&&site===current)await pause(400);const ask=document.getElementById("stageAsk");if(site!==current||site._pdfAsked||(ask&&!ask.hidden))return false;put();return true}
   if(typeof window!=="undefined")window.addEventListener("beforeprint",()=>{if(typeof current!=="undefined"&&current)current._pdfAsked=true});
-  return {read,swap,standIn,live,header,unLZW,unStep,stop:site=>site?._ground?.abort()};
+  return {read,finer,swap,standIn,live,header,unLZW,unStep,stop:site=>site?._ground?.abort()};
 })();

@@ -109,7 +109,7 @@
 .lot-map-page #modelWrap{border-radius:0;border:1px solid var(--asc-rule)}
 /* layer switches read as the sheet's legend: a sample of the line, then its name */
 .lot-map-page #sheetStage .lot-layers{gap:0 26px;padding:8px 0 0}
-.lot-map-page .lot-layers .lyr{gap:9px;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:var(--asc-cream);font:400 14px Inter,sans-serif;box-shadow:none}
+.lot-map-page .lot-layers .lyr{gap:9px;min-height:34px;padding:0;border:0;border-radius:0;background:none;color:var(--asc-cream);font:400 14px Inter,sans-serif;box-shadow:none}
 .lot-map-page .lot-layers .lyr i{width:20px;height:3px;border-radius:0}
 .lot-map-page .lot-layers .lyr[aria-pressed=false]{color:var(--asc-dim);opacity:1;text-decoration:line-through;text-decoration-thickness:1px}
 .lot-map-page .lot-layers .lyr[aria-pressed=false] i{opacity:.25}
@@ -118,7 +118,7 @@
 .lot-map-page .paper-docket{padding:0;border-top:0}
 .lot-map-page .paper-docket .paper-overline{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--asc-rule);font:500 15px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--asc-soft)}
 .lot-map-page .paper-docket .paper-measure{color:var(--asc-cream);font:500 44px/1.05 var(--serif);letter-spacing:-.012em}
-.lot-map-page .paper-docket h3{font:600 17px/1.35 Inter,sans-serif;letter-spacing:0;color:var(--asc-cream)}
+.lot-map-page .paper-docket :is(h2,h3){font:600 17px/1.35 Inter,sans-serif;letter-spacing:0;color:var(--asc-cream)}
 .lot-map-page .paper-docket :is(#paperExplain,.paper-utility p){font-size:15px;color:var(--asc-soft)}
 .lot-map-page .paper-docket .paper-source{color:var(--asc-dim);font-weight:400}
 .lot-map-page .paper-docket .paper-utility{border-color:var(--asc-rule)}

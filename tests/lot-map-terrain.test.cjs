@@ -17,5 +17,5 @@ test("contour geometry is computed once per immutable grid and frame, invalidate
  for(let i=0;i<20;i++)assert.equal(f(s,t,T),a);assert.equal(calls,1);s.frame[0]=2;assert.notEqual(f(s,t,T),a);assert.equal(calls,2);t.grid={};f(s,t,T);assert.equal(calls,3);
 });
 test("zero elevation is valid in a map-selected grid, missing value is not",()=>{
- const f=vm.runInNewContext(e.slice(e.indexOf("function terrainCellFeet("),e.indexOf("async function fetchTerrain(site)"))+"\nterrainCellFeet",{FT:3.28084});assert.equal(f(0,true),0);assert.ok(Number.isNaN(f(-9999,true)));assert.ok(Number.isNaN(f(NaN,true)));assert.equal(f(1,true),3.28084);
+ const f=vm.runInNewContext(e.slice(e.indexOf("function terrainCellFeet("),e.indexOf("async function fetchTerrain("))+"\nterrainCellFeet",{FT:3.28084});assert.equal(f(0,true),0);assert.ok(Number.isNaN(f(-9999,true)));assert.ok(Number.isNaN(f(NaN,true)));assert.equal(f(1,true),3.28084);
 });
