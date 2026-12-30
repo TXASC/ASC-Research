@@ -68,6 +68,13 @@ const SAMPLE_CHECKS = {
 // checks that failed, or came back with a part missing
 function checksMissed(s){ const X = s._checks || {}; return ["flood2","water","septic","rrc"].filter(k => { const c = X[k]; if(!c || c.status === "wait" || c.asking) return false;
   return c.status === "fail" || (k === "flood2" ? c.lomr == null : k === "water" ? !c.water || !c.sewer || !c.districts : k === "rrc" ? c.pipes == null : false); }); }
+// a second ask fills gaps; it never drops a record that was already read
+function checkMerge(had, now){ const out = {...now}; if(!had) return out;
+  for(const k of Object.keys(had)) if(out[k] == null && had[k] != null) out[k] = had[k];
+  if(now.lomr == null && had.lomr != null) out.lomrs = had.lomrs;
+  if(now.pipes == null && had.pipes != null) out.ops = had.ops;
+  if(had.wells > now.wells){ out.wells = had.wells; out.orphan = had.orphan; }
+  return out; }
 async function runChecks(s, only){
   if(!s || (s._checks && !only)) return; const X = only ? s._checks : s._checks = {status:"wait"}; s.extra = s.extra || {};
   if(s.sample){ const d = SAMPLE_CHECKS[s.sampleId] || SAMPLE_CHECKS.ind;
@@ -95,8 +102,8 @@ async function runChecks(s, only){
   };
   const ask = keys => Promise.all(keys.map(async k=>{ const had = X[k] && X[k].status === "ok" ? X[k] : null; if(had) had.asking = true; else X[k] = {status:"wait"};
     if(only && s === current) renderChecks(s);
-    try { X[k] = {status:"ok", ...(await withTimeout(tasks[k](), k === "septic" ? 45000 : 16000))}; } catch(e){ X[k] = had || {status:"fail", err:String(e.message||e)}; }
-    if(had) had.asking = false;
+    try { X[k] = checkMerge(had, {status:"ok", ...(await withTimeout(tasks[k](), k === "septic" ? 45000 : 16000))}); } catch(e){ X[k] = had || {status:"fail", err:String(e.message||e)}; }
+    X[k].asking = false;
     if(s === current) renderChecks(s); }));
   await ask(only || Object.keys(tasks));
   // map screens: what missed gets one more try by itself

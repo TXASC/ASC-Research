@@ -15,8 +15,11 @@ test("wetlands: two failures, or a cut-off answer, are a failure and never a cle
 test("a read date is given only for a source that answered",()=>{const f=vm.runInNewContext(cut(C,"function readFrom(","const waitBody")+"\nreadFrom",{today:()=>"Dec 30, 2026",Date});
  const s={mapSelected:true};assert.equal(f(s,[["A",{status:"ok"}],["B",{status:"fail"}],["C",{status:"wait"}]]),"A, read Dec 30, 2026. C: still reading. B: not read this time.");
  assert.equal(f({},[["A",{status:"fail"}]]),"A, read Dec 30, 2026.")});
-test("half-read site checks count as missing",()=>{const f=vm.runInNewContext(cut(C,"function checksMissed(","async function runChecks(")+"\nchecksMissed",{});
+test("half-read site checks count as missing",()=>{const f=vm.runInNewContext(cut(C,"function checksMissed(","// a second ask")+"\nchecksMissed",{});
  assert.equal(f({_checks:{flood2:{status:"ok",lomr:null},water:{status:"ok",water:[],sewer:null,districts:[]},septic:{status:"fail"},rrc:{status:"ok",pipes:0}}}).join(),"flood2,water,septic");
  assert.equal(f({_checks:{flood2:{status:"wait"}}}).join(),"")});
+test("a retry never drops a record already read",()=>{const f=vm.runInNewContext(cut(C,"function checkMerge(","async function runChecks(")+"\ncheckMerge",{});
+ const w=f({status:"ok",water:["DWU"],sewer:null,districts:[]},{status:"ok",water:null,sewer:["TRA"],districts:null});assert.equal(w.water[0],"DWU");assert.equal(w.sewer[0],"TRA");assert.equal(w.districts.length,0);
+ const r=f({wells:3,orphan:1,pipes:2,ops:["A"]},{wells:2,orphan:0,pipes:null,ops:[]});assert.equal(r.wells,3);assert.equal(r.ops[0],"A")});
 test("one transmission sentence",()=>{for(const s of [E,C])assert.doesNotMatch(s,/A mapped transmission line crosses|A transmission line is mapped close/)});
 test("print: no mid-word breaks, shadows or forced page after the register",()=>{const p=read("lot-print.css");assert.match(p,/box-shadow:none/);assert.match(p,/white-space:nowrap/);assert.match(p,/#lotPrint:not\(\[hidden\]\)[^}]*break-after:auto/);assert.match(read("lot-map.html"),/lot-print\.css\?v=\d+" media="print"/)});
