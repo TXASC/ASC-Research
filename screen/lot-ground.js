@@ -63,6 +63,6 @@ const LotGround=(()=>{
     return live(url,stop.signal).then(make).then(put).finally(()=>{clearTimeout(limit);asking(site,false)})}
   // finer ground waits for the drawing to finish, and stays out of the way once a PDF has been asked for
   async function swap(site,put){while(document.getElementById("lotDraft")&&site===current)await pause(400);const ask=document.getElementById("stageAsk");if(site!==current||site._pdfAsked||(ask&&!ask.hidden))return false;put();return true}
-  if(typeof window!=="undefined")window.addEventListener("beforeprint",()=>{if(typeof current!=="undefined"&&current)current._pdfAsked=true});
+  if(typeof window!=="undefined")window.addEventListener("beforeprint",()=>{if(typeof current!=="undefined"&&current&&!document.body.classList.contains("free-sheet"))current._pdfAsked=true});
   return {read,finer,swap,standIn,live,header,unLZW,unStep,stop:site=>site?._ground?.abort()};
 })();
