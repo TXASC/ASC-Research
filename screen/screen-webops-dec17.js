@@ -72,13 +72,13 @@ const TYPES = [["ind","Industrial"],["dc","Large campus"],["mf","Multifamily"],[
 const STAGES = [["early","Just looking"],["option","Buying it"],["design","Designing or building on it"],["sell","Selling it"],["finance","Financing it"]];
 let TYPE = null, STAGE = "early";
 // test mode: read once, so it survives the address bar rewriting the query; it never goes into share links
-const DRY = true; // Web Ops test on GitHub Pages; no form sends.
+const DRY = !ON_SITE || /[?&]dry=1/.test(location.search); // only txasc.com sends; the staging copy never does
 // ?for= : which service page sent the visitor (sets the quote type and the hero line)
 const FOR_MAP = {alta:["alta","an ALTA/NSPS survey"], topo:["topo","a topographic survey"], boundary:["boundary","a boundary survey"], construction:["construction","construction staking"],
   platting:["platting","a plat or replat"], ec:["elevation","an Elevation Certificate"], elevation:["elevation","an Elevation Certificate"], capture:["topo","aerial mapping"]};
 const FOR = (()=>{ const k = (new URLSearchParams(location.search).get("for")||"").toLowerCase(); return FOR_MAP[k] ? k : null; })();
 // Google Analytics events, only when the site has GA4 loaded. No names, emails, phones or addresses are sent.
-function track(){} // Review route: never emit production analytics.
+function track(name, p){ if(DRY) return; try { const g = window.gtag; if(typeof g === "function") g("event", name, Object.assign({tool:"site_screen", entry:FOR||"direct"}, p||{})); } catch(_){} }
 function acreBand(a){ return a == null ? "none" : a < 1 ? "<1" : a < 5 ? "1-5" : a < 20 ? "5-20" : a < 100 ? "20-100" : "100+"; }
 
 /* ===== Helpers ===== */
@@ -1502,6 +1502,7 @@ function notesColumn(s, T){
   head("SOURCES AND DATES"); widen();
   const lid = t && t.grid && t.grid.lidar;
   const gn = [
+    "This is not a boundary survey and should not be used as such.",
     "Prepared from public data on " + today() + ". No field work; nothing shown was located on the ground.",
     "Tract lines: county appraisal mapping (TxGIO StratMap), drawn for tax purposes. They can be off by tens of feet. A boundary survey sets the lines.",
     t && t.status==="ok" ? `Contours: USGS 3DEP ${t.grid.standIn?"10 m national elevation":s.mapSelected?"public elevation grid":"public lidar"}${lid&&lid.project&&!s.sample?` (${lid.project}${lid.end?", "+yrs(lid.start,lid.end):""})`:""}, ${s._contourIv||"–"}-ft interval, approximate.` : t && t.status==="wait" ? (s._drafting ? "" : "Contours: public lidar was still loading when this sheet was drawn.") : "Contours: public lidar was not available for this sheet.",

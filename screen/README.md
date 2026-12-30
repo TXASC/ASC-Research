@@ -10,6 +10,7 @@ The free public-record screen for Texas land, live at txasc.com/site-screen. Sta
 | `screen.css` | Styles. The "Field Notes theme" block at the end matches the /tools/ pages. |
 | `lot-quote.js`, `lot-quote.css` | Lot map only: shows the quote and packet forms one short part at a time. Every field is still asked and sent the same way. |
 | `embed/build.py` | Builds the Webflow embed (`fragment.html`, `head.html`, `foot.html`, `screen-embed.css`) for a pinned commit. |
+| `embed/build_lot.py` | Builds the txasc.com embed of the lot map (`lot-fragment.html`, `lot-head.html`, `lot-foot.html`, `lot-embed.css`). Run it with the commit SHA to pin. Rerun it with no SHA after any change to `lot-map.html` or its styles, or its test fails. |
 | `q/build.py` | Single-question and county pages (noindex preview). |
 | `TERMS-DRAFT.md` | Terms of use draft for attorney review. Not linked anywhere yet. |
 

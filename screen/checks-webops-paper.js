@@ -240,7 +240,7 @@ function checksFor(s){
           + `<ul class="chk-list"><li>No zoning. The county handles platting, floodplain and septic.</li>`
           + (etj && nr.mi <= 5 ? `<li>May be in the ${esc(nr.nearest)} ETJ (city platting rules). Check the city's ETJ map.</li>`
             + (LPA_CITY.test(nr.nearest||"") ? `<li>${esc(nr.nearest)} also has limited-purpose annexation areas. Ask the city.</li>` : "")
-            + `<li>Leaving an ETJ takes a petition with a metes and bounds description.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : `<li>No city within 5 miles, so no ETJ likely.</li>`)
+            + `<li>Leaving an ETJ takes a petition with a metes and bounds description.</li>` : nr && nr.status === "wait" ? `<li class="muted">Looking for the nearest city…</li>` : nr && nr.status === "ok" ? `<li>No city within 5 miles, so no ETJ likely.</li>` : `<li>The nearest-city lookup didn't answer, so an ETJ isn't ruled out. Ask the county.</li>`)
           + `</ul>`; }
       const platted = r.platted || r.lot || r.block || r.plat || /\b(LOT|BLK|BLOCK|ADDN|ADDITION|SUBD\w*|ESTATES|PHASE|PLAT)\b/i.test(s.legal||"");
       b += `<p class="chk-sub"><b>Plat:</b> ${s.legal ? (platted ? `Reads as platted ("${esc(String(s.legal).slice(0,60))}").` : `Reads as acreage with no plat named ("${esc(String(s.legal).slice(0,60))}"). Dividing it usually needs a plat.`) : "No legal description on the roll."}</p>`
