@@ -25,7 +25,7 @@ test("a split record keeps its ID, moves the roll acreage off the piece, and nev
 test("an ordinary lot is untouched", () => { const p = {oid:"1", legalAcres:1, ringsLL:[box(0,0)]}; assert.equal(splitPieces(p)[0], p); });
 test("the page's scripts parse together: no name is declared twice", () => {
   const dir = path.join(__dirname, "../screen"), html = fs.readFileSync(path.join(dir, "lot-map.html"), "utf8");
-  const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).filter(f => !f.includes("vendor/"));
+  const files = [...html.matchAll(/<script (?:type="lot-later" )?src="([^"?]+)/g)].map(m => m[1]).filter(f => !f.includes("vendor/"));
   assert.ok(files.length >= 5); new vm.Script(files.map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n;\n"));
 });
 test("an island inside a hole is its own piece, unless it touches the land around it", () => {

@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,"../screen",f),"utf8"),engine=
 const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 
 test("the map opens on all of Texas, before the screening engine loads",()=>{
-  const order=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1].split("/").pop());
+  const order=[...html.matchAll(/<script (?:type="lot-later" )?src="([^"?]+)/g)].map(m=>m[1].split("/").pop());
   assert.deepEqual(order.slice(0,2),["leaflet.js","lot-open.js"]);
   const box=JSON.parse(/TEXAS=(\[\[.*?\]\])/.exec(read("lot-open.js"))[1]);
   assert(box[0][0]<=25.85&&box[0][1]<=-106.64&&box[1][0]>=36.5&&box[1][1]>=-93.52);

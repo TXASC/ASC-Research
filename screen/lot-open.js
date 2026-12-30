@@ -17,5 +17,28 @@ window.LotOpen=(()=>{
   // a soft, coarse picture sits under the sharp one, so a pan never opens onto a blank map
   tiles("World_Imagery",{pane:pane("lot-under",202),minZoom:15,maxNativeZoom:14,keepBuffer:2}).addTo(map);
   aerial.addTo(map);
-  return {map,aerial,tiles,pane,texas,refit(){if(home)texas()}};
+
+  /* ---- the rest of the page: the screening engine and the report. They are 200 KB, and on a slow phone they used to
+     compete with the first map pictures. They start once Texas is on the screen, or at the first touch, whichever is sooner. ---- */
+  const waiting=[],held=[];let started=false,up=false,spot=null;
+  // late files sit beside this script, wherever the page itself is; full addresses pass through unchanged
+  const HERE=document.currentScript?.src||location.href,at=u=>new URL(u,HERE).href;
+  function lateCss(l){l.href=at(l.getAttribute("href"));l.rel="stylesheet"}
+  function ready(f){up?f():waiting.push(f)}
+  function rest(){if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",rest,{once:true});return}if(started)return;started=true;   // the list of files is below this one
+    const done=n=>new Promise((yes,no)=>{n.onload=yes;n.onerror=no}),jobs=[];
+    for(const l of document.querySelectorAll('link[rel="lot-later"]')){jobs.push(done(l).catch(()=>{}));lateCss(l)}
+    for(const s of document.querySelectorAll('script[type="lot-later"]')){const n=document.createElement("script");n.async=false;jobs.push(done(n).catch(()=>{}));n.src=at(s.getAttribute("src"));s.replaceWith(n)}
+    Promise.all(jobs).then(()=>{if(!window.LotMap){release();el("lotStatus").textContent="The page didn't finish loading. Reload to try again.";return}up=true;for(const f of waiting)try{f()}catch(e){setTimeout(()=>{throw e})}replay()})}
+  // a tap or a search made before the engine is here is kept, and done as soon as it is
+  function hold(e){if(up)return;const form=e.type==="submit",n=form?e.target:e.target.closest?.('button,summary,a[href^="#"]');if(!n||n.closest(".leaflet-control,.skip"))return;
+    e.preventDefault();e.stopImmediatePropagation();held[0]=form?()=>n.requestSubmit():()=>n.click();rest()}
+  function release(){for(const k of ["click","submit"])document.removeEventListener(k,hold,true);map.off("click",mark)}
+  function replay(){release();if(el("loc").value)el("loc").dispatchEvent(new Event("input"));if(held[0])held[0]();else if(spot)map.fire("click",{latlng:spot})}
+  const mark=e=>{spot=e.latlng;rest()};
+  for(const k of ["click","submit"])document.addEventListener(k,hold,true);map.on("click",mark);
+  for(const k of ["pointerdown","keydown","focusin"])addEventListener(k,rest,{once:true,passive:true});
+  if(/[?&](loc|sketch)=/.test(location.search))rest();   // someone was sent a site: the sheet is what they came for
+  else{aerial.once("load",()=>requestAnimationFrame(()=>setTimeout(rest,60)));setTimeout(rest,6000)}
+  return {map,aerial,tiles,pane,texas,ready,refit(){if(home)texas()}};
 })();
