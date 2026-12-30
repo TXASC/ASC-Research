@@ -2162,13 +2162,13 @@ function quoteFindings(s){ if(!s || !s.layers) return []; const L = s.layers, ou
   const g = s.extra && s.extra.gov; if(g && g.etj && g.etj.status==="ok" && g.etj.name && !(j && j.status==="ok" && j.name)) out.push(`about ${fmt(g.etj.mi,1)} mi from ${g.etj.name} city limits (possible ETJ)`);
   return out.slice(0,7); }
 function openQuote(from, need){ QFROM = from || "link"; const sec = $("#quote"); sec.hidden = false; $("#qForm").hidden = false; $("#qDone").hidden = true;
-  fillQuote(need); qGo(1); sec.scrollIntoView({behavior:"smooth", block:"start"}); if(current) quoteHandoff();
+  fillQuote(need); qGo(1); window.LotQuote?.open(need); sec.scrollIntoView({behavior:"smooth", block:"start"}); if(current) quoteHandoff();
   // keyboard and screen-reader users land in the form that just opened
-  setTimeout(() => { const f = sec.querySelector('.q-step:not([hidden]) input:not([type=hidden]), .q-step:not([hidden]) select, .q-step:not([hidden]) textarea'); try { (f || sec).focus({preventScroll:true}); } catch(_){} }, 450);
+  if(!window.LotQuote) setTimeout(() => { const f = sec.querySelector('.q-step:not([hidden]) input:not([type=hidden]), .q-step:not([hidden]) select, .q-step:not([hidden]) textarea'); try { (f || sec).focus({preventScroll:true}); } catch(_){} }, 450);
   track("quote_open", {from:QFROM, county:current&&current.county||"none", acres_band:current&&!current.pin?acreBand(current.acres):"none"}); }
 function resetQuote(){ const sec = $("#quote"); if(!sec) return; sec.hidden = true; const f = $("#qForm"); if(f){ f.reset(); f.hidden = false; } $("#qDone").hidden = true; QSTEP = 1; }
 function fillQuote(need){ const s = current, f = $("#qForm");
-  $("#qFor").innerHTML = s ? `For: <b>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</b>${!s.pin?` · ${esc(s.sample?acTxt(s.acres)+" ac":acreLine(s))}`:""}${s.county?` · ${esc(titleCase(s.county))} County`:""} <a href="#console" class="q-edit">Screen a different site</a>` : `No site screened yet. <a href="#console" class="q-edit">Screen one first</a>, or describe it in step 3.`;
+  $("#qFor").innerHTML = s ? `For: <b>${esc(s.sample ? s.title + " (sample)" : headTitle(s))}</b>${!s.pin?` · ${esc(s.sample?acTxt(s.acres)+" ac":acreLine(s))}`:""}${s.county?` · ${esc(titleCase(s.county))} County`:""} <a href="#console" class="q-edit">Screen a different site</a>` : `No site screened yet. <a href="#console" class="q-edit">Screen one first</a>, or describe it in ${window.LotQuote?"the note":"step 3"}.`;
   const fs = s ? quoteFindings(s) : []; $("#qFrom").hidden = !fs.length; $("#qFrom").textContent = fs.length ? "From your screen: " + fs.join(" · ") : "";
   const sug = need || suggestedNeed(s);
   $("#qNeed").innerHTML = NEEDS.map(([k,l])=>`<label class="q-opt"><input type="radio" name="need" value="${k}"${k===sug?" checked":""}><span>${esc(l)}${k===sug && !need?` <i>suggested from your screen</i>`:""}</span></label>`).join(""); updAlta();
@@ -2177,8 +2177,11 @@ function fillQuote(need){ const s = current, f = $("#qForm");
   if(showTract && s.confirm){ const r = f.querySelector(`input[name="tract"][value="${s.confirm}"]`); if(r) r.checked = true; }
   try { const c = JSON.parse(sessionStorage.getItem("asc_contact")||"null"); if(c) ["name","email","phone","company"].forEach(k=>{ if(c[k] && !f.elements[k].value) f.elements[k].value = c[k]; }); } catch(_){} }
 function qGo(n){ QSTEP = n; document.querySelectorAll("#qForm .q-step").forEach(x=>{ x.hidden = +x.dataset.step !== n; });
-  $("#qCount").textContent = `Step ${n} of 4`; $("#qBack").hidden = n===1; $("#qNext").hidden = n===4; $("#qSend").hidden = n!==4; $("#qErr").hidden = true;
-  if(n===4) $("#qReview").innerHTML = qReviewHTML(); track("quote_step", {step:n}); }
+  const qc = $("#qCount"), rv = $("#qReview"); if(qc) qc.textContent = `Step ${n} of 4`; $("#qBack").hidden = n===1; $("#qNext").hidden = n===4; $("#qSend").hidden = n!==4; $("#qErr").hidden = true;
+  if(n===4 && rv) rv.innerHTML = qReviewHTML(); window.LotQuote?.paint(); track("quote_step", {step:n}); }
+/* a step marked data-only="alta" is passed over unless that survey is picked */
+const qStep = n => document.querySelector(`#qForm .q-step[data-step="${n}"]`);
+function qTurn(n, by){ const need = qData().need; do n += by; while(n > 1 && n < 4 && qStep(n).dataset.only && qStep(n).dataset.only !== need); return Math.max(1, Math.min(4, n)); }
 const TABLE_A = [["1","Monuments set or found at the corners"],["2","Street address"],["3","Flood zone from the FEMA map"],["4","Gross land area"],["6","Zoning information the lender supplies"],["7a","Building outside dimensions"],["7b1","Building square footage"],["7c","Building height"],["8","Visible features (signs, paving, fences)"],["9","Parking spaces and striping"],["11a","Utilities from plans and surface marks"],["11b","Utilities with a locate request"],["13","Adjoining owners' names"],["14","Distance to the nearest intersecting street"],["16","Signs of recent earth moving"],["17","Proposed street right-of-way changes"],["18","Wetland flags placed by a consultant"],["19","Off-site easements"]];
 function qData(){ const fd = new FormData($("#qForm")), d = Object.fromEntries(fd.entries()); d.records = !!d.records; d.table_a = fd.getAll("ta"); delete d.ta; return d; }
 function updAlta(){ const v = ($("#qForm").querySelector('input[name="need"]:checked')||{}).value, box = $("#qAlta"); if(box) box.hidden = v !== "alta"; }
@@ -2194,11 +2197,12 @@ function qReviewHTML(){ const d = qData(), s = current, fs = s ? quoteFindings(s
     + row("Contact", esc([d.name, d.email, d.phone, d.company].filter(Boolean).join(" · ")))
     + row("Note", d.note ? esc(d.note) : ""); }
 function qCheck(n){ const d = qData(), err = $("#qErr"), say = m => { err.textContent = m; err.hidden = false; return false; };
-  if(n===1 && !d.need) return say("Pick the survey you need, or Not sure.");
-  if(n===2 && current && !current.sample && !current.pin && !d.tract) return say("Please tell us whether this is the tract you mean, so nobody scopes the wrong land.");
-  if(n===3 && (!d.name || !validEmail(d.email))) return say("Please add your name and a valid email. Phone is optional.");
+  const has = k => !!qStep(n).querySelector(`[name="${k}"]`); // each step checks the fields it holds
+  if(has("need") && !d.need) return say("Pick the survey you need, or Not sure.");
+  if(has("tract") && current && !current.sample && !current.pin && !d.tract) return say("Please tell us whether this is the tract you mean, so nobody scopes the wrong land.");
+  if(has("name") && (!d.name || !validEmail(d.email))) return say("Please add your name and a valid email. Phone is optional.");
   return true; }
-async function sendQuote(e){ e.preventDefault(); if(QSTEP !== 4) return; const d = qData(), err = $("#qErr"); err.hidden = true;
+async function sendQuote(e){ e.preventDefault(); if(QSTEP !== 4 || !qCheck(4)) return; const d = qData(), err = $("#qErr"); err.hidden = true;
   if(current && d.tract) current.confirm = d.tract;
   const row = buildRequest(d, "quote"); if(row.error){ err.textContent = row.error; err.hidden = false; return; }
   const btn = $("#qSend"); btn.disabled = true; btn.textContent = "Sending…";
@@ -2209,8 +2213,8 @@ async function sendQuote(e){ e.preventDefault(); if(QSTEP !== 4) return; const d
   } catch(ex){ err.innerHTML = `The request didn't go through. Please email <a href="mailto:surveytx@txasc.com?subject=${encodeURIComponent("Survey quote: "+(current?current.title:"site"))}&body=${encodeURIComponent((current?shareURL(current)+"\n\n":"")+(d.note||""))}">surveytx@txasc.com</a> or call (469) 317-0250.`; err.hidden = false; }
   finally { btn.disabled = false; btn.textContent = "Send the request"; } }
 function initQuote(){ const f = $("#qForm"); if(!f) return;
-  $("#qNext").addEventListener("click", ()=>{ if(qCheck(QSTEP)) qGo(QSTEP+1); });
-  $("#qBack").addEventListener("click", ()=>qGo(Math.max(1, QSTEP-1)));
+  $("#qNext").addEventListener("click", ()=>{ if(qCheck(QSTEP)) qGo(qTurn(QSTEP, 1)); });
+  $("#qBack").addEventListener("click", ()=>qGo(qTurn(QSTEP, -1)));
   $("#qStages").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; setStage(b.dataset.k); document.querySelectorAll("#qStages .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.k===STAGE))); });
   f.addEventListener("submit", sendQuote);
   $("#qTableA").innerHTML = TABLE_A.map(([k,l])=>`<label class="check"><input type="checkbox" name="ta" value="${k}"> <b>${k}</b> ${esc(l)}</label>`).join("");

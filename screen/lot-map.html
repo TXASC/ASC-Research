@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="lot-report.css?v=3">
 <link rel="stylesheet" href="lot-draft.css?v=2">
 <link rel="stylesheet" href="lot-brand.css?v=1">
+<link rel="stylesheet" href="lot-quote.css?v=1">
 <link rel="stylesheet" href="lot-phone.css?v=4" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
 </head>
 <body class="lot-map-page lot-browse">
@@ -310,6 +311,7 @@
           <p class="pf-h">Download the packet (PDF)</p>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
           <p class="pf-gap" id="pfGap" hidden></p>
+          <div class="pf-part" id="pfAbout">
           <fieldset class="pf-chips" id="stageSet">
             <legend>Where are you with this site?</legend>
             <div class="chip-row" id="stages"></div>
@@ -319,20 +321,30 @@
             <div class="chip-row" id="types"></div>
           </fieldset>
           <p class="pf-rec" id="pfRec" hidden></p>
+          <button class="btn btn-red btn-lg" type="button" id="pfNext">Next</button>
+          </div>
+          <div class="pf-part" id="pfWho" hidden>
+          <p class="pf-q" id="pfWhoH" tabindex="-1">Who is it for?</p>
           <div class="pf-grid">
-            <label>Name<input name="name" type="text" autocomplete="name" required></label>
-            <label>Email<input name="email" type="email" autocomplete="email" required></label>
-            <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
-            <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
-            <label>Your role <span class="opt">optional</span>
+            <label class="wide">Name<input name="name" type="text" autocomplete="name" required></label>
+            <label class="wide">Email<input name="email" type="email" autocomplete="email" required></label>
+            <label class="wide">Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
+          </div>
+          <details class="q-more" id="pfExtra"><summary>Add your company or role <span class="opt">optional</span></summary>
+          <div class="pf-grid">
+            <label class="wide">Company<input name="company" type="text" autocomplete="organization"></label>
+            <label class="wide">Your role
               <select name="role">
                 <option value="">Choose one</option>
                 <option>Land broker</option><option>Developer or acquisitions</option><option>Site selector or adviser</option><option>Landowner</option><option>Economic development</option><option>Civil engineer</option><option>Lender or title</option><option>Other</option>
               </select>
             </label>
-            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
           </div>
+          </details>
           <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
+          <button class="linkbtn pf-back" type="button" id="pfBack">Back</button>
+          </div>
           <p class="pf-fine">We email you only about this site. Nothing is shared or sold. Want a survey instead? <a href="#quote" class="toQuote">Request a quote</a>.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
@@ -342,7 +354,7 @@
           <ol class="next">
             <li><strong>Download it now.</strong> Save the sheet and the brief as a PDF to forward to your team.</li>
             <li><strong>Review only.</strong> Nothing was sent to ASC or <span id="doneEmail">your email</span>.</li>
-            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a> in four short steps.</li>
+            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a>.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
           <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
@@ -368,29 +380,32 @@
 
 <section class="quote" id="quote" hidden aria-labelledby="qH" tabindex="-1">
   <div class="wrap quote-in">
-    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2><p class="q-count" id="qCount">Step 1 of 4</p></div>
+    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2></div>
     <p class="q-for" id="qFor"></p>
-    <p class="q-from" id="qFrom" hidden></p>
+    <ul class="q-sofar" id="qSoFar" aria-label="Your answers so far" hidden></ul>
     <form id="qForm" novalidate>
+      <div class="q-line" aria-hidden="true"><i id="qLine"></i></div>
       <fieldset class="q-step" data-step="1">
-        <legend>What do you need?</legend>
+        <legend id="qNeedH" tabindex="-1">What do you need?</legend>
         <div class="q-opts" id="qNeed"></div>
-        <label class="check"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
-        <div class="q-alta" id="qAlta" hidden>
-          <p class="q-sub">Lender and title kit</p>
-          <p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
-          <div class="q-ta" id="qTableA"></div>
-          <p class="q-sub">Is there an earlier survey of this land?</p>
+      </fieldset>
+      <fieldset class="q-step" data-step="2" data-only="alta" hidden>
+        <legend tabindex="-1">Is there an earlier survey of this land?</legend>
+        <div id="qAlta">
           <div class="chip-row">
             <label class="chip-r"><input type="radio" name="prior" value="yes"><span>Yes, I have a copy</span></label>
             <label class="chip-r"><input type="radio" name="prior" value="seller"><span>The seller may have one</span></label>
             <label class="chip-r"><input type="radio" name="prior" value="no"><span>No or not sure</span></label>
           </div>
-          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first; if they need a new one, we're here.</p>
+          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first.</p>
+          <details class="q-more"><summary>Add your lender's Table A list <span class="opt">optional</span></summary>
+            <p class="q-hint">Check the ALTA/NSPS items your lender or title company asked for, or skip it and we'll ask.</p>
+            <div class="q-ta" id="qTableA"></div>
+          </details>
         </div>
       </fieldset>
-      <fieldset class="q-step" data-step="2" hidden>
-        <legend>Where are you with this site?</legend>
+      <fieldset class="q-step" data-step="3" hidden>
+        <legend tabindex="-1">Where are you with this site?</legend>
         <div class="chip-row" id="qStages"></div>
         <p class="q-sub" id="qTractH">Is this the tract you mean?</p>
         <div class="chip-row" id="qTract">
@@ -399,24 +414,27 @@
           <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
           <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
         </div>
+        <label class="check q-records"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
       </fieldset>
-      <fieldset class="q-step" data-step="3" hidden>
-        <legend>How do we reach you?</legend>
+      <fieldset class="q-step" data-step="4" hidden>
+        <legend tabindex="-1">How do we reach you?</legend>
         <div class="pf-grid">
           <label>Name<input name="name" type="text" autocomplete="name" required></label>
           <label>Email<input name="email" type="email" autocomplete="email" required></label>
-          <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
-          <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
-          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+          <label class="wide">Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
         </div>
-      </fieldset>
-      <fieldset class="q-step" data-step="4" hidden>
-        <legend>Review and send</legend>
-        <dl class="q-review" id="qReview"></dl>
+        <details class="q-more" id="qExtra"><summary>Add your company or a note <span class="opt">optional</span></summary>
+          <div class="pf-grid">
+            <label class="wide">Company<input name="company" type="text" autocomplete="organization"></label>
+            <label class="wide">Note<textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+          </div>
+        </details>
+        <details class="q-more q-facts"><summary>What we send from your screen</summary><p class="q-from" id="qFrom" hidden></p></details>
       </fieldset>
       <p class="notice" id="qErr" role="alert" hidden></p>
       <div class="q-nav">
         <button class="btn btn-line" type="button" id="qBack" hidden>Back</button>
+        <button class="btn btn-line" type="button" id="qOther" hidden>Something else</button>
         <button class="btn btn-red" type="button" id="qNext">Next</button>
         <button class="btn btn-red" type="submit" id="qSend" hidden>Send the request</button>
       </div>
@@ -525,7 +543,7 @@
 
 <script src="checks-webops-paper.js?v=8"></script>
 <script src="lot-ground.js?v=1"></script>
-<script src="screen-webops-dec17.js?v=20"></script>
+<script src="screen-webops-dec17.js?v=21"></script>
 <script src="paper-review.js?v=5"></script>
 <script src="../grade/vendor/leaflet.js"></script>
 <script src="vendor/polygon-clipping-0.15.7.min.js"></script>
@@ -534,5 +552,6 @@
 <script src="lot-report.js?v=2"></script>
 <script src="lot-draft.js?v=2"></script>
 <script src="lot-phone.js?v=1"></script>
+<script src="lot-quote.js?v=1"></script>
 </body>
 </html>

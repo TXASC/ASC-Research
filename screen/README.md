@@ -8,6 +8,7 @@ The free public-record screen for Texas land, live at txasc.com/site-screen. Sta
 | `screen.js` | Parcel match, layers, sheet, terrain model, brief, packet PDF, the 4-step quote and tracking. |
 | `checks.js` | Site checks: flood beyond the FEMA line, water/sewer/septic, who governs the land (city, ETJ, county, plat), access/owner/ag status, oil and gas, the dirt estimate, the due diligence checklist, the "Site screened" card and the watch preview. Loaded before `screen.js`. |
 | `screen.css` | Styles. The "Field Notes theme" block at the end matches the /tools/ pages. |
+| `lot-quote.js`, `lot-quote.css` | Lot map only: shows the quote and packet forms one short part at a time. Every field is still asked and sent the same way. |
 | `embed/build.py` | Builds the Webflow embed (`fragment.html`, `head.html`, `foot.html`, `screen-embed.css`) for a pinned commit. |
 | `q/build.py` | Single-question and county pages (noindex preview). |
 | `TERMS-DRAFT.md` | Terms of use draft for attorney review. Not linked anywhere yet. |
