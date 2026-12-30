@@ -78,14 +78,14 @@ window.LotReport=(()=>{
     el("rpLotsH").textContent=rows.length===1?"The lot":`The ${rows.length} lots`;
     list.innerHTML=rows.map((r,i)=>{const [id,county,addr,legal,ac]=[...r.cells].map(c=>esc(c.textContent));return `<li${i>5?' class="rp-extra"':""}><svg viewBox="${vb}" aria-hidden="true">${all}${area(shape(s.parcels[i]),"rgba(207,52,59,.55)","#ffd9c9",2)}</svg><div><h3>${addr}</h3><p class="rp-ac">${ac} <span>acres ±</span></p><p>${legal}</p><p class="rp-id">${county} County · ID ${id}</p></div></li>`}).join("");
     const more=el("rpLotsMore");more.hidden=rows.length<7;more.textContent=`Show all ${rows.length} lots`;list.classList.remove("rp-all")}
-  function sheetPreview(s){if(!sheetSeen||!s._settled)return;const k=[s.id,!!aerial(s),Object.entries(s.layers).map(([n,l])=>n+l?.status),document.body.classList.contains("owners-open")].join();if(done.sheet===k)return;done.sheet=k;try{drawSheet(s,el("rpSheet"))}catch(_){el("rpSheetBox").hidden=true}}
+  function sheetPreview(s){if(!sheetSeen||!s._settled)return;const k=[s.id,!!aerial(s),Object.entries(s.layers).map(([n,l])=>n+l?.status),document.body.classList.contains("owners-open"),JSON.stringify(s.layers.terrain?.grid?.lidar)].join();if(done.sheet===k)return;done.sheet=k;try{drawSheet(s,el("rpSheet"))}catch(_){el("rpSheetBox").hidden=true}}
 
   function sync(s){const on=!!(s&&s.mapSelected&&!s.sample&&!s.pin&&!s.sketch);document.body.classList.toggle("rp-on",on);if(!on){site=null;done={};el("rpLots").hidden=true;return}
     if(site!==s){site=s;done={};el("rpSheet").replaceChildren()}
     const L=s.layers,key=[aerial(s),s.frame.join(),s.parcels.length,...["flood","wet","water","road","adj"].map(k=>L[k]?.status)].join("|");
     if(done.key!==key){done.key=key;done.pics={};for(const k of ["flood","wet","water","governs","access"])try{done.pics[k]=picture(s,k)}catch(_){}
       for(const p of el("checkGrid").querySelectorAll('.chk:not([data-k="dirt"])>.rp-pic'))p.remove()}
-    const t=L.terrain,g=t?.status==="ok"&&t.grid;if(g&&(done.grid!==g||done.small!==phone())){done.grid=g;done.small=phone();try{done.ground=ground(s)}catch(_){done.ground=""}el("checkGrid").querySelector('[data-k="dirt"]>.rp-pic')?.remove()}
+    const t=L.terrain,g=t?.status==="ok"&&t.grid;if(g&&(done.grid!==g||done.small!==phone())){if(done.grid!==g)done.sheet=null;done.grid=g;done.small=phone();try{done.ground=ground(s)}catch(_){done.ground=""}el("checkGrid").querySelector('[data-k="dirt"]>.rp-pic')?.remove()}
     const rows=el("lotPrintRows").textContent;if(done.rows!==rows){done.rows=rows;lotCards(s)}
     if(!watching){watching=true;new MutationObserver(dress).observe(el("checkGrid"),{childList:true});
       el("rpLotsMore").addEventListener("click",e=>{el("rpLotList").classList.add("rp-all");e.currentTarget.hidden=true});
