@@ -1,0 +1,184 @@
+/* txasc.com, applied. Measured on the live home page, Dec 2026: near-black brown ground, cream type, Source Serif 4 at 500
+   for headings, Inter for the rest, red for the action, brass for links only, 1px cream rules, 2px corners, no shadows,
+   no gradients, no glows. Loaded after the other lot-map sheets; phone sizes come after this one. */
+@media screen{
+.lot-map-page{--asc-0:#120d09;--asc-1:#140f0a;--asc-2:#1c1510;--asc-3:#251b13;--asc-cream:#efe4cf;--asc-soft:#c5b6a9;--asc-dim:#b3a28a;--asc-link:#d9b36f;--asc-red:#a01c22;--asc-rule:rgba(239,228,207,.12);--asc-rule2:rgba(239,228,207,.38);--serif:"Source Serif 4",Georgia,serif;background:var(--asc-0);color:var(--asc-cream)}
+
+/* header */
+.lot-map-page .hdr{background:var(--asc-0);border-bottom:1px solid var(--asc-rule);box-shadow:none;backdrop-filter:none}
+.lot-map-page .hdr::after{display:none}
+.lot-map-page .nav a{font-weight:500;color:rgba(239,228,207,.86)}
+.lot-map-page .nav a:is(:hover,[aria-current]){color:var(--asc-cream)}
+.lot-map-page .tel{color:var(--asc-cream)}
+
+/* buttons: one red action, the rest outlined */
+.lot-map-page .btn{border-radius:2px;box-shadow:none;font-weight:600}
+.lot-map-page .btn-red,.lot-map-page #sheetStage .stage-head #btnStagePdf{background:var(--asc-red);border:1px solid transparent;color:var(--asc-cream);box-shadow:none}
+.lot-map-page .btn-red:not(:disabled):not([aria-disabled=true]):hover{background:#b8242b}
+.lot-map-page .btn-line,.lot-map-page .paper-utility #btnShare{background:none;border:1px solid var(--asc-rule2);color:var(--asc-cream);box-shadow:none;border-radius:2px}
+.lot-map-page .btn-line:hover,.lot-map-page .paper-utility #btnShare:hover{border-color:var(--asc-cream);background:none}
+.lot-map-page .btn-line:disabled{border-color:var(--asc-rule);color:var(--asc-dim);opacity:1}
+.lot-map-page #sheetStage .stage-head #btnStagePdf[aria-disabled=true],#lotGenerate:disabled{background:var(--asc-3);border-color:transparent;color:var(--asc-dim)}
+.lot-map-page :is(.linkbtn,.lot-inline,.lot-more){color:var(--asc-link)!important;text-decoration-thickness:1px;text-underline-offset:4px}
+.lot-map-page :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--asc-link);outline-offset:3px}
+
+/* the map */
+.lot-hero::after{content:"";position:absolute;inset:0;z-index:405;pointer-events:none;background:
+ repeating-linear-gradient(90deg,transparent 0 79px,rgba(239,228,207,.55) 79px 80px) 0 0/100% 7px no-repeat,
+ repeating-linear-gradient(90deg,transparent 0 79px,rgba(239,228,207,.55) 79px 80px) 0 100%/100% 7px no-repeat,
+ repeating-linear-gradient(0deg,transparent 0 79px,rgba(239,228,207,.55) 79px 80px) 0 0/7px 100% no-repeat,
+ repeating-linear-gradient(0deg,transparent 0 79px,rgba(239,228,207,.55) 79px 80px) 100% 0/7px 100% no-repeat}
+.lot-search,.lot-selection{background:var(--asc-1)!important;border:1px solid var(--asc-rule)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lot-search{padding:20px 22px 22px}
+.lot-search h1{font:500 32px/1.05 var(--serif);letter-spacing:-.012em;color:var(--asc-cream)}
+.lot-intro{margin:4px 0 14px;font-size:14px;color:var(--asc-soft)}
+.lot-preview{border:0;padding:0;min-height:0;font:500 12px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--asc-dim)}
+.lot-search-top .lot-more{padding:0;font-size:13px}
+.lot-form{min-height:48px;padding:0 0 0 6px;overflow:hidden;background:var(--asc-0);border:1px solid var(--asc-rule2);border-radius:2px;box-shadow:none}
+.lot-form:focus-within{outline:0;border-color:var(--asc-cream)}
+.lot-form svg{stroke:var(--asc-dim)}
+.lot-form .btn{align-self:stretch;min-height:48px;margin:0;padding:0 20px;border:0;border-radius:0 1px 1px 0}
+.lot-selection{width:320px;padding:20px 22px 16px}
+.lot-label{font:500 13px Inter,sans-serif;color:var(--asc-soft)}
+.lot-acres,.lot-selection[data-empty=true] .lot-acres{color:var(--asc-cream);letter-spacing:-.012em}
+.lot-address{color:var(--asc-soft)}
+.lot-selection details{border-top:1px solid var(--asc-rule)}
+.lot-selection summary{color:var(--asc-cream);font-weight:500}
+.lot-list{gap:0}
+.lot-list button{padding:8px 0;border-bottom:1px solid var(--asc-rule);background:none;color:var(--asc-cream)}
+.lot-list button span:last-child{color:var(--asc-soft)}
+#lotGenerate{min-height:50px;font-size:15px;transition:background-color .2s}
+#lotGenerate:not(:disabled):active{transform:none}
+.lot-footnote{color:var(--asc-dim)}
+#lotMap .leaflet-control-zoom,.lot-tools{overflow:hidden;border:1px solid var(--asc-rule)!important;border-radius:2px;background:var(--asc-1)}
+#lotMap .leaflet-control-zoom a,.lot-tools button{background:var(--asc-1);color:var(--asc-cream);border-radius:0;border-color:var(--asc-rule)}
+#lotMap .leaflet-control-zoom a:hover,.lot-tools button:hover{background:var(--asc-3)}
+.lot-tools{gap:0}
+.lot-tools button+button:not([hidden]){border-top:1px solid var(--asc-rule)}
+/* key and hint are one strip, as a legend is */
+.lot-map-key,.lot-hint{height:36px;padding:0 14px;border:0;border-radius:0;background:var(--asc-1);font:400 13px Inter,sans-serif;color:var(--asc-soft)}
+.lot-map-key{bottom:22px;gap:18px;border:1px solid var(--asc-rule)}
+.lot-hint{bottom:58px;border:1px solid var(--asc-rule);border-bottom:0;color:var(--asc-cream)}
+.lot-dot{display:none}
+.lot-map-key i{width:20px;height:0!important;border:0!important;border-top:1.5px solid #ffedcb!important;border-radius:0;background:none!important}
+.lot-map-key .lot-key-selected{border-top:3px solid #ff6255!important}
+#lotMap .leaflet-tooltip:is(.lot-hover,.lot-pin-label){border:1px solid var(--asc-rule);border-radius:2px;background:var(--asc-1);color:var(--asc-cream);font-weight:500}
+.lot-map-page.lot-browse #lotExtras.lot-extras-open{border-color:var(--asc-rule);background:var(--asc-1)}
+.lot-city{border-color:var(--asc-rule2);background:none;color:var(--asc-cream)}
+
+/* the report: plain ground, ruled lines */
+.lot-map-page #sheetStage{background:none!important;box-shadow:none!important}
+.lot-map-page .results{background:var(--asc-0)}
+.lot-map-page .results::before,.lot-map-page .sheet-wrap::after{display:none}
+.lot-map-page #sheetStage .res-title{color:var(--asc-cream);font-weight:500}
+.lot-map-page .res-sub{color:var(--asc-dim)}
+.lot-map-page .res-sub .tag{padding:0;border:0;background:none;font:400 13px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--asc-soft)}
+.lot-map-page #sheetStage[data-map-selected=true] .paper-topic{gap:26px;padding:0;border-bottom:1px solid var(--asc-rule)}
+.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{padding:0 0 1px;border:0;border-radius:0;background:none;color:var(--asc-soft);font:500 15px Inter,sans-serif;box-shadow:none}
+.lot-map-page #sheetStage .paper-topic button:hover{color:var(--asc-cream)}
+.lot-map-page #sheetStage .paper-topic button[aria-pressed=true]{color:var(--asc-cream);font-weight:500;box-shadow:inset 0 -2px var(--asc-red)}
+/* a source that answered needs no light. One that is out, or still reading, gets a short mark */
+.lot-map-page #paperTopic [data-source-state]::after{display:none}
+.lot-map-page #paperTopic [data-source-state=wait]::after,.lot-map-page #paperTopic [data-source-state=fail]::after{display:inline-block;width:9px;height:2px;margin-left:8px;vertical-align:4px;border-radius:0;background:var(--asc-dim);animation:none}
+.lot-map-page #paperTopic [data-source-state=fail]::after{background:#d9784a}
+.lot-status-dock,.lot-status-dock[data-settled=true]{margin:0;border:0;border-radius:0;background:none;min-height:44px}
+.lot-status-dock .lot-status-main{padding:0}
+.lot-status-dock:not([data-settled=true]){padding-bottom:8px}
+.lot-progress-line .lot-readiness{font:400 14px/1.4 Inter,sans-serif;color:var(--asc-soft)}
+.lot-elapsed{color:var(--asc-dim);font-size:12px}
+.lot-progress-track{height:2px;border-radius:0;background:var(--asc-rule)}
+.lot-progress-track i{border-radius:0;background:var(--asc-red)}
+.lot-status-dock button{color:var(--asc-link);font-size:13px}
+.lot-terrain-status{border-color:var(--asc-rule)}
+.lot-terrain-icon{display:none}
+.lot-terrain-status strong,.lot-terrain-status[data-state=ok] strong{color:var(--asc-cream);font-weight:600}
+.lot-terrain-status p{color:var(--asc-soft)}
+.lot-source-list{padding:0 0 8px;border-color:var(--asc-rule)}
+.lot-source-list li{border-color:var(--asc-rule);color:var(--asc-cream)}
+.lot-source-state,.lot-source-list li[data-state=ok] .lot-source-state{color:var(--asc-dim)}
+/* sheet tools */
+.lot-map-page .vb-tabs{gap:0;border:1px solid var(--asc-rule);border-radius:2px}
+.lot-map-page .viewbar .vb-tabs button{min-height:38px;padding:0 16px;border:0;border-radius:0;background:none;color:var(--asc-soft);font:500 14px Inter,sans-serif;box-shadow:none}
+.lot-map-page .viewbar .vb-tabs button[aria-selected=true]{background:var(--asc-3);color:var(--asc-cream)}
+.lot-map-page .viewbar .zoombar{height:40px;border:1px solid var(--asc-rule);border-radius:2px;background:none;box-shadow:none}
+.lot-map-page .zoombar button{border-radius:0;background:none;color:var(--asc-cream)}
+.lot-map-page .zoombar .zlev{color:var(--asc-soft)}
+.lot-map-page .viewbar .linkbtn{font:500 14px Inter,sans-serif}
+.lot-sheet-imagery{padding:0;border:0;font-weight:400;font-size:13px;color:var(--asc-dim)!important}
+.lot-map-page #sheetStage .sheet-wrap{border:0;border-radius:0;box-shadow:none!important}
+.lot-map-page #modelWrap{border-radius:0;border:1px solid var(--asc-rule)}
+/* layer switches read as the sheet's legend: a sample of the line, then its name */
+.lot-map-page #sheetStage .lot-layers{gap:0 26px;padding:8px 0 0}
+.lot-map-page .lot-layers .lyr{gap:9px;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:var(--asc-cream);font:400 14px Inter,sans-serif;box-shadow:none}
+.lot-map-page .lot-layers .lyr i{width:20px;height:3px;border-radius:0}
+.lot-map-page .lot-layers .lyr[aria-pressed=false]{color:var(--asc-dim);opacity:1;text-decoration:line-through;text-decoration-thickness:1px}
+.lot-map-page .lot-layers .lyr[aria-pressed=false] i{opacity:.25}
+.lot-map-page #sheetStage .paper-note{padding:0;border:0;color:var(--asc-dim);font-size:13px}
+/* findings beside the sheet */
+.lot-map-page .paper-docket{padding:0;border-top:0}
+.lot-map-page .paper-docket .paper-overline{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--asc-rule);font:500 15px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--asc-soft)}
+.lot-map-page .paper-docket .paper-measure{color:var(--asc-cream);font:500 44px/1.05 var(--serif);letter-spacing:-.012em}
+.lot-map-page .paper-docket h3{font:600 17px/1.35 Inter,sans-serif;letter-spacing:0;color:var(--asc-cream)}
+.lot-map-page .paper-docket :is(#paperExplain,.paper-utility p){font-size:15px;color:var(--asc-soft)}
+.lot-map-page .paper-docket .paper-source{color:var(--asc-dim);font-weight:400}
+.lot-map-page .paper-docket .paper-utility{border-color:var(--asc-rule)}
+
+/* records */
+.rp-on :is(.checks-head h2,.rp-lots h2,.dd-head h3,.packet-copy h2){font-size:clamp(32px,3.4vw,50px);line-height:1.06;letter-spacing:-.012em}
+.rp-on .chk{border-color:var(--asc-rule);border-radius:3px;padding-inline:26px;padding-bottom:18px}
+.lot-map-page.rp-on .chk[data-k]:is(:hover,.lit){border-color:rgba(239,228,207,.3);box-shadow:none}
+.rp-on .chk>.rp-pic{margin:0 -26px 14px}
+.chk:not([data-k=dirt])>.rp-pic image{filter:saturate(.75)}
+.rp-tint{display:none}
+.rp-on .chk h3{gap:11px;color:var(--asc-soft);font-weight:500}
+.rp-on .chk h3::before{width:20px;height:3px;border-radius:0;box-shadow:none}
+.rp-on .chk .chk-tag{color:var(--asc-dim)}
+.rp-on .chk .chk-big{font-size:clamp(23px,1.9vw,30px)!important;line-height:1.12!important;letter-spacing:-.012em}
+.rp-on .chk .chk-more{border-color:var(--asc-rule)}
+.rp-on .chk[data-k=dirt]{padding:clamp(22px,2.6vw,38px)}
+.rp-on .chk[data-k=dirt] h3{color:var(--asc-cream);font-weight:500}
+.rp-relief svg{border-radius:0}
+.rp-facts div{padding:0;border:0}
+.rp-on .dirt-nums div{padding-left:0}
+.rp-on .dirt-nums div+div{padding-left:22px}
+/* the lots are a ruled schedule, not a wall of cards */
+.rp-lots ul{gap:0 clamp(28px,4vw,64px);border-top:1px solid var(--asc-rule)}
+.rp-lots li{padding:18px 0;border:0;border-bottom:1px solid var(--asc-rule);border-radius:0;background:none}
+.rp-lots li svg{background:var(--asc-2);border-radius:0}
+.rp-lots .rp-ac{color:var(--asc-cream)}
+.rp-on .dd,.rp-on .dd li{border-color:var(--asc-rule)}
+.rp-on .dd label{font-size:16px}
+.rp-on .dd input{width:20px;height:20px;border:1px solid var(--asc-rule2);border-radius:2px}
+.lot-map-page .more{border:0;border-block:1px solid var(--asc-rule);border-radius:0;background:none}
+.lot-map-page .more>summary{padding-inline:0}
+.lot-map-page .more>summary::before{color:var(--asc-link)}
+/* the packet: the sheet lies flat */
+.rp-on .packet{background:#17110c;border-top:1px solid var(--asc-rule)}
+.rp-sheet{margin:36px 0 0;transform:none}
+.rp-sheet::before{display:none}
+.lot-map-page .pk-list li{padding-left:0}
+.lot-map-page .pk-list li::before{display:none}
+.lot-map-page .packet-form{border:1px solid var(--asc-rule);border-radius:3px;background:var(--asc-2);box-shadow:none}
+.lot-map-page .packet-form::before{display:none}
+.lot-map-page .pf-h{font:500 28px/1.1 var(--serif);letter-spacing:-.012em;color:var(--asc-cream)}
+.lot-map-page .pf-site{padding:0 0 14px;border:0;border-bottom:1px solid var(--asc-rule);border-radius:0;background:none;color:var(--asc-soft)}
+.lot-map-page .pf-rec{padding:0;border:0;border-radius:0;background:none;color:var(--asc-soft)}
+.lot-map-page .packet-form :is(input:not([type=checkbox]),select,textarea),.lot-map-page .stage-ask input,.lot-map-page .quote :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border:1px solid rgba(239,228,207,.24);border-radius:2px;background:var(--asc-0);color:var(--asc-cream)}
+.lot-map-page .packet-form .chip{border:1px solid rgba(239,228,207,.24);border-radius:2px;background:none;color:var(--asc-soft);box-shadow:none}
+.lot-map-page .packet-form .chip svg{display:none}
+.lot-map-page .packet-form .chip:is([aria-pressed=true],[aria-checked=true],.on,.sel){border-color:var(--asc-cream);background:var(--asc-cream);color:var(--asc-0)}
+.lot-map-page .stage-ask{border-radius:2px;border-color:var(--asc-rule);background:var(--asc-2);box-shadow:none}
+.lot-map-page .toast{border-radius:2px}
+.lot-map-page .explain{background:#1c1510;border:0}
+.lot-map-page .explain .ex-card{border-radius:3px;box-shadow:none}
+.lot-map-page .quote .q-opt{border-radius:2px}
+.lot-map-page .quote .q-opt:has(:checked){border-color:var(--asc-cream);background:none}
+.lot-map-page .quote .q-opt i{color:var(--asc-dim)}
+.lot-map-page .kept{background:var(--asc-0);border-top:1px solid var(--asc-rule)}
+.lot-map-page .kept::before{display:none}
+.lot-map-page :is(.kept,.explain) :is(h2,h3){color:var(--asc-cream);letter-spacing:-.012em}
+.lot-map-page .kept p{color:var(--asc-soft)}
+.rp-on .packet-copy h2+*{margin-top:12px}
+.lot-map-page .foot{background:#17110c;border-color:var(--asc-rule);color:var(--asc-soft)}
+.lot-map-page .foot a{color:var(--asc-cream)}
+}
