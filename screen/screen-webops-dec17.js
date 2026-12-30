@@ -1599,7 +1599,7 @@ function drawModel(){
   for(const r of s.rings){ r.forEach((p,i)=>{ const z = gridAt(g,p[0],p[1]); const q = pr(p[0],p[1],isNaN(z)?t.min:z+0.5); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
   ctx.stroke();
   if(warm){ ctx.textAlign = "left"; ctx.font = "600 17px Inter, sans-serif"; ctx.fillStyle = "#f1d49e"; ctx.fillText(`${fmt(t.min,0)} to ${fmt(t.max,0)} ft · about ${fmt(t.relief,0)} ft of relief`, 22, 36); }
-  $("#modelCap").textContent = `${s.mapSelected?"Public elevation grid (USGS 3DEP)":"Public lidar surface (USGS 3DEP)"}, vertical exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
+  $("#modelCap").textContent = `${s.mapSelected?"Public elevation grid (USGS 3DEP)":"Public lidar surface (USGS 3DEP)"}, vertically exaggerated 3×, ~${t.cellFt} ft cells${s.layers.flood&&s.layers.flood.status==="ok"&&s.layers.flood.shareSFHA>0.005?"; blue = FEMA-mapped floodplain (approx.)":""}. Drag to turn. Approximate. Not a design topo.`;
 }
 let reviewModelFrame=0,lastReviewModelFrame=0;
 function pauseReviewModel(){MODEL.auto=false;cancelAnimationFrame(MODEL.raf);cancelAnimationFrame(reviewModelFrame);reviewModelFrame=0;const b=$("#lotModelRotate");if(b){b.setAttribute("aria-pressed","false");b.textContent="Rotate"}}
@@ -1618,6 +1618,7 @@ const SURVEYS = {
   staking:{name:"Construction staking and control", key:"construction"},
   none:{name:"Compare first, survey when the site moves forward", key:"unsure"}
 };
+const addName = v => { const n = v.name.replace(/^[A-Z][a-z]/, m=>m.toLowerCase()); return (/^[aeiou]/i.test(n) ? "an " : "a ") + esc(n); };
 function recommend(s){
   const big = s.acres >= 40, type = TYPE || (s.sample ? s.type : null), commercial = ["ind","dc","mf","retail"].includes(type), notes = [];
   let pri = null, add = null, why = "";
@@ -1682,7 +1683,7 @@ function renderBrief(s){ if(s===current) setTimeout(updRec, 0);
     <div class="b-grid">
       <div class="b-card"><h3>What only a survey answers</h3><ul class="ticks">${still.map(x=>`<li>${x}</li>`).join("")}</ul></div>
       <div class="b-card"><p class="eyebrow-dark">The survey that fits</p>
-        <p class="rec-name">${esc(rec.pri.name)}${rec.add?` <span class="opt">then ${esc(rec.add.name.toLowerCase())}</span>`:""}</p>
+        <p class="rec-name">${rec.pri===SURVEYS.none&&rec.add ? `Compare first<span class="opt">, then ${addName(rec.add)} once it's under contract</span>` : `${esc(rec.pri.name)}${rec.add?`<span class="opt">, then ${addName(rec.add)}</span>`:""}`}</p>
         <p class="rec-why">${esc(rec.why)}</p>
         ${rec.notes.length?`<ul class="ticks">${rec.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
         </div>
