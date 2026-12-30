@@ -126,7 +126,7 @@
 /* records */
 .rp-on :is(.checks-head h2,.rp-lots h2,.dd-head h3,.packet-copy h2){font-size:clamp(32px,3.4vw,50px);line-height:1.06;letter-spacing:-.012em}
 .rp-on .chk{border-color:var(--asc-rule);border-radius:3px;padding-inline:26px;padding-bottom:18px}
-.rp-on .chk[data-k]:hover{border-color:rgba(239,228,207,.3)}
+.lot-map-page.rp-on .chk[data-k]:is(:hover,.lit){border-color:rgba(239,228,207,.3);box-shadow:none}
 .rp-on .chk>.rp-pic{margin:0 -26px 14px}
 .chk:not([data-k=dirt])>.rp-pic image{filter:saturate(.75)}
 .rp-tint{display:none}
