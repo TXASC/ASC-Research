@@ -96,18 +96,19 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 #lotBack{margin:18px auto 0;display:block;background:none;color:#d9b36f;border:0;min-height:44px;padding:8px 20px;cursor:pointer;font:600 14px Inter,sans-serif}
 #lotBack[hidden]{display:none}
 #lotMap.leaflet-container{cursor:crosshair;overscroll-behavior:contain;touch-action:none}
+#lotMap.leaflet-container.lot-far{cursor:zoom-in}
 #lotMap.leaflet-container .leaflet-interactive{cursor:pointer!important}
 #lotMap.leaflet-container.leaflet-dragging,#lotMap.leaflet-container.leaflet-dragging .leaflet-interactive,body.leaflet-dragging #lotMap,body.leaflet-dragging #lotMap .leaflet-interactive{cursor:grabbing!important}
 #lotMap .leaflet-tooltip.lot-hover{pointer-events:none;border:1px solid #a98a53;background:#140f0a;color:#efe4cf;border-radius:2px;box-shadow:none;padding:7px 11px;font:600 12px/1.35 Inter,sans-serif}
 #lotMap .leaflet-tooltip.lot-hover:before{border-top-color:#140f0a}
-.lot-search{left:22px;top:18px;width:min(430px,calc(100% - 90px));padding:14px 16px 15px;border-radius:2px;border:1px solid rgba(239,228,207,.14);background:#140f0a;box-shadow:none;backdrop-filter:blur(16px)}
+.lot-search{left:22px;top:18px;width:min(430px,calc(100% - 90px));padding:14px 16px 15px;border-radius:2px;border:1px solid rgba(239,228,207,.14);background:#140f0a;box-shadow:none;}
 .lot-search-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
 .lot-search h1{font-size:27px;line-height:1.1;letter-spacing:-.035em;margin:0}
 .lot-preview{font-size:10px;margin:0;min-height:20px;padding:2px 6px}
 .lot-intro{font-size:13px;margin:0 0 9px;max-width:none;color:#e3d7c3}
 .lot-form{min-height:46px;padding:3px;border-color:rgba(239,228,207,.24);box-shadow:none;border-radius:2px}
 .lot-form .btn{min-height:40px;min-width:63px;padding:6px 13px}
-.lot-selection{width:300px;right:22px;bottom:35px;padding:14px 16px;max-height:61%;border-radius:2px;background:#140f0a;border:1px solid rgba(239,228,207,.24);box-shadow:none;backdrop-filter:blur(14px);overscroll-behavior:contain;scrollbar-width:thin}
+.lot-selection{width:300px;right:22px;bottom:35px;padding:14px 16px;max-height:61%;border-radius:2px;background:#140f0a;border:1px solid rgba(239,228,207,.24);box-shadow:none;overscroll-behavior:contain;scrollbar-width:thin}
 .lot-selection-head{gap:7px}.lot-label{font-size:12px;margin:0 0 3px}.lot-acres{font-size:33px;line-height:1.05}.lot-address{font-size:13px;margin:6px 0 9px}
 .lot-selection details{padding-top:7px;margin:8px 0 9px}.lot-selection summary{min-height:32px}.lot-list{max-height:115px}.lot-footnote{font-size:12px;margin:6px 0 0}
 #lotGenerate{min-height:45px;border-radius:2px;justify-content:center;box-shadow:none;transition:box-shadow 150ms,transform 150ms,background-color 150ms}
@@ -248,14 +249,13 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 #lotReplace:hover{background:#a01c22}
 
 /* cards read as glass over the aerial */
-.lot-search,.lot-selection{background:#140f0a;-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%);box-shadow:none}
+.lot-search,.lot-selection{background:#140f0a;box-shadow:none}
 .lot-selection[data-empty="true"]{background:#140f0a}
 
 /* a new outline draws itself once */
 @media(prefers-reduced-motion:no-preference){
   .lot-trace{stroke-dasharray:1;animation:lotTrace 320ms ease-out both}
   @keyframes lotTrace{from{stroke-dashoffset:1;fill-opacity:0}to{stroke-dashoffset:0}}
-  #lotMap .leaflet-lot-aerial-pane .leaflet-image-layer{transition:opacity 220ms ease-out}
   .lot-map-page #sheet.lot-reveal [data-l]{animation:lotReveal 240ms ease-out both}
   @keyframes lotReveal{from{opacity:.15}}
   .lot-map-page.lot-report #sheetStage:not(:fullscreen){animation:lotSettle 220ms ease-out both!important}

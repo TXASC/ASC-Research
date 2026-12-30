@@ -33,16 +33,16 @@
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="screen.css?v=20261230a">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=2">
-<link rel="stylesheet" href="lot-map.css?v=13">
+<link rel="stylesheet" href="lot-map.css?v=14">
 <link rel="stylesheet" href="lot-report.css?v=4">
-<link rel="stylesheet" href="lot-draft.css?v=2">
+<link rel="stylesheet" href="lot-draft.css?v=3">
 <link rel="stylesheet" href="lot-brand.css?v=2">
 <link rel="stylesheet" href="lot-quote.css?v=1">
-<link rel="stylesheet" href="lot-phone.css?v=5" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-phone.css?v=6" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
 <link rel="stylesheet" href="lot-print.css?v=1" media="print">
 </head>
 <body class="lot-map-page lot-browse">
@@ -50,7 +50,7 @@
 
 <header class="hdr" id="hdr">
   <div class="hdr-in">
-    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
+    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo-sm.webp" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
       <a href="https://www.txasc.com/services">Survey Services</a>
       <a href="https://www.txasc.com/projects">Our Projects</a>
@@ -72,7 +72,7 @@
   <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
     <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">Review copy</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
-    <p class="lot-intro">Search or click any outlined parcel.</p>
+    <p class="lot-intro">Search, or zoom in and click a parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
@@ -97,7 +97,7 @@
   </aside>
 </section>
 <div class="lot-after wrap" id="lotExtras">
-  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo-sm.webp" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
   <nav class="lot-menu-links" aria-label="Menu"><a href="#quote" data-from="menu">Request a survey quote</a><a href="tel:+14693170250">Call (469) 317-0250</a><a href="#shortlist">Your short list</a></nav>
   <p><strong>Explore a known site</strong> <span id="samples"></span></p>
   <button type="button" class="linkbtn" id="bulkToggle">Screen several locations</button>
@@ -525,7 +525,7 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <img src="img/logo.png" alt="Adams Surveying Company" width="130" height="50" loading="lazy">
+      <img src="img/logo-sm.webp" alt="Adams Surveying Company" width="130" height="50" loading="lazy">
       <p>Adams Surveying Company<br>1475 Richardson Drive, Suite 255<br>Richardson, TX 75080</p>
       <p><a href="tel:+14693170250">(469) 317-0250</a><br><a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a></p>
     </div>
@@ -543,17 +543,18 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks-webops-paper.js?v=10"></script>
-<script src="lot-ground.js?v=2"></script>
-<script src="screen-webops-dec17.js?v=22"></script>
-<script src="paper-review.js?v=6"></script>
-<script src="../grade/vendor/leaflet.js"></script>
-<script src="vendor/polygon-clipping-0.15.7.min.js"></script>
-<script src="lot-geometry.js?v=3"></script>
-<script src="lot-map.js?v=14"></script>
-<script src="lot-report.js?v=3"></script>
-<script src="lot-draft.js?v=3"></script>
-<script src="lot-phone.js?v=2"></script>
-<script src="lot-quote.js?v=1"></script>
+<script src="../grade/vendor/leaflet.js" fetchpriority="high"></script>
+<script src="lot-open.js?v=1" fetchpriority="high"></script>
+<script src="checks-webops-paper.js?v=10" fetchpriority="low"></script>
+<script src="lot-ground.js?v=3" fetchpriority="low"></script>
+<script src="screen-webops-dec17.js?v=24" fetchpriority="low"></script>
+<script src="paper-review.js?v=6" fetchpriority="low"></script>
+<script src="vendor/polygon-clipping-0.15.7.min.js" fetchpriority="low"></script>
+<script src="lot-geometry.js?v=3" fetchpriority="low"></script>
+<script src="lot-map.js?v=15" fetchpriority="low"></script>
+<script src="lot-report.js?v=3" fetchpriority="low"></script>
+<script src="lot-draft.js?v=4" fetchpriority="low"></script>
+<script src="lot-phone.js?v=3" fetchpriority="low"></script>
+<script src="lot-quote.js?v=1" fetchpriority="low"></script>
 </body>
 </html>
