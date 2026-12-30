@@ -285,8 +285,8 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-status-dock .lot-source-actions{margin:0;gap:16px}
 .lot-status-dock .lot-progress-line{align-items:center}
 .lot-status-dock .lot-terrain-status{padding:5px 12px}
-.lot-status-dock[data-settled=true]:not([data-open=true]){grid-template-columns:1fr}
-.lot-status-dock[data-settled=true]:not([data-open=true]) .lot-terrain-status,
+.lot-status-dock[data-settled=true]:not([data-expanded=true]){grid-template-columns:1fr}
+.lot-status-dock[data-settled=true]:not([data-expanded=true]) .lot-terrain-status,
 .lot-status-dock[data-settled=true] .lot-progress-track{display:none}
 
 /* zoom sits in the toolbar, never on the drawing */

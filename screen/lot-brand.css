@@ -169,6 +169,11 @@
 .lot-map-page .packet-form .chip:is([aria-pressed=true],[aria-checked=true],.on,.sel){border-color:var(--asc-cream);background:var(--asc-cream);color:var(--asc-0)}
 .lot-map-page .stage-ask{border-radius:2px;border-color:var(--asc-rule);background:var(--asc-2);box-shadow:none}
 .lot-map-page .toast{border-radius:2px}
+.lot-map-page .explain{background:#1c1510;border:0}
+.lot-map-page .explain .ex-card{border-radius:3px;box-shadow:none}
+.lot-map-page .quote .q-opt{border-radius:2px}
+.lot-map-page .quote .q-opt:has(:checked){border-color:var(--asc-cream);background:none}
+.lot-map-page .quote .q-opt i{color:var(--asc-dim)}
 .lot-map-page .kept{background:var(--asc-0);border-top:1px solid var(--asc-rule)}
 .lot-map-page .kept::before{display:none}
 .lot-map-page :is(.kept,.explain) :is(h2,h3){color:var(--asc-cream);letter-spacing:-.012em}
