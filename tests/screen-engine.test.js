@@ -118,13 +118,53 @@ test("TxDOT roads get one try so the OpenStreetMap fallback keeps its time", () 
   assert.match(SRC, /resultRecordCount:1500, f:"json"\}\), \{\}, 9000, \{tries:1\}\)/);
 });
 
+// Dec 11 live audit: junk parcels, ids with trailing decimals, street-less addresses, pins between parcels
+test("appraisal ids lose trailing decimals; placeholder parcels are dropped", () => {
+  const F = load(["normPropId", "realParcel"]);
+  assert.equal(F.normPropId("286998.00000000"), "286998"); assert.equal(F.normPropId("R322826"), "R322826"); assert.equal(F.normPropId(null), null);
+  const ring = [[[0,0],[1,0],[1,1],[0,0]]];
+  assert.equal(F.realParcel({propId:"-1040", ringsLL:ring}), false); assert.equal(F.realParcel({propId:"0", ringsLL:ring}), false);
+  assert.equal(F.realParcel({propId:"158231", ringsLL:ring}), true); assert.equal(F.realParcel({propId:"R322826", ringsLL:ring}), true);
+  assert.equal(!!F.realParcel({propId:"1", ringsLL:[]}), false);
+});
+test("an address with no street is no address", () => {
+  const F = load(["titleCase", "fmtAddr", "cleanSitus"].filter(n => { try { cut(n); return true; } catch(_){ return false; } }));
+  assert.equal(F.cleanSitus("0 TX"), null); assert.equal(F.cleanSitus("0, TX"), null);
+  assert.match(F.cleanSitus("106 N BRECKENRIDGE ST ENNIS TX 75119"), /Breckenridge/i);
+});
+test("a pin beside a parcel measures the gap to its nearest edge", () => {
+  const F = load(["inRings", "ringGap"]);
+  const sq = [[[10,-50],[110,-50],[110,50],[10,50],[10,-50]]];
+  assert.equal(Math.round(F.ringGap(sq)), 10);
+  assert.equal(F.ringGap([[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]]), 0);
+});
+test("owner names stay pixelated until save or export, and the real name never reaches the page", () => {
+  const pre = 'let OPEN = false; const ownersOpen = () => OPEN; const esc = s => String(s); this.setOpen = v => { OPEN = v; };';
+  const ctx = { console, String, Math, Number, Object, Array, JSON }; vm.createContext(ctx);
+  vm.runInContext(pre + "\n" + ["maskWord", "ownerMask", "ownerHTML", "ownerTxt"].map(cut).join("\n") + "\nthis.__ = {ownerHTML, ownerTxt};", ctx);
+  const F = ctx.__, name = "SMITH FAMILY TRUST";
+  assert.doesNotMatch(F.ownerHTML(name), /SMITH|FAMILY|TRUST/); assert.match(F.ownerHTML(name), /own-lock/);
+  assert.doesNotMatch(F.ownerTxt(name), /SMITH/);
+  ctx.setOpen(true); assert.equal(F.ownerHTML(name), name); assert.equal(F.ownerTxt(name), name);
+});
+
+// Dec 11 Web Ops review: FEMA panel from the parcel's own county, dates in UTC
+test("FIRM panel is picked from the parcel's county and its date doesn't shift a day", () => {
+  const F = load(["TX_FIPS", "countyFips", "pickPanel", "femaDate"]);
+  const feats = [{attributes:{FIRM_PAN:"48497C0600D", EFF_DATE:1, PANEL_TYP:"Printed"}}, {attributes:{FIRM_PAN:"48439C0185L", EFF_DATE:2, PANEL_TYP:"Printed"}}];
+  assert.equal(F.pickPanel(feats, "TARRANT").FIRM_PAN, "48439C0185L");
+  assert.equal(F.pickPanel(feats, "Fort Bend").FIRM_PAN, "48497C0600D"); // no Fort Bend panel here: first printed
+  assert.equal(F.countyFips("Fort Bend"), "48157"); assert.equal(F.countyFips("Harris County"), "48201");
+  assert.equal(F.femaDate(Date.UTC(2019,7,15)), "Aug 15, 2019");
+});
+
 test("spam trap: a filled hidden field or a send within seconds of opening the page is dropped quietly", async () => {
   const probe = {sent:0, tracked:[]};
   const ctx = { probe, Promise, String, Date };
   vm.createContext(ctx);
   vm.runInContext(`const DRY = false, ON_SITE = true; const sleep = () => Promise.resolve();
     const track = (n, p) => probe.tracked.push(n + ":" + p.why); const webflowForm = () => ({}); const requestFields = () => ({}); let current = null;
-    const sendWebflow = async () => { probe.sent++; }; const sessionStorage = {setItem(){}};
+    const sendWebflow = async () => { probe.sent++; }; const sessionStorage = {setItem(){}}; const unlockBrief = () => {}; const prefillContact = () => {};
     ${["PAGE_T0", "spamTrap", "sendRequest"].map(cut).join("\n")}
     this.__ = {spamTrap, sendRequest};`, ctx);
   const F = ctx.__, t0 = 1000000;
@@ -141,8 +181,8 @@ test("spam trap: every lead form carries the hidden field, and it is off screen 
   assert.match(css, /\.hp\{position:absolute!important;left:-10000px/);
   for(const f of ["index.html", "embed/fragment.html"]){
     const html = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
-    for(const id of ["watchForm", "reqForm", "qForm"])
-      assert.match(html, new RegExp(`<form id="${id}"[^>]*>\\s*<label class="hp" aria-hidden="true">[^<]*<input name="hp_extra" type="text" tabindex="-1" autocomplete="off">`), f + " " + id);
+    for(const id of ["watchForm", "reqForm", "qForm", "stageAsk"])
+      assert.match(html, new RegExp(`<form[^>]* id="${id}"[^>]*>\\s*<label class="hp" aria-hidden="true">[^<]*<input name="hp_extra" type="text" tabindex="-1" autocomplete="off">`), f + " " + id);
   }
   assert.match(SRC, /trap: spamTrap\(d\)/);
 });

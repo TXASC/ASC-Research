@@ -1,0 +1,20 @@
+"use strict";
+// The phone layout drives the desktop page's own controls, so every id it reaches for has to be on the page.
+const {test}=require("node:test"),assert=require("node:assert"),fs=require("fs"),path=require("path");
+const read=f=>fs.readFileSync(path.join(__dirname,"../screen",f),"utf8"),html=read("lot-map.html"),js=read("lot-phone.js"),css=read("lot-phone.css");
+test("every element the phone script uses is on the page",()=>{
+  for(const [,id] of js.matchAll(/\bel\("([\w-]+)"\)/g))assert.match(html,new RegExp('id="'+id+'"'),id+" is missing");
+});
+test("the stylesheet and the script switch at the same screen size, and never on a desktop",()=>{
+  const link=html.match(/href="lot-phone\.css[^"]*" media="([^"]+)"/)[1],mq=js.match(/mq=matchMedia\("([^"]+)"\)/)[1];
+  assert.equal(link,mq);assert.match(css,/@media screen\{/);
+});
+test("zoom stays available and the page can be added to a home screen",()=>{
+  assert.doesNotMatch(html,/user-scalable=no|maximum-scale/);
+  const m=JSON.parse(read("lot-map.webmanifest"));assert.equal(m.display,"standalone");assert.ok(m.start_url.startsWith("lot-map.html"));
+  for(const i of m.icons)assert.ok(fs.existsSync(path.join(__dirname,"../screen",i.src)));
+});
+test("map credits stay on the phone map",()=>{
+  assert.match(read("lot-map.js"),/© Esri, Maxar, Earthstar Geographics · Parcels: TxGIO/);
+  assert.doesNotMatch(css,/control-attribution\s*\{[^}]*display:none/);
+});

@@ -18,11 +18,17 @@ Each line is either a public record, named with its source and the date it was r
 
 ## Page order
 
-Answer (the insight cards) → Site checks (four questions, dirt, checklist, card, watch) → More (sheet, terrain model, record panel, layer-by-layer brief) → packet PDF (name and email) → 4-step quote → one closing survey call to action.
+Answer (title, our read, one action row: quote, packet, share, short list) → a one-line parcel match when it's clean → the sheet stage. On desktop the sheet stays in view on the left while the insight cards, the site checks and the folded public-record panel scroll on the right, so hovering a check lights its layer where you can see it. Each check shows its headline answer; "Details and sources" opens the rest. The stage's PDF button asks for name and email right in the stage. Then the due diligence checklist (first five, "Show all"), card and watch → More (layer-by-layer brief) → packet PDF form → 4-step quote → one closing survey call to action.
+
+Input: an address, coordinates, a plus code or a map link. Appraisal IDs ("00000101154000000", "Dallas CAD 00000101154000000", "Hays 16270") are recognized but search by ID is off (`CONFIG.idSearch = false`): the statewide TxGIO MapServer refuses Find and Query (Web Ops round 4, Dec 13 2026), so a typed ID gets a plain "not available yet" message. Next: a per-county static ID index (PROP_ID, county, centroid), then identify at the centroid.
 
 ## Funnel events (gtag)
 
-`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`). Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
+`screen_run`, `findings_view`, `more_open`, `dirt_to_grade`, `card_open`, `card_print`, `watch_open`, `watch_sent`, `list_add`, `packet_request`, `quote_click`, `quote_open` (with `from`), `quote_step`, `quote_sent` (with `need` and `from`), `hero_walk` (with `item`), `hero_walk_go`, `hero_chapter`, `since_view` (with `changes`), `since_keep`, `sheet_show`, `sheet_full`, `packet_ask_open` (with `from`), `check_open` (with `item`). Requests carry `mode` (packet, quote, watch), `source.came_from` and the findings shown.
+
+## Hero and return visits
+
+The hero is a stepped layout: the title and search sit in a center column that steps down, and the two stepped shapes on either side are the displays. The record plates sit on each step. Left stair: a walkthrough of four records (boundary, FEMA flood, topo, soils), each filling the whole shape with its own image, clip or soil strata and 3D soil block, stepped through by a vertical list that auto-advances and pauses on hover or focus. Right stair: the demo video (`#heroDemo`) filling the whole right stair, with a clear title block over it (no blur). Poster only for reduced motion or data saver. A returning visitor with saved sites sees a "Welcome back" pill and a "Your sites" entry in the list with one-tap re-screens. Re-screening a saved site shows what the public record says now next to the saved answers. Only layers read both times are compared, so a lookup that failed never reads as a change. Everything stays in the browser.
 
 ## Testing
 

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en" class="lot-browse">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Site Screen">
+<link rel="manifest" href="lot-map.webmanifest">
+<link rel="canonical" href="https://www.txasc.com/site-screen">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Site Screen · Parcel map review | Adams Surveying Company</title>
+<meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Adams Surveying Company">
+<meta property="og:title" content="Texas Site Screen | Adams Surveying Company">
+<meta property="og:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
+<meta property="og:url" content="https://txasc.github.io/ASC-Research/screen/">
+<meta property="og:image" content="https://txasc.github.io/ASC-Research/screen/paper-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Adams Surveying Company Texas Site Screen with an illustrative preliminary site sheet">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Site Screen | Adams Surveying Company">
+<meta name="twitter:description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
+<meta name="twitter:image" content="https://txasc.github.io/ASC-Research/screen/paper-preview.jpg">
+<link rel="preconnect" href="https://feature.geographic.texas.gov" crossorigin>
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="screen.css?v=20261216c">
+<link rel="stylesheet" href="../grade/vendor/leaflet.css">
+<link rel="stylesheet" href="paper-review.css?v=1">
+<link rel="stylesheet" href="lot-map.css?v=11">
+<link rel="stylesheet" href="lot-report.css?v=2">
+<link rel="stylesheet" href="lot-draft.css?v=1">
+<link rel="stylesheet" href="lot-phone.css?v=3" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+</head>
+<body class="lot-map-page lot-browse">
+<a class="skip" href="#loc">Skip to the site screen</a>
+
+<header class="hdr" id="hdr">
+  <div class="hdr-in">
+    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://www.txasc.com/services">Survey Services</a>
+      <a href="https://www.txasc.com/projects">Projects</a>
+      <a href="https://www.txasc.com/about">About</a>
+      <a href="#console" aria-current="page">Site Screen</a>
+      <a href="#shortlist" id="navList">Short list <span class="count" id="navCount" hidden>0</span></a>
+    </nav>
+    <div class="hdr-act">
+      <a class="tel" href="tel:+14693170250"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>(469) 317-0250</a>
+      <a class="btn btn-red" href="#quote" data-from="header">Request a Quote</a>
+    </div>
+  </div>
+</header>
+
+<div class="lot-scrim" id="lotScrim" hidden></div>
+<main>
+<button id="lotBack" class="lot-back" type="button" hidden>← Back to map</button>
+<section class="lot-hero" aria-labelledby="h1">
+  <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
+  <div class="lot-search">
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
+    <p class="lot-intro">Search or click any outlined parcel.</p>
+    <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
+      <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <input id="loc" name="loc" inputmode="text" enterkeyhint="search" autocorrect="off" spellcheck="false" placeholder="Address, coordinates or pin">
+      <button type="button" id="locClear" class="lot-loc-clear" aria-label="Clear the search box" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      <button type="submit" id="go" class="btn btn-red"><span>Find</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5.5-5.5L18 12l-5.5 5.5"/></svg></button>
+    </form>
+    <div id="notice" class="lot-notice" hidden><p id="noticeText" role="alert"></p><button id="retryParcel" type="button" class="lot-inline" hidden>Retry lookup</button></div>
+    <div id="noticePicks" hidden></div>
+  </div>
+  <div class="lot-tools" aria-label="Map controls"><button type="button" id="lotLocate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button type="button" id="lotFit" hidden title="Fit selected parcels" aria-label="Fit selected parcels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
+  <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button></div>
+  <div class="lot-map-key" aria-hidden="true"><span><i class="lot-key-line"></i> Appraisal parcel</span><span><i class="lot-key-selected"></i> Selected</span></div>
+  <aside class="lot-selection" id="lotSelection" aria-label="Selected appraisal parcels">
+    <button type="button" id="lotGrip" class="lot-grip" aria-controls="lotDetails" aria-expanded="false" aria-label="Show the lot list"></button>
+    <div class="lot-selection-head"><div><p id="lotCount" class="lot-label">Your selection</p><div id="lotAcres" class="lot-acres">Select a parcel</div></div><div class="lot-edit"><button type="button" id="lotUndo" class="lot-inline" hidden>Undo</button><button type="button" id="lotClear" class="lot-inline" hidden>Clear</button></div></div>
+    <p id="lotAddress" class="lot-address">Click an outlined parcel to start.</p>
+    <div id="lotIssue" class="lot-issue" role="status" hidden><span id="lotIssueText"></span><button type="button" id="lotReplace" class="lot-inline" hidden>Start a new selection here</button></div>
+    <details id="lotDetails"><summary>Parcel list <span id="lotDetailsCount"></span></summary><div class="lot-lists" id="lotLists"><div class="lot-list" id="lotSelected"></div><p class="lot-list-label" id="lotNearbyLabel">Nearby parcels in view</p><div class="lot-list" id="lotNearby"></div></div></details>
+    <button type="button" id="lotGenerate" class="btn btn-red" disabled>Generate Site Screen</button>
+    <p id="lotImageStatus" class="lot-footnote" role="status" hidden></p><p class="lot-footnote">Appraisal lines, not a survey.</p>
+  </aside>
+</section>
+<div class="lot-after wrap" id="lotExtras">
+  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+  <nav class="lot-menu-links" aria-label="Menu"><a href="#quote" data-from="menu">Request a survey quote</a><a href="tel:+14693170250">Call (469) 317-0250</a><a href="#shortlist">Your short list</a></nav>
+  <p><strong>Explore a known site</strong> <span id="samples"></span></p>
+  <button type="button" class="linkbtn" id="bulkToggle">Screen several locations</button>
+  <div class="bulk" id="bulk" hidden>
+      <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
+      <textarea id="bulkText" rows="4" placeholder="32.6411, -97.0583&#10;FM 664 and I-45, Ennis TX&#10;8644R2XQ+5C"></textarea>
+      <div class="bulk-row"><button class="btn btn-ghost" type="button" id="bulkGo">Screen the list</button><span class="bulk-status" id="bulkStatus" role="status"></span></div>
+      <ol class="bulk-list" id="bulkList" hidden></ol>
+    </div>
+</div>
+<section class="results" id="results" hidden aria-label="Site screen results">
+  <div class="wrap">
+    <div class="covers" id="covers" hidden>
+      <p class="covers-h">What this covers</p>
+      <ul>
+        <li>Figures come from the named public agencies. Unavailable sources stay marked as not read.</li>
+        <li>Owners, neighbors and deed references come from the county appraisal roll. Map lines and flood shares are from agency maps, not a survey.</li>
+      </ul>
+    </div>
+    <div class="match" id="matchBox" hidden aria-live="polite"></div>
+
+    <div class="review-results-grid">
+    <section class="stage stage-star" id="sheetStage" aria-labelledby="resTitle">
+      <div class="review-fullbar"><button type="button" id="reviewExit" class="btn btn-line btn-sm">Exit full screen</button></div>
+      <div class="stage-head">
+        <div class="res-head">
+          <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span><button id="lotMobileBack" type="button" class="lot-mobile-back">← Map</button></p>
+          <h1 class="res-title" id="resTitle">Site</h1>
+          <p class="res-sub" id="resSub"></p>
+          <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
+          <p class="res-rec" id="resRec" hidden></p>
+        </div>
+        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
+      </div>
+      <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
+      <form class="stage-ask" id="stageAsk" novalidate hidden>
+        <button type="button" class="lot-menu-close lot-phone-only" id="askClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+        <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
+        <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
+        <button class="btn btn-red" type="submit">Get the PDF</button>
+        <p class="sa-fine">Review only. Use a test name and email; nothing is sent. <a href="#packet" data-ask="full">More options</a></p>
+        <p class="notice" id="stageAskErr" role="alert" hidden></p>
+      </form>
+      <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
+      <div class="res-grid paper-workspace" id="site-brief">
+      <div class="sheet-col">
+        <div class="paper-eyebrow"><span>Drawing / Site screen</span><span id="paperEdition">Preliminary</span></div>
+        <div class="paper-topic" id="paperTopic" role="group" aria-label="Focus the exhibit">
+          <button type="button" data-finding="overview" aria-pressed="true">Overview</button>
+          <button type="button" data-finding="flood" aria-pressed="false">Flood</button>
+          <button type="button" data-finding="wetlands" aria-pressed="false">Wetlands</button>
+          <button type="button" data-finding="terrain" aria-pressed="false">Terrain</button>
+          <button type="button" data-finding="roads" aria-pressed="false">Roads</button>
+        </div>
+        <section id="lotStatusDock" class="lot-status-dock" aria-label="Public record status" hidden>
+          <div class="lot-status-main">
+            <div id="lotProgressLine" class="lot-progress-line"><span id="lotReadiness" class="lot-readiness" role="status"></span><span id="lotElapsed" class="lot-elapsed" aria-hidden="true"></span></div>
+            <div class="lot-progress-track" role="progressbar" aria-label="Public layers checked" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="lotProgress"><i id="lotProgressFill"></i></div>
+            <div class="lot-source-actions"><button type="button" id="lotDetailsStatus" aria-expanded="false" aria-controls="lotSourceList">Source details</button><button type="button" id="lotRetryFailed" data-retry="all" hidden>Retry missing</button></div>
+          </div>
+          <div class="lot-terrain-status" id="lotTerrainStatus" data-state="wait">
+            <span class="lot-terrain-icon" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 20c8-12 16-12 24 0M5 23c6-9 12-9 18 0M9 26c3-6 7-6 10 0M3 14c6-7 16-7 22 0M5 8c6-5 12-5 18 0"/></svg></span>
+            <div><strong id="lotTerrainTitle">Elevation: waiting</strong><p id="lotTerrainText">Waiting for USGS 3DEP.</p></div>
+            <button type="button" id="lotTerrainRetry" data-retry="terrain" hidden>Retry</button><button type="button" id="lotTerrainToggle" hidden>Show</button>
+          </div>
+          <ul id="lotSourceList" class="lot-source-list" hidden></ul>
+        </section>
+        <div class="viewbar">
+          <div class="vb-tabs" role="tablist" aria-label="Exhibit view">
+          <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
+          <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
+          </div>
+          <span id="lotSheetImagery" class="lot-sheet-imagery" role="status" hidden></span><button type="button" id="lotRetryImage" class="linkbtn small" hidden>Retry imagery</button><span class="vb-gap"></span>
+          <div class="zoombar" id="zoomBar" aria-label="Zoom the sheet">
+            <button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <span class="zlev" id="zLev" aria-live="polite">100%</span>
+            <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
+          </div>
+          <button type="button" class="linkbtn small lot-phone-only" id="appFull">Full screen</button>
+          <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
+          <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
+        </div>
+        <div class="sheet-wrap" id="sheetWrap">
+          <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
+          <div class="cursor-hud" id="cursorHud" hidden></div>
+          <div class="sketchbar" id="sketchBar" hidden>
+            <span>Click the sheet to place corners. <strong id="sketchCount">0</strong> placed.</span>
+            <button class="btn btn-small" type="button" id="sketchUndo">Undo</button>
+            <button class="btn btn-small btn-red" type="button" id="sketchDone">Screen this outline</button>
+            <button class="btn btn-small" type="button" id="sketchCancel">Cancel</button>
+          </div>
+        </div>
+        <div class="model-wrap" id="modelWrap" hidden>
+          <canvas id="model" width="1100" height="660" aria-label="Terrain model from public lidar, preliminary"></canvas>
+          <div class="model-mark" aria-hidden="true">PRELIMINARY MODEL</div>
+          <button class="lot-model-rotate" type="button" id="lotModelRotate" aria-pressed="false">Rotate</button>
+          <p class="model-cap" id="modelCap"></p>
+        </div>
+        <div class="layers lot-layers" id="layers" role="group" aria-label="Map layers"></div>
+        <p class="sheet-note paper-note">Appraisal lines and public map data. Not a survey. <span id="paperScale"></span></p>
+      </div>
+      <aside class="paper-docket" aria-labelledby="paperFinding">
+        <p class="paper-overline">Site findings</p>
+        <p id="paperLinkNotice" class="paper-status" role="status" hidden></p>
+        <div class="paper-finding" aria-live="polite">
+          <p class="paper-measure" id="paperMeasure"></p>
+          <h3 id="paperFinding">The site at a glance</h3>
+          <p id="paperExplain"></p>
+          <p class="paper-source" id="paperSource"></p>
+        </div>
+        <div class="paper-utility">
+          <p><strong>Share this site.</strong> Reopens the exact selected parcels and finding using the latest available public records.</p>
+          <button class="btn btn-red" type="button" id="btnShare">Copy site link</button>
+          <button class="btn btn-line btn-sm" type="button" id="lotQuickData" disabled>Download data (JSON)</button>
+          <p id="paperShareStatus" class="paper-status" role="status" hidden></p>
+          <div id="paperCopyFallback" hidden><label for="paperShareUrl">Share link</label><input type="url" id="paperShareUrl" readonly></div>
+        </div>
+        <div class="paper-next">
+          <button type="button" class="linkbtn" id="paperAnother">Screen another site</button>
+          <button type="button" class="linkbtn" id="paperCompare">Compare two sites</button>
+        </div>
+      </aside>
+    </div>
+<section id="lotPrint" hidden aria-labelledby="lotPrintHeading"><div class="lot-register-head"><h2 id="lotPrintHeading">Appraisal parcel register</h2><button type="button" id="lotData" class="btn btn-line btn-sm">Download data (JSON)</button></div><p id="lotPrintMeta"></p><table><thead><tr><th>Appraisal ID</th><th>County</th><th>Address</th><th>Legal on roll</th><th>GIS acres ±</th></tr></thead><tbody id="lotPrintRows"></tbody></table><p>Public appraisal mapping. Not a boundary survey. Individual mapped areas may overlap; combined area counts overlap once.</p></section>
+      <div class="res-actions stage-foot">
+        <div class="res-acts" role="group" aria-label="Next steps">
+          <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
+          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Get the full packet (PDF)</a>
+                    <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="breakdown res-side" id="breakdown" aria-label="Findings and records">
+        <div class="insights" id="insights" aria-live="polite"></div>
+        <section class="checks" id="checks" aria-labelledby="chkH">
+          <div class="checks-head">
+            <p class="kicker">Site checks</p>
+            <h2 id="chkH">What the record says</h2>
+            <p class="checks-lede">Public records, each with its source and date. Map data, not a survey.</p>
+          </div>
+          <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+        </section>
+        <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
+        <div class="adj" id="adjBox" hidden>
+          <p class="adj-h">Assemblage</p>
+          <p id="adjText">Click a neighboring parcel on the sheet to add it to the screen. Layers recompute for the combined outline.</p>
+        </div>
+        <details class="panel" id="recPanel">
+          <summary class="panel-h"><span>Public record, layer by layer</span><span class="panel-live" id="panelLive">Live</span></summary>
+          <ol class="readout" id="readout"></ol>
+        </details>
+    </section>
+
+    </div>
+    <section class="rp-lots" id="rpLots" aria-labelledby="rpLotsH" hidden>
+      <h2 id="rpLotsH">The lots</h2>
+      <ul id="rpLotList"></ul>
+      <button type="button" class="btn btn-line" id="rpLotsMore" hidden>Show all</button>
+      <p class="rp-fine">From the county appraisal roll. Not a boundary survey.</p>
+    </section>
+    <div class="checks-more" id="checksMore">
+      <div class="dd-wrap">
+        <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
+        <div id="ddList"></div>
+      </div>
+      <div class="chk-share">
+        <button type="button" class="btn btn-line" id="btnCard">Make a "Site screened" card</button>
+        <button type="button" class="btn btn-line" id="btnWatch">Watch this site</button>
+        <span class="chk-share-note">For brokers: a one-page card you can send with a listing. It names the public records behind each line.</span>
+      </div>
+      <div class="watch" id="watchBox" hidden>
+        <form id="watchForm" novalidate>
+          <p class="pf-h">Watch this site</p>
+          <p class="q-hint">Watch list (alerts coming). Change alerts aren't sent yet. When they start, we'll email you if the FEMA map, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
+          <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
+          <p class="notice" id="watchErr" role="alert" hidden></p>
+          <button class="btn btn-red" type="submit">Watch it</button>
+        </form>
+        <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the watch list for this site. We'll email you when change alerts start.</p>
+      </div>
+    </div>
+
+    <details class="more" id="more">
+      <summary><span class="more-h">More</span><span class="more-sub">The public record notes behind the sheet, layer by layer</span></summary>
+    <div class="brief more-brief" id="briefWrap">
+      <div class="brief-in" id="brief"></div>
+    </div>
+    </details>
+  </div>
+
+  <div class="packet" id="packet">
+    <div class="wrap packet-grid">
+      <div class="packet-copy">
+        <p class="kicker">The full packet</p>
+        <h2>Get the PDF.</h2>
+        <p>The full sheet and every finding in one file to send your lender, partner or engineer.</p>
+        <ul class="pk-list" id="pkList">
+          <li><b>17 × 11 sheet</b></li>
+          <li><b>Every finding</b> with its source and date</li>
+          <li><b>Terrain and dirt</b> with 3D views</li>
+          <li><b>The survey that fits</b> your stage</li>
+          <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
+        </ul>
+        <div class="rp-sheet" id="rpSheetBox" hidden aria-hidden="true"><svg id="rpSheet" viewBox="0 0 1200 800"></svg></div>
+      </div>
+
+      <div class="packet-form">
+        <form id="reqForm" novalidate>
+          <p class="pf-h">Download the packet (PDF)</p>
+          <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
+          <p class="pf-gap" id="pfGap" hidden></p>
+          <fieldset class="pf-chips" id="stageSet">
+            <legend>Where are you with this site?</legend>
+            <div class="chip-row" id="stages"></div>
+          </fieldset>
+          <fieldset class="pf-chips" id="typeSet">
+            <legend>What's planned for it? <span class="opt">optional</span></legend>
+            <div class="chip-row" id="types"></div>
+          </fieldset>
+          <p class="pf-rec" id="pfRec" hidden></p>
+          <div class="pf-grid">
+            <label>Name<input name="name" type="text" autocomplete="name" required></label>
+            <label>Email<input name="email" type="email" autocomplete="email" required></label>
+            <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
+            <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+            <label>Your role <span class="opt">optional</span>
+              <select name="role">
+                <option value="">Choose one</option>
+                <option>Land broker</option><option>Developer or acquisitions</option><option>Site selector or adviser</option><option>Landowner</option><option>Economic development</option><option>Civil engineer</option><option>Lender or title</option><option>Other</option>
+              </select>
+            </label>
+            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
+          </div>
+          <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
+          <p class="pf-fine">We email you only about this site. Nothing is shared or sold. Want a survey instead? <a href="#quote" class="toQuote">Request a quote</a>.</p>
+          <p class="notice" id="reqErr" role="alert" hidden></p>
+        </form>
+        <div class="done" id="reqDone" hidden tabindex="-1">
+          <p class="kicker">Packet ready</p>
+          <p class="done-h" id="doneH">Your packet is ready to download.</p>
+          <ol class="next">
+            <li><strong>Download it now.</strong> Save the sheet and the brief as a PDF to forward to your team.</li>
+            <li><strong>Review only.</strong> Nothing was sent to ASC or <span id="doneEmail">your email</span>.</li>
+            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a> in four short steps.</li>
+          </ol>
+          <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+          <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
+          <button class="btn btn-line" type="button" id="again">Screen another site</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="lot-appbar" id="lotAppBar" hidden>
+  <button type="button" id="appBack" aria-label="Back to the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span>Map</span></button>
+  <p id="appTitle"><strong></strong><span></span></p>
+  <button type="button" id="appShare" aria-label="Share this site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 3.5L12 3.5l4 4M7 11H5.5v9.5h13V11H17"/></svg></button>
+</div>
+<nav class="lot-tabbar" id="lotTabBar" aria-label="Report" hidden>
+  <button type="button" data-go="sheet" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14M4 15h11"/></svg>Sheet</button>
+  <button type="button" data-go="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Records</button>
+  <button type="button" data-go="quote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Quote</button>
+  <button type="button" id="appPdf" class="lot-tab-pdf">Get the PDF</button>
+</nav>
+<div class="qbar" id="qBar" hidden><span>Ready for the survey?</span><a class="btn btn-red btn-sm" href="#quote" data-from="sticky_bar">Request a survey quote</a></div>
+
+<section class="quote" id="quote" hidden aria-labelledby="qH" tabindex="-1">
+  <div class="wrap quote-in">
+    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2><p class="q-count" id="qCount">Step 1 of 4</p></div>
+    <p class="q-for" id="qFor"></p>
+    <p class="q-from" id="qFrom" hidden></p>
+    <form id="qForm" novalidate>
+      <fieldset class="q-step" data-step="1">
+        <legend>What do you need?</legend>
+        <div class="q-opts" id="qNeed"></div>
+        <label class="check"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
+        <div class="q-alta" id="qAlta" hidden>
+          <p class="q-sub">Lender and title kit</p>
+          <p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
+          <div class="q-ta" id="qTableA"></div>
+          <p class="q-sub">Is there an earlier survey of this land?</p>
+          <div class="chip-row">
+            <label class="chip-r"><input type="radio" name="prior" value="yes"><span>Yes, I have a copy</span></label>
+            <label class="chip-r"><input type="radio" name="prior" value="seller"><span>The seller may have one</span></label>
+            <label class="chip-r"><input type="radio" name="prior" value="no"><span>No or not sure</span></label>
+          </div>
+          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first; if they need a new one, we're here.</p>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="2" hidden>
+        <legend>Where are you with this site?</legend>
+        <div class="chip-row" id="qStages"></div>
+        <p class="q-sub" id="qTractH">Is this the tract you mean?</p>
+        <div class="chip-row" id="qTract">
+          <label class="chip-r"><input type="radio" name="tract" value="whole"><span>Yes, the whole parcel</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="more"><span>More than this parcel</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
+          <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="3" hidden>
+        <legend>How do we reach you?</legend>
+        <div class="pf-grid">
+          <label>Name<input name="name" type="text" autocomplete="name" required></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
+          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+        </div>
+      </fieldset>
+      <fieldset class="q-step" data-step="4" hidden>
+        <legend>Review and send</legend>
+        <dl class="q-review" id="qReview"></dl>
+      </fieldset>
+      <p class="notice" id="qErr" role="alert" hidden></p>
+      <div class="q-nav">
+        <button class="btn btn-line" type="button" id="qBack" hidden>Back</button>
+        <button class="btn btn-red" type="button" id="qNext">Next</button>
+        <button class="btn btn-red" type="submit" id="qSend" hidden>Send the request</button>
+      </div>
+      <p class="pf-fine">A surveyor reads this and replies by email. Nothing is ordered until you approve a written scope.</p>
+    </form>
+    <div class="done" id="qDone" hidden tabindex="-1">
+      <p class="kicker">Request sent</p>
+      <p class="done-h" id="qDoneH">Your request is in.</p>
+      <dl class="q-review" id="qDoneReview"></dl>
+      <p>This is a review receipt. No request was sent to ASC or <span id="qDoneEmail">your email</span>. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+      <div class="done-act"><button class="btn btn-line" type="button" id="qAgain">Screen another site</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="close-cta" id="closeCta" aria-labelledby="ccH">
+  <div class="wrap close-in">
+    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends where a survey starts.</h2>
+    <p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
+    <div class="close-act"><a class="btn btn-red btn-lg" href="#quote" data-from="closing">Request a survey quote</a><a class="btn btn-ghost btn-lg" href="tel:+14693170250">Call (469) 317-0250</a></div>
+  </div>
+</section>
+
+<section class="explain" aria-labelledby="whatH">
+  <div class="wrap">
+    <p class="kicker light">About the screen</p>
+    <h2 id="whatH">What this screen is</h2>
+    <button type="button" class="linkbtn ex-open" id="exOpen" aria-expanded="false" aria-controls="exBody">What it reads, and the common questions</button>
+    <div class="ex-body" id="exBody">
+    <div class="one">
+      <div class="ex-card">
+        <h3>It assembles the first look</h3>
+        <p>The facts most people gather on the first day: the appraisal parcel and its neighbors, FEMA's mapped flood zones, the National Wetlands Inventory, mapped streams, NRCS soils, USGS lidar terrain, public transmission lines, and whether the tract sits inside mapped city limits. Each layer carries its source and date.</p>
+        <p>The data has been public for years. Until now, pulling it together took a desktop study or an afternoon of map searches.</p>
+      </div>
+    </div>
+    <div class="faq">
+      <div class="faq-q">
+        <h3>Is the Texas Site Screen free?</h3>
+        <p>Yes. The screen and its findings are free. The full packet is a PDF you download after telling us who you are.</p>
+      </div>
+      <div class="faq-q">
+        <h3>What does the Site Screen show?</h3>
+        <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, nearby mapped roads, transmission lines and city limits, each with its source.</p>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="shortlist" id="shortlist" aria-labelledby="slH">
+  <div class="wrap">
+    <div class="sl-head">
+      <div><p class="kicker">Compare</p><h2 id="slH">Your short list</h2></div>
+      <div class="sl-actions">
+        <a class="btn btn-red" href="#packet" id="slPacket">Download the list packet</a>
+        <button class="linkbtn" type="button" id="slClear">Clear the list</button>
+      </div>
+    </div>
+    <p class="sl-note">Saved in this browser only. Nothing on the list reaches Adams Surveying Company unless you ask for a packet.</p>
+    <div class="sl-table-wrap"><table class="sl-table" id="slTable"></table></div>
+    <p class="sl-note" id="slNote" hidden>Relief is the high ground minus the low ground inside the outline. Average slope is the mean grade across it, from public lidar, so a flat lot with one steep bank can show low relief and a higher slope. Nearby mapped roads are based on road centerlines within about 100 ft of the tract. Legal access not checked. Each link reruns the screen with today's data.</p>
+    <p class="sl-empty" id="slEmpty">Screen a site and choose <strong>Add to short list</strong> to compare tracts side by side.</p>
+  </div>
+</section>
+
+<section class="kept" aria-labelledby="keptH">
+  <div class="wrap kept-grid">
+    <div>
+      <p class="kicker light">From screen to survey</p>
+      <h2 id="keptH">Your screen is our starting point.</h2>
+      <p>Send it with your quote and the research carries into the survey. One crew ties the boundary and flies the site on the same visit, and a Texas-licensed surveyor signs and seals it.</p>
+    </div>
+    <div class="kept-side">
+      <p class="facts-line">Surveying land across Texas since 2009. FAA Part 107 drone pilots on staff. Veteran owned and operated.</p>
+      <a class="btn btn-red btn-lg" id="altLink" href="https://www.txasc.com/contact#quote">Request a survey quote for this site</a>
+    </div>
+  </div>
+</section>
+<dialog class="sscard-dlg" id="cardDlg" aria-label="Site screened card">
+  <div class="sscard" id="ssCard"></div>
+  <div class="sscard-act"><button type="button" class="btn btn-red" id="cardPrint">Print or save as PDF</button><button type="button" class="btn btn-line" id="cardCopy">Copy the link</button><button type="button" class="btn btn-line" id="cardClose">Close</button></div>
+</dialog>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <img src="img/logo.png" alt="Adams Surveying Company" width="130" height="50" loading="lazy">
+      <p>Adams Surveying Company<br>1475 Richardson Drive, Suite 255<br>Richardson, TX 75080</p>
+      <p><a href="tel:+14693170250">(469) 317-0250</a><br><a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a></p>
+    </div>
+    <div class="foot-legal">
+      <p>This page assembles public data from TxGIO, FEMA, USFWS, USDA NRCS, USGS, HIFLD and Esri.</p>
+      <p>Established 2009. Veteran owned. Multiple RPLSs on staff.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="noprint" aria-hidden="true">
+  <img src="img/sheet-logo.png" alt="" width="80" height="149" loading="lazy">
+  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
+  <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="checks-webops-paper.js?v=8"></script>
+<script src="lot-ground.js?v=1"></script>
+<script src="screen-webops-dec17.js?v=19"></script>
+<script src="paper-review.js?v=5"></script>
+<script src="../grade/vendor/leaflet.js"></script>
+<script src="vendor/polygon-clipping-0.15.7.min.js"></script>
+<script src="lot-geometry.js?v=3"></script>
+<script src="lot-map.js?v=12"></script>
+<script src="lot-report.js?v=2"></script>
+<script src="lot-draft.js?v=1"></script>
+<script src="lot-phone.js?v=1"></script>
+</body>
+</html>

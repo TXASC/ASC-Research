@@ -1,0 +1,85 @@
+/* Dedicated GitHub review route. The search hero and existing tools remain intact. */
+#sheetStage{scroll-margin-top:78px}
+.review-results-grid{display:block!important}
+#sheetStage.stage-star:not(.is-overlay):not(:fullscreen){display:block;padding:clamp(15px,2.5vw,36px);border-radius:6px;background:#1a1510;box-shadow:0 26px 65px #030201b0;border:1px solid #544331;animation:none}
+#sheetStage.stage-star::before{display:none}
+#sheetStage .stage-head{display:flex;flex-wrap:wrap;flex-direction:row;justify-content:space-between;gap:14px;margin:0 0 20px}
+#sheetStage .stage-head .stage-acts{display:flex;flex-direction:row;align-items:flex-start;flex-wrap:wrap;gap:8px;margin:0}
+#sheetStage .stage-head .stage-acts .btn{width:auto;min-height:40px;padding:8px 12px;font-size:.85rem}
+#sheetStage .stage-head #btnStagePdf{order:2;color:#f1dfc9;background:transparent;border:1px solid #79634a}
+#sheetStage .star-badge{margin:0 0 7px}
+#sheetStage .star-mark{display:none}
+#sheetStage .star-name{font-weight:600;color:#ecd3ae}
+#sheetStage .res-title{font-size:clamp(29px,3.5vw,52px)!important;line-height:1.03;letter-spacing:-.025em}
+#sheetStage .res-rec{display:none}
+#sheetStage .stage-foot{margin:20px 0 0}
+#sheetStage .stage-foot .res-acts .btn{width:auto;flex:0 1 auto}
+#sheetStage .wf-strip-wrap{display:none}
+#sheetStage .sheet-col,#sheetStage .paper-workspace{min-width:0}
+#sheetStage .paper-workspace{display:grid;grid-template-columns:minmax(0,2.65fr) minmax(230px,1fr);gap:clamp(16px,2.3vw,35px);align-items:start}
+.paper-eyebrow{display:flex;justify-content:space-between;gap:10px;margin:0 0 9px;color:#dbc39d;font:500 .68rem/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase}
+#sheetStage .sheet-wrap{border-radius:3px;background:#faf7ee;box-shadow:0 11px 24px #0007;border:1px solid #ae9d83}
+#sheetStage #sheet{background:#faf7ee}
+#sheetStage .paper-note{display:block;color:#dcccb7;font-size:.8rem;margin:10px 0 0}
+#sheetStage .viewbar,#sheetStage .layers{margin:0 0 8px}
+#sheetStage .layers{max-width:100%;margin-right:0}
+#sheetStage .viewbar{flex-wrap:wrap;gap:4px 12px}
+#sheetStage .viewbar button{min-height:36px}
+.paper-docket{border-top:2px solid #b99356;color:#f8ebd8;padding-top:16px}
+.paper-overline{color:#e8c791;font:600 .75rem/1.4 var(--mono);margin:0 0 12px}
+.paper-topic{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.paper-topic button{appearance:none;border:1px solid #7d674c;border-radius:4px;background:#211910;color:#f0e1cb;min-height:44px;padding:7px 10px;font:600 .8rem/1 var(--sans);cursor:pointer}
+.paper-topic button[aria-pressed=true]{background:#eacb95;color:#24180e;border-color:#eacb95}
+.paper-topic button:focus-visible,.paper-docket .btn:focus-visible,#paperWhole:focus-visible,.paper-next button:focus-visible{outline:2px solid #f2d28c;outline-offset:2px}
+.paper-finding h3{margin:3px 0 8px;color:#fff4e4;font:500 clamp(21px,2vw,29px)/1.12 var(--hd)}
+.paper-finding p{margin:0 0 10px;color:#efdfcb;line-height:1.48}
+.paper-finding .paper-measure{font:500 clamp(26px,3.2vw,43px)/1.03 var(--hd);color:#f5d7a0;letter-spacing:-.025em}
+.paper-finding .paper-source{font:500 .73rem/1.45 var(--mono);color:#dbc399}
+.paper-utility{border-top:1px solid #554536;margin:22px 0 0;padding:16px 0 0}
+.paper-utility p{color:#efdfcb;margin:0 0 10px;line-height:1.45;font-size:.9rem}
+.paper-utility #btnShare{width:100%;min-height:44px}
+.paper-utility #btnShare:disabled{opacity:.55;cursor:not-allowed}
+.paper-status{color:#f5d7a0!important;font-size:.83rem;margin:9px 0!important}
+#paperCopyFallback label{font-size:.8rem}
+#paperShareUrl{width:100%;background:#fff8eb;color:#23180f;font:inherit;padding:8px;border-radius:3px}
+.paper-next{display:flex;align-items:start;flex-wrap:wrap;gap:8px 16px;margin-top:11px}
+.paper-next button{min-height:44px;text-align:left}
+#sheet[data-focus]:not([data-focus=overview]) [data-l]{opacity:.15;transition:opacity .18s}
+#sheet[data-focus=flood] [data-l=flood],#sheet[data-focus=wet] [data-l=wet],#sheet[data-focus=contours] [data-l=contours],#sheet[data-focus=road] [data-l=road]{opacity:1}
+#sheet[data-focus=road] [data-l=road] path{stroke:#8d5015;stroke-width:2.1}
+.review-results-grid .res-side{margin:clamp(30px,5vw,74px) 0 0}
+.review-results-grid .res-side .insights{display:none}
+#sheetStage.is-overlay .paper-docket,#sheetStage:fullscreen .paper-docket{display:none}
+#sheetStage.is-overlay .paper-workspace,#sheetStage:fullscreen .paper-workspace{display:block}
+#site-brief{scroll-margin-top:85px}
+@media(max-width:840px){#sheetStage .paper-workspace{grid-template-columns:minmax(0,1fr) minmax(208px,.62fr);gap:16px}}
+@media(max-width:680px){
+  #sheetStage .paper-workspace{display:flex;flex-direction:column;gap:19px}
+  #sheetStage .sheet-col,#sheetStage .paper-docket{width:100%}
+  #sheetStage .stage-head .res-head{display:block}
+  #sheetStage .stage-head .stage-acts .btn{min-height:44px}
+  #sheetStage .paper-note{font-size:.77rem}
+  #sheetStage .sheet-wrap.tall{aspect-ratio:1/1}
+  #sheetStage .sheet-wrap.tall #sheet{position:absolute;inset:0;width:100%;height:100%}
+  #sheetStage.is-overlay .sheet-wrap.tall,#sheetStage:fullscreen .sheet-wrap.tall{aspect-ratio:auto}
+  #sheetStage .paper-eyebrow{font-size:.62rem}
+}
+@media(prefers-reduced-motion:reduce){#sheet[data-focus] [data-l]{transition:none}}
+@media print{.paper-docket,.paper-eyebrow,.paper-note{display:none!important}#sheet[data-focus] [data-l]{opacity:1!important}}
+/* Put the story selector with the drawing; keep individual layer toggles out of its way. */
+#sheetStage .paper-topic{margin:0 0 10px;gap:5px}
+#sheetStage .paper-topic button{min-height:38px}
+.paper-advanced{margin-top:12px;color:#edcfa6;font-size:.84rem}
+.paper-advanced summary{width:max-content;cursor:pointer;min-height:34px;padding:6px 2px}
+.paper-advanced[open] .layers{margin-top:5px!important}
+#qBar{display:none!important}
+#sheet[data-focus=flood] [data-l=flood] path[fill="url(#hFlood)"]{stroke-width:1.6}
+#sheet[data-focus=flood] [data-l=flood] path[fill="url(#hWay)"]{stroke-width:1.5}
+#sheet[data-focus=flood] #hFlood line{stroke-width:1.55;stroke-opacity:.94}
+#sheet[data-focus=flood] #hWay line{stroke-width:1.8}
+#sheet[data-focus=wet] #hWet path{stroke-width:1.4}
+#sheet[data-focus]:not([data-focus=overview]) [data-l] .fx{animation:none}
+@media(max-width:680px){
+ #sheetStage .paper-topic button{min-height:44px;padding-inline:8px}
+ #sheetStage .paper-topic button:last-child{margin-right:0}
+}
