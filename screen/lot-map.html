@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14100d">
+<meta name="theme-color" content="#120d09">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,10 +37,11 @@
 <link rel="stylesheet" href="screen.css?v=20261216c">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
 <link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=11">
-<link rel="stylesheet" href="lot-report.css?v=2">
+<link rel="stylesheet" href="lot-map.css?v=12">
+<link rel="stylesheet" href="lot-report.css?v=3">
 <link rel="stylesheet" href="lot-draft.css?v=2">
-<link rel="stylesheet" href="lot-phone.css?v=3" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-brand.css?v=1">
+<link rel="stylesheet" href="lot-phone.css?v=4" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
 </head>
 <body class="lot-map-page lot-browse">
 <a class="skip" href="#loc">Skip to the site screen</a>
@@ -50,8 +51,8 @@
     <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
       <a href="https://www.txasc.com/services">Survey Services</a>
-      <a href="https://www.txasc.com/projects">Projects</a>
-      <a href="https://www.txasc.com/about">About</a>
+      <a href="https://www.txasc.com/projects">Our Projects</a>
+      <a href="https://www.txasc.com/about">About ASC</a>
       <a href="#console" aria-current="page">Site Screen</a>
       <a href="#shortlist" id="navList">Short list <span class="count" id="navCount" hidden>0</span></a>
     </nav>
@@ -68,7 +69,7 @@
 <section class="lot-hero" aria-labelledby="h1">
   <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
-    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">Review copy</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
     <p class="lot-intro">Search or click any outlined parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>

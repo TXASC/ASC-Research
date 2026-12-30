@@ -6,7 +6,7 @@ test("every element the drawing uses is on the page",()=>{
   for(const [,id] of js.matchAll(/\bel\("([\w-]+)"\)/g))assert.match(read("lot-map.html"),new RegExp('id="'+id+'"'),id+" is missing");
 });
 test("the old page does not load it, and it never prints",()=>{
-  assert.doesNotMatch(read("webops-dec17.html"),/lot-draft/);assert.match(css,/@media print\{\.dr\{display:none!important\}\}/);assert.match(js,/beforeprint/);
+  assert.doesNotMatch(read("webops-dec17.html"),/lot-draft/);assert.match(css,/@media print\{\.dr,\.dr-bar\{display:none!important\}\}/);assert.match(js,/beforeprint/);
 });
 test("a source is only called settled when it answered, and a failure waits for its second try",()=>{
   const src=js.slice(js.indexOf("  const settled="),js.indexOf("  /* ---- what each record says"));
@@ -14,6 +14,11 @@ test("a source is only called settled when it answered, and a failure waits for 
   assert.equal(settled({layers:{}},"flood"),false);assert.equal(settled({layers:{flood:{status:"wait"}}},"flood"),false);
   assert.equal(settled({layers:{flood:{status:"fail"}}},"flood"),false);assert.equal(settled({_done:true,layers:{flood:{status:"fail"}}},"flood"),true);
   assert.equal(settled({layers:{flood:{status:"none"}}},"flood"),true);
+});
+test("the brand styles are screen only, load before the phone rules, and stay off the old page",()=>{
+  const brand=read("lot-brand.css"),page=read("lot-map.html");
+  assert.match(brand.replace(/\/\*[\s\S]*?\*\//g,"").trim(),/^@media screen\{[\s\S]*\}$/);assert.doesNotMatch(read("webops-dec17.html"),/lot-brand/);
+  assert.ok(page.indexOf("lot-report.css")<page.indexOf("lot-brand.css")&&page.indexOf("lot-brand.css")<page.indexOf("lot-phone.css"));
 });
 const soils=(answers)=>{const asked=[];const f=vm.runInNewContext(engine.slice(engine.indexOf("async function fetchSoils("),engine.indexOf("function terrainPhase("))+"\nfetchSoils",
   {CONFIG:{sda:"x"},JSON,Math,getJSON:async(_,o)=>{const q=JSON.parse(o.body).query;asked.push(/SDA_Get_Mupolygonkey/.test(q)?"index":"scan");const a=answers.shift();if(a instanceof Error)throw a;return a}});return {f,asked}};

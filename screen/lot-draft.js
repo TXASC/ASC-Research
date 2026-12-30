@@ -55,7 +55,9 @@ window.LotDraft=(()=>{
     fade(R,n){const o=+(n.getAttribute("opacity")||1);return {set(p){n.style.opacity=o*p},end(){n.style.opacity=""}}},
     press(R,n){const b=n.getBBox(),x=b.x+b.width/2,y=b.y+b.height/2;return {set(p){const k=1+.5*Math.pow(1-p,3);n.style.opacity=clamp(p*2.5);n.setAttribute("transform",`translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`)},end(){n.style.opacity="";n.removeAttribute("transform")}}}
   };
-  const keyOf=n=>n.localName+(n.localName==="text"?n.textContent+"|"+n.getAttribute("x"):n.getAttribute("d")||["x","y","x1","y1","x2","y2","cx","cy","width","height","href"].map(a=>n.getAttribute(a)).join())+"|"+(n.parentNode.getAttribute("transform")||"")+(n.getAttribute("stroke")||"");
+  // the notes column closes up as records arrive, so a legend sample is known by its shape, not by where it stands
+  const noted=n=>!n.closest("g")&&+(n.getAttribute("x")||n.getAttribute("x1"))>=NX&&+(n.getAttribute("x")||n.getAttribute("x1"))<NX+20;
+  const keyOf=n=>noted(n)&&n.localName!=="text"?n.localName+["width","height","fill","stroke","stroke-width","stroke-dasharray"].map(a=>n.getAttribute(a)).join():n.localName+(n.localName==="text"?n.textContent+"|"+n.getAttribute("x"):n.getAttribute("d")||["x","y","x1","y1","x2","y2","cx","cy","width","height","href"].map(a=>n.getAttribute(a)).join())+"|"+(n.parentNode.getAttribute("transform")||"")+(n.getAttribute("stroke")||"");
   // the part of a road, line or stream that shows in the drawing, as one direction to rule it in
   function heading(d){const p=[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]),q=p.filter(([x,y])=>x>DX-60&&x<DX+DW+60&&y>DY-60&&y<DY+DH+60),pts=q.length>1?q:p;let a=pts[0],b=a;for(let i=0;i<2;i++){const far=o=>pts.reduce((m,c)=>Math.hypot(c[0]-o[0],c[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?c:m,o);b=far(a);a=far(b)}
     if(a[0]>b[0])[a,b]=[b,a];const r=Math.atan2(b[1]-a[1],b[0]-a[0]),cx=DX+DW/2,cy=DY+DH/2,on=c=>(c[0]-cx)*Math.cos(r)+(c[1]-cy)*Math.sin(r);return {deg:r*180/Math.PI,from:Math.max(-560,on(a)-3),to:Math.min(560,on(b)+3),line:[...a,...b]}}
@@ -71,7 +73,7 @@ window.LotDraft=(()=>{
     for(const c of R.live)c.end();R.live=[];R.defs.replaceChildren();R.sheet.replaceChildren(...tmp.childNodes);
     const now=performance.now(),seen=new Map(),fresh=[],pos=new Map();
     for(const n of R.sheet.querySelectorAll("path,line,rect,circle,text,image")){if(n.closest("defs"))continue;let k=keyOf(n);const c=(seen.get(k)||0)+1;seen.set(k,c);k+="#"+c;n._k=k;
-      if(n.localName==="text"&&!n.closest("g[transform]")){const y=+n.getAttribute("y"),was=R.pos.get(k);pos.set(k,y);if(was!==undefined&&Math.abs(was-y)>.3)n.animate?.([{transform:`translateY(${was-y}px)`},{transform:"none"}],{duration:520,easing:"cubic-bezier(.3,0,.2,1)"})}
+      if(noted(n)||(n.localName==="text"&&!n.closest("g[transform]"))){const y=+(n.getAttribute("y")||n.getAttribute("y1")),was=R.pos.get(k);pos.set(k,y);if(was!==undefined&&Math.abs(was-y)>.3)n.animate?.([{transform:`translateY(${was-y}px)`},{transform:"none"}],{duration:520,easing:"cubic-bezier(.3,0,.2,1)"})}
       if(!R.born.has(k))fresh.push(n)}
     R.pos=pos;schedule(R,fresh,now);
     for(const n of R.sheet.querySelectorAll("path,line,rect,circle,text,image")){const b=n._k&&R.born.get(n._k);if(b&&now<b.t0+b.ms)R.live.push(start(R,n,b))}
@@ -102,7 +104,8 @@ window.LotDraft=(()=>{
 
   /* ---- the photo from the map, laid on the paper, then bleached to the sheet's own ghost image ---- */
   function lay(R,url,box,sheet){const at={href:url,x:box[0],y:box[1],width:box[2],height:box[3],preserveAspectRatio:"none"};
-    if(sheet){R.ghost.replaceChildren();make("image",{...at,opacity:LAYER_ON.aerial?.62:LAYER_ON.ghost?.3:0,...(LAYER_ON.aerial?{}:{filter:"url(#hs-fGhost)"})},R.ghost)}make("image",at,R.color)}
+    const late=sheet&&R.photoAt,g=make("image",{...at,opacity:LAYER_ON.aerial?.62:LAYER_ON.ghost?.3:0,...(LAYER_ON.aerial?{}:{filter:"url(#hs-fGhost)"})},R.ghost),c=make("image",at,R.color);R.photoAt||(R.photoAt=performance.now());
+    if(!late)return;const old=[...R.ghost.children].filter(n=>n!==g);if(R.o>0)c.animate?.([{opacity:0},{opacity:1}],{duration:500});g.animate?.([{opacity:0},{opacity:+g.getAttribute("opacity")}],{duration:500});setTimeout(()=>old.forEach(n=>n.remove()),500)}
   function aerial(R){const a=R.s._reviewImages?.get("aerial");if(R.img||a?.state!=="ok"||R.asking)return;R.asking=true;const im=new Image();im.onload=()=>{if(R.over)return;R.img=im;lay(R,a.blob,[DX,DY,DW,DH],true)};im.src=a.blob}
   function standIn(R){const b=window.LotMap?.backdrop?.();if(!b)return;const im=new Image();im.onload=()=>{if(R.over||R.img)return;const s=R.s,T=sheetXform(s),p=s.P.f([b.west,b.north]),q=s.P.f([b.east,b.south]);lay(R,b.url,[T.X(p[0]),T.Y(p[1]),T.X(q[0])-T.X(p[0]),T.Y(q[1])-T.Y(p[1])])};im.src=b.url}
 
@@ -115,17 +118,19 @@ window.LotDraft=(()=>{
   function step(R,now){R.live=R.live.filter(m=>m.step(now))}
   function loop(R){(function tick(now){if(R.over)return;step(R,now);pen(R,now);
     const t=now-R.t0,z=1+.3*(1-ease(clamp(t/2300))),cx=DX+DW/2,cy=DY+DH/2;if(R.z!==z){R.z=z;R.photo.setAttribute("transform",`translate(${cx} ${cy}) scale(${z.toFixed(4)}) translate(${-cx} ${-cy})`)}
-    const o=1-glide(clamp((t-1100)/1900));if(R.o!==o){R.o=o;R.color.setAttribute("opacity",o.toFixed(3))}
+    const o=R.photoAt?1-glide(clamp((now-Math.max(R.photoAt+350,R.t0+1500))/1800)):1;if(R.o!==o){R.o=o;R.color.setAttribute("opacity",o.toFixed(3))}
     requestAnimationFrame(tick)})(performance.now())}
 
   /* ---- the ground: the sheet's own ink, laid over the real elevation grid ---- */
   async function skin(R){const W=2048,H=Math.round(W*DH/DW),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
     if(R.img&&(LAYER_ON.ghost||LAYER_ON.aerial)){x.globalAlpha=LAYER_ON.aerial?.62:.3;x.drawImage(R.img,0,0,W,H);if(!LAYER_ON.aerial){x.globalAlpha=.85;x.globalCompositeOperation="saturation";x.fillStyle="#808080";x.fillRect(0,0,W,H)}x.globalAlpha=1;x.globalCompositeOperation="source-over"}
     const g=R.sheet.querySelector("[clip-path*=cpDraw]").cloneNode(true),svg=make("svg",{viewBox:`${DX} ${DY} ${DW} ${DH}`,width:W,height:H});for(const n of g.querySelectorAll(".leroy,text,image"))n.remove();svg.append(R.sheet.querySelector("defs").cloneNode(true),g);
-    const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))});x.drawImage(im,0,0,W,H);return c}
-  function surface(s,cv,ink){const g=s.layers.terrain.grid,gl=cv.getContext("webgl2",{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
+    const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg))});x.drawImage(im,0,0,W,H);
+    // while the ground is up, the lots are picked out in red so they read among the contours
+    const m=document.createElement("canvas");m.width=W;m.height=H;const y=m.getContext("2d"),k=W/DW;y.fillStyle="#000";y.fillRect(0,0,W,H);y.scale(k,k);y.translate(-DX,-DY);const P=new Path2D(pathOf(R.s.rings,sheetXform(R.s)));y.fillStyle="#2a2a2a";y.fill(P,"evenodd");y.strokeStyle="#fff";y.lineWidth=4.2;y.lineJoin="round";y.stroke(P);return {ink:c,lots:m}}
+  function surface(s,cv,{ink,lots}){const g=s.layers.terrain.grid,gl=cv.getContext("webgl2",{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
     const fh=s.frame[3]-s.frame[1],fw=s.frame[2]-s.frame[0],r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);gl.viewport(0,0,cv.width,cv.height);
-    const vals=[...g.z].filter(v=>!isNaN(v)).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)],span=Math.max(.5,hi-lo),times=Math.min(25,Math.max(1,.2*fh/span)),tall=times/fh,base=lo-span*.55;
+    const vals=[...g.z].filter(v=>!isNaN(v)).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)],span=Math.max(.5,hi-lo),times=Math.min(25,Math.max(1,.15*fh/span)),tall=times/fh,base=lo-span*.55;
     const nx=g.nx,ny=g.ny,mid=(lo+hi)/2,z=(i,j)=>{const v=g.z[Math.max(0,Math.min(ny-1,j))*nx+Math.max(0,Math.min(nx-1,i))];return isNaN(v)?mid:Math.max(lo-span*.15,Math.min(hi+span*.15,v))};
     // the top, then four cut faces down to a level base, as on a block diagram
     const rim=[];for(let i=0;i<nx;i++)rim.push([i,0]);for(let j=1;j<ny;j++)rim.push([nx-1,j]);for(let i=nx-2;i>=0;i--)rim.push([i,ny-1]);for(let j=ny-2;j>=0;j--)rim.push([0,j]);
@@ -137,33 +142,33 @@ window.LotDraft=(()=>{
     // tilt 0 lands every point exactly where the flat sheet has it, so the ground can lift out and lie back down without a jump
     gl.attachShader(p,sh(gl.VERTEX_SHADER,`in vec2 a;in float h;in vec2 g;in vec2 w;uniform float aspect,tilt,yaw,lift,tall,lo,hi,times,sun;out vec2 uv;out float light;out vec3 cut;out float e;
       void main(){uv=a;e=h;vec3 q=vec3((a.x-.5)*2.*aspect,(.5-a.y)*2.,(h-mix(lo,hi,.35))*2.*tall*lift);float cy=cos(yaw),sy=sin(yaw);q.xy=mat2(cy,sy,-sy,cy)*q.xy;
-      float c=cos(tilt),s=sin(tilt);vec3 v=vec3(q.x,q.y*c+q.z*s,q.y*s-q.z*c);float W=1.+v.z*.26*s;float k=mix(1.,.72,s);
+      float c=cos(tilt),s=sin(tilt);vec3 v=vec3(q.x,q.y*c+q.z*s,q.y*s-q.z*c);float W=1.+v.z*.26*s;float k=mix(1.,.69,s);
       vec3 L=normalize(vec3(cos(sun),sin(sun),.55)),N=normalize(vec3(-g*times*lift,1.));float f=(dot(N,L)-L.z)*1.5;
       light=w.x>.5?.80+.13*dot(g,vec2(cos(sun),sin(sun))):1.+clamp(f,-.62,.05)*lift;cut=vec3(w.x,w.y,(h-lo)*tall*2.);
       gl_Position=vec4(v.x/aspect*k,(v.y+.03*s)*k,v.z*.4*W,W);}`));
-    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`in vec2 uv;in float light;in vec3 cut;in float e;uniform float lift,iv;uniform sampler2D skin;out vec4 o;
+    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`in vec2 uv;in float light;in vec3 cut;in float e;uniform float lift,iv;uniform sampler2D skin,lots;out vec4 o;
       float line(float q,float a,float b){return 1.-smoothstep(a,b,abs(fract(q-.5)-.5)/max(fwidth(q),1e-5));}
-      void main(){vec3 c=texture(skin,uv).rgb;float pale=smoothstep(.55,.85,min(c.r,min(c.g,c.b)));c=mix(c,vec3(1.),lift*.55*pale);c=mix(c,vec3(.17,.13,.10),lift*max(line(e/iv,.35,1.25)*.42,line(e/(iv*5.),.8,1.9)*.8));if(cut.x>.5){c=vec3(.97,.955,.93);float q=(cut.y*2.+cut.z)*34.,l=1.-smoothstep(.0,1.1,abs(fract(q)-.5)/max(fwidth(q),1e-4));c=mix(c,vec3(.45,.40,.35),l*.55);}
+      void main(){vec3 c=texture(skin,uv).rgb;float pale=smoothstep(.55,.85,min(c.r,min(c.g,c.b)));c=mix(c,vec3(1.),lift*.55*pale);c=mix(c,vec3(.17,.13,.10),lift*max(line(e/iv,.3,1.1)*.34,line(e/(iv*5.),.5,1.4)*.62));c=mix(c,vec3(.627,.11,.133),lift*texture(lots,uv).r);if(cut.x>.5){c=vec3(.97,.955,.93);float q=(cut.y*2.+cut.z)*34.,l=1.-smoothstep(.0,1.1,abs(fract(q)-.5)/max(fwidth(q),1e-4));c=mix(c,vec3(.45,.40,.35),l*.55);}
       c*=mix(vec3(.30,.25,.21),vec3(1.),clamp(light,0.,1.));o=vec4(c,1.);}`));
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
     [["a",2,0],["h",1,8],["g",2,12],["w",2,20]].forEach(([name,size,at])=>{const l=gl.getAttribLocation(p,name);if(l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,28,at)});
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ink);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    const an=gl.getExtension("EXT_texture_filter_anisotropic");if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
+    const an=gl.getExtension("EXT_texture_filter_anisotropic");[ink,lots].forEach((pic,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);gl.uniform1i(gl.getUniformLocation(p,i?"lots":"skin"),i)});
     gl.enable(gl.DEPTH_TEST);const U=(name,v)=>gl.uniform1f(gl.getUniformLocation(p,name),v),A=fw/fh;U("aspect",A);U("tall",tall);U("times",times);U("lo",lo);U("hi",hi);U("iv",s._contourDraw?.iv||5);
     // where a point of the ground is on the sheet at this moment, for the elevation flags
-    const place=(X,Y,h,o)=>{const ax=(X-s.frame[0])/fw,ay=(s.frame[3]-Y)/fh;let x=(ax-.5)*2*A,y=(.5-ay)*2;const zz=(h-(lo+(hi-lo)*.35))*2*tall*o.lift,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);[x,y]=[cy*x-sy*y,sy*x+cy*y];const c=Math.cos(o.tilt),q=Math.sin(o.tilt),vy=y*c+zz*q,vz=y*q-zz*c,W=1+vz*.26*q,k=1-.28*q;return [DX+DW*(.5+x/A*k/W/2),DY+DH*(.5-(vy+.03*q)*k/W/2)]};
+    const place=(X,Y,h,o)=>{const ax=(X-s.frame[0])/fw,ay=(s.frame[3]-Y)/fh;let x=(ax-.5)*2*A,y=(.5-ay)*2;const zz=(h-(lo+(hi-lo)*.35))*2*tall*o.lift,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);[x,y]=[cy*x-sy*y,sy*x+cy*y];const c=Math.cos(o.tilt),q=Math.sin(o.tilt),vy=y*c+zz*q,vz=y*q-zz*c,W=1+vz*.26*q,k=1-.31*q;return [DX+DW*(.5+x/A*k/W/2),DY+DH*(.5-(vy+.03*q)*k/W/2)]};
     return {times,place,draw(o){for(const n in o)U(n,o[n]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,ids.length,gl.UNSIGNED_INT,0)},free(){gl.getExtension("WEBGL_lose_context")?.loseContext()}}}
   // the highest and lowest ground on the lots
   function ends(s){const g=s.layers.terrain.grid;let hi=null,lo=null;for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const z=g.z[j*g.nx+i];if(isNaN(z)||(hi&&z<=hi[2]&&z>=lo[2]))continue;const x=g.x0+(i+.5)*g.dx,y=g.ytop-(j+.5)*g.dy;if(!inRings(x,y,s.rings))continue;if(!hi||z>hi[2])hi=[x,y,z];if(!lo||z<lo[2])lo=[x,y,z]}return hi?[["HIGH",hi],["LOW",lo]]:[]}
   async function ground(R){const s=R.s,cv=R.box.querySelector("canvas");R.idle=0;let G=null;
-    post(R,"terrain");await wait(R,1500);if(R.over)return;
-    try{const ink=await skin(R);await wait(R,Math.max(0,R.t1+2550-performance.now()));if(R.over)return;G=surface(s,cv,ink)}catch(_){G=null}R.gl=G;if(!G){await wait(R,1000);return}
+    post(R,"terrain");await wait(R,1300);if(R.over)return;
+    try{const ink=await skin(R);await wait(R,Math.max(0,R.t1+2300-performance.now()));if(R.over)return;G=surface(s,cv,ink)}catch(_){G=null}R.gl=G;if(!G){await wait(R,1000);return}
     const flat=R.sheet.querySelector("[clip-path*=cpDraw]"),words=flat.querySelectorAll(".leroy"),flags=ends(s).map(([w,p])=>{const g=make("g",{opacity:0},R.over3);make("path",{stroke:"#a01c22","stroke-width":1,fill:"none"},g);g.insertAdjacentHTML("beforeend",leroyBlock(0,0,[[w+" "+fmt(p[2],0)+" FT",8]],{haloW:4}).svg);return {g,p}});
     R.over3.insertAdjacentHTML("beforeend",`<g class="dr-note" opacity="0">${leroyBlock(DX+DW/2,DY+DH-26,[[G.times<1.5?"GROUND SHOWN TRUE TO HEIGHT":`GROUND SHOWN ${fmt(G.times,0)} TIMES ITS HEIGHT`,7]]).svg}</g>`);
     const note=R.over3.querySelector(".dr-note"),set=t=>{const up=part(t,0,.24)-part(t,.8,1),o={tilt:up*1.0,yaw:-.42*part(t,.02,.5)*(1-part(t,.74,1))+.34*part(t,.3,.86)*(1-part(t,.8,1)),lift:part(t,.08,.34)-part(t,.8,.98),sun:2.75-1.5*glide(clamp((t-.2)/.62))};G.draw(o);
       const see=clamp((t-.36)*9)*clamp((.78-t)*12);note.setAttribute("opacity",see);for(const {g,p} of flags){const q=G.place(...p,o);g.setAttribute("opacity",see);g.children[0].setAttribute("d",`M${q[0].toFixed(1)} ${q[1].toFixed(1)}v-46`);g.children[1].setAttribute("transform",`translate(${q[0].toFixed(1)} ${(q[1]-55).toFixed(1)})`)}};
     await frames(R,260,t=>{for(const w of words)w.style.opacity=1-t});if(R.over)return;set(0);cv.style.opacity=1;flat.style.visibility=R.photo.style.visibility="hidden";
-    await frames(R,6200,set);if(R.over)return;flat.style.visibility=R.photo.style.visibility="";cv.style.opacity=0;R.over3.replaceChildren();await frames(R,260,t=>{for(const w of words)w.style.opacity=t<1?t:""})}
+    await frames(R,6000,set);if(R.over)return;flat.style.visibility=R.photo.style.visibility="";cv.style.opacity=0;R.over3.replaceChildren();await frames(R,260,t=>{for(const w of words)w.style.opacity=t<1?t:""})}
 
   /* ---- the show ---- */
   function build(s){const box=document.createElement("div");box.className="dr";box.id="lotDraft";box.innerHTML=`<svg class="dr-svg" xmlns="${NS}" aria-hidden="true"><rect width="${SW}" height="${SH}" fill="#fff"/><defs class="dr-defs"></defs><clipPath id="drWin"><rect x="${DX}" y="${DY}" width="${DW}" height="${DH}"/></clipPath><g clip-path="url(#drWin)"><g class="dr-photo"><g class="dr-ghost"></g><g class="dr-color"></g></g></g><g class="dr-sheet"></g></svg><canvas aria-hidden="true"></canvas><svg class="dr-svg" aria-hidden="true"><g class="dr-over"></g><g class="dr-pen" opacity="0" fill="none" stroke="#a01c22"><path stroke-width=".7" opacity=".55"/><path stroke-width="1.3"/></g></svg>`;return box}
@@ -174,7 +179,7 @@ window.LotDraft=(()=>{
   function finish(R){if(R.over)return;R.over=true;R.wake?.();clearInterval(R.tick);removeEventListener("keydown",R.key);R.gl?.free();el("sheetStage").classList.remove("drafting");R.box.remove();R.bar.remove();if(run===R)run=null}
   function say(R,name,text){const n=R.bar.firstElementChild,h=`<b>${esc(name)}</b> ${esc(text)}`;if(R.said!==h){R.said=h;n.innerHTML=h}}
   function post(R,k){R.played.add(k);R.t1=performance.now();plate(R);say(R,NAMES[k][0],says(R.s,k))}
-  async function play(s,R){const n=s.parcels?.length||1;plate(R);loop(R);say(R,n>1?n+" lots":"One lot",acTxt(s.acres)+" acres, more or less");await wait(R,2350);let sawGround=0;
+  async function play(s,R){const n=s.parcels?.length||1;plate(R);loop(R);say(R,n>1?n+" lots":"One lot",acTxt(s.acres)+" acres, more or less");await wait(R,2100);let sawGround=0;
     while(!R.over){
       if(!R.adj&&settled(s,"adj")){R.adj=true;R.idle=0;plate(R);await wait(R,900);continue}
       const k=ORDER.find(k=>!R.played.has(k)&&settled(s,k)),left=ORDER.filter(k=>!R.played.has(k)),t=settled(s,"terrain");if(t&&!sawGround)sawGround=performance.now();
@@ -187,7 +192,7 @@ window.LotDraft=(()=>{
     if(R.over)return;
     // the last ink: the preliminary stamp, on the sheet for good
     const read=ALL.filter(k=>settled(s,k)&&s.layers[k].status!=="fail").length,sec=Math.max(1,Math.round((performance.now()-R.t0)/1000)),late=ALL.some(k=>s.layers[k]?.status==="wait");
-    R.idle=0;R.up=true;R.stamped=true;plate(R,true);say(R,"Your sheet",late?"The rest is added as it arrives":`${read} public records, ${sec} seconds`);await wait(R,1700);finish(R)}
+    R.idle=0;R.up=true;R.stamped=true;plate(R,true);say(R,"Your sheet",late?"The rest is added as it arrives":`${read} public records, ${sec} seconds`);await wait(R,1500);finish(R)}
 
   function sync(s){
     if(run&&(run.s!==s||current!==s||!document.body.classList.contains("lot-report")||VIEW!=="sheet"))finish(run);

@@ -1,59 +1,59 @@
 /* Quiet controls, real cartography, one action. No film or decorative cards. */
-.lot-map-page{--lot-ink:#f5eddf;--lot-muted:#d8ccb9;--lot-panel:#191611;--lot-gold:#d5b27a;--lot-red:#a71f29}
+.lot-map-page{--lot-ink:#efe4cf;--lot-muted:#c5b6a9;--lot-panel:#1c1510;--lot-gold:#d9b36f;--lot-red:#a01c22}
 .lot-map-page .hdr{position:sticky;top:0;z-index:1000}
-.lot-hero{position:relative;isolation:isolate;min-height:620px;height:calc(100svh - 78px);max-height:1000px;background:#292a26;overflow:hidden}
-#lotMap{position:absolute;inset:0;background:#353a34;z-index:0;outline:none}
+.lot-hero{position:relative;isolation:isolate;min-height:620px;height:calc(100svh - 78px);max-height:1000px;background:#251b13;overflow:hidden}
+#lotMap{position:absolute;inset:0;background:#33271c;z-index:0;outline:none}
 #lotMap .leaflet-tile-pane{filter:saturate(.88)}
-#lotMap .leaflet-control-zoom{border:0;box-shadow:0 5px 20px #0006;border-radius:9px;overflow:hidden;margin:22px 22px 0 0}
-#lotMap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;background:#211d18;color:#f5eddf;border-color:#ffffff24}
-#lotMap .leaflet-control-zoom a:hover,#lotMap .leaflet-control-zoom a:focus{background:#46362a}
-#lotMap .leaflet-control-attribution{font-size:10px;background:#f5eddfec;color:#28221b;max-width:100%}
-#lotMap .leaflet-control-attribution a{color:#433424}
-.lot-search{position:absolute;z-index:410;top:clamp(20px,3vw,44px);left:clamp(18px,4vw,64px);width:min(570px,calc(100% - 110px));padding:23px 26px 21px;background:linear-gradient(145deg,#272019f7,#15120ef7);box-shadow:0 18px 60px #0007,0 0 0 1px #e0c69a3b;border-radius:10px}
-.lot-brand{font:600 11px/1.2 var(--bd,Inter,sans-serif);letter-spacing:.17em;color:#e2c18b;margin:0 0 8px}
+#lotMap .leaflet-control-zoom{border:0;box-shadow:none;border-radius:2px;overflow:hidden;margin:22px 22px 0 0}
+#lotMap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;background:#251b13;color:#efe4cf;border-color:rgba(239,228,207,.14)}
+#lotMap .leaflet-control-zoom a:hover,#lotMap .leaflet-control-zoom a:focus{background:#33271c}
+#lotMap .leaflet-control-attribution{font-size:10px;background:#efe4cf;color:#251b13;max-width:100%}
+#lotMap .leaflet-control-attribution a{color:#33271c}
+.lot-search{position:absolute;z-index:410;top:clamp(20px,3vw,44px);left:clamp(18px,4vw,64px);width:min(570px,calc(100% - 110px));padding:23px 26px 21px;background:#140f0a;box-shadow:none;border-radius:2px}
+.lot-brand{font:600 11px/1.2 var(--bd,Inter,sans-serif);letter-spacing:.17em;color:#d9b36f;margin:0 0 8px}
 .lot-search h1{font:500 clamp(30px,3.15vw,49px)/1.07 "Source Serif 4",Georgia,serif;letter-spacing:-.03em;color:var(--lot-ink);margin:0 0 9px}
 .lot-intro{color:var(--lot-muted);font:400 14px/1.5 Inter,sans-serif;margin:0 0 18px;max-width:43ch}
-.lot-form{display:flex;align-items:center;gap:10px;border-radius:7px;background:#0f0d0a;border:1px solid #b3915d;min-height:52px;padding:5px}
+.lot-form{display:flex;align-items:center;gap:10px;border-radius:2px;background:#140f0a;border:1px solid #b3915d;min-height:52px;padding:5px}
 .lot-form svg{width:20px;height:20px;margin-left:7px;flex:0 0 20px;stroke:#ddc69e;fill:none;stroke-width:1.8}
-.lot-form input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:#fff9ee;font:500 15px/1.2 Inter,sans-serif;outline:none}
-.lot-form input::placeholder{color:#b9afa0}
-.lot-form:focus-within{outline:2px solid #f2d28c;outline-offset:3px}
+.lot-form input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:#efe4cf;font:500 15px/1.2 Inter,sans-serif;outline:none}
+.lot-form input::placeholder{color:#c5b6a9}
+.lot-form:focus-within{outline:2px solid #d9b36f;outline-offset:3px}
 .lot-form .btn{min-width:76px;min-height:43px;padding:8px 16px}
-.lot-notice{margin-top:12px;background:#34201b;border-left:3px solid #f1b17c;padding:10px 12px;font-size:13px;color:#fff0dd}
+.lot-notice{margin-top:12px;background:#251b13;border-left:3px solid #d9b36f;padding:10px 12px;font-size:13px;color:#efe4cf}
 .lot-notice p{margin:0}
 .lot-tools{position:absolute;right:22px;top:124px;z-index:410;display:flex;flex-direction:column;gap:8px}
-.lot-tools button{display:grid;place-items:center;color:var(--lot-ink);width:44px;height:44px;background:#211d18;border:0;border-radius:8px;box-shadow:0 5px 18px #0006;cursor:pointer}
+.lot-tools button{display:grid;place-items:center;color:var(--lot-ink);width:44px;height:44px;background:#251b13;border:0;border-radius:2px;box-shadow:none;cursor:pointer}
 .lot-tools svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8}
-.lot-hint{position:absolute;z-index:410;bottom:24px;left:clamp(18px,4vw,64px);max-width:min(460px,calc(100% - 410px));padding:11px 16px;border-radius:7px;background:#15120ef2;box-shadow:0 8px 28px #0006;color:#f5eddf;display:flex;align-items:center;gap:10px;font-size:13px}
-.lot-dot{width:7px;height:7px;border-radius:50%;background:#d5b27a;flex:none}
-.lot-selection{position:absolute;z-index:410;bottom:38px;right:clamp(18px,4vw,64px);width:clamp(310px,28vw,390px);max-height:58%;overflow:auto;padding:20px 22px;background:linear-gradient(145deg,#231d17fb,#14110dfb);border:1px solid #b8915c67;border-radius:10px;box-shadow:0 18px 50px #0008;color:var(--lot-ink)}
+.lot-hint{position:absolute;z-index:410;bottom:24px;left:clamp(18px,4vw,64px);max-width:min(460px,calc(100% - 410px));padding:11px 16px;border-radius:2px;background:#140f0a;box-shadow:none;color:#efe4cf;display:flex;align-items:center;gap:10px;font-size:13px}
+.lot-dot{width:7px;height:7px;border-radius:2px;background:#d9b36f;flex:none}
+.lot-selection{position:absolute;z-index:410;bottom:38px;right:clamp(18px,4vw,64px);width:clamp(310px,28vw,390px);max-height:58%;overflow:auto;padding:20px 22px;background:#140f0a;border:1px solid rgba(239,228,207,.14);border-radius:2px;box-shadow:none;color:var(--lot-ink)}
 .lot-selection-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.lot-label{color:#d5b27a;font:600 13px Inter,sans-serif;margin:0 0 6px}
-.lot-acres{font:500 clamp(26px,3vw,42px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;color:#fff5e5}
-.lot-address{font:400 14px/1.45 Inter,sans-serif;margin:10px 0 12px;color:#e2d8ca}
-.lot-inline{padding:4px 0;background:none;border:0;color:#ecd09d;text-decoration:underline;font:500 13px/1.3 Inter,sans-serif;cursor:pointer;min-height:32px}
-.lot-selection details{margin:10px 0 14px;border-top:1px solid #d6bb8e39;padding-top:10px;font-size:13px}
-.lot-selection summary{cursor:pointer;min-height:32px;color:#f5ead6;font-weight:600}
+.lot-label{color:#d9b36f;font:600 13px Inter,sans-serif;margin:0 0 6px}
+.lot-acres{font:500 clamp(26px,3vw,42px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;color:#efe4cf}
+.lot-address{font:400 14px/1.45 Inter,sans-serif;margin:10px 0 12px;color:#e3d7c3}
+.lot-inline{padding:4px 0;background:none;border:0;color:#d9b36f;text-decoration:underline;font:500 13px/1.3 Inter,sans-serif;cursor:pointer;min-height:32px}
+.lot-selection details{margin:10px 0 14px;border-top:1px solid rgba(239,228,207,.14);padding-top:10px;font-size:13px}
+.lot-selection summary{cursor:pointer;min-height:32px;color:#efe4cf;font-weight:600}
 .lot-list{max-height:140px;overflow:auto;display:grid;gap:4px}
-.lot-list button{border:0;text-align:left;border-radius:4px;background:#342b21;color:#f8eee1;display:flex;align-items:center;justify-content:space-between;min-height:43px;padding:8px 10px;font:500 12px/1.3 Inter,sans-serif;cursor:pointer;gap:8px}
-.lot-list button span:last-child{color:#e6c390;flex:none}
-.lot-list-label{font-size:11px;color:#c9b79a;margin:10px 0 5px}
-.lot-issue{background:#38261e;border-left:3px solid #d5b27a;padding:8px 10px;color:#fff1df;font-size:12px;margin:8px 0}
-#lotGenerate{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;font-size:15px;border-radius:6px}
-#lotGenerate:disabled{background:#4b4034;color:#d1c5b5;opacity:1;cursor:not-allowed}
-.lot-footnote{font-size:11px;color:#cfbea2;margin:9px 0 0}
-.lot-hero button:focus-visible,.lot-map-page .paper-topic button:focus-visible{outline:2px solid #ffdc94;outline-offset:3px}
+.lot-list button{border:0;text-align:left;border-radius:2px;background:#251b13;color:#efe4cf;display:flex;align-items:center;justify-content:space-between;min-height:43px;padding:8px 10px;font:500 12px/1.3 Inter,sans-serif;cursor:pointer;gap:8px}
+.lot-list button span:last-child{color:#d9b36f;flex:none}
+.lot-list-label{font-size:11px;color:#c5b6a9;margin:10px 0 5px}
+.lot-issue{background:#251b13;border-left:3px solid #d9b36f;padding:8px 10px;color:#efe4cf;font-size:12px;margin:8px 0}
+#lotGenerate{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;font-size:15px;border-radius:2px}
+#lotGenerate:disabled{background:#33271c;color:#c5b6a9;opacity:1;cursor:not-allowed}
+.lot-footnote{font-size:11px;color:#c5b6a9;margin:9px 0 0}
+.lot-hero button:focus-visible,.lot-map-page .paper-topic button:focus-visible{outline:2px solid #d9b36f;outline-offset:3px}
 .lot-after{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding-block:24px}
-.lot-after p{margin:0;color:#e9deca;font-size:14px}.lot-after #samples{display:inline-flex;flex-wrap:wrap;gap:14px;margin-left:12px}.lot-after .bulk{width:100%}
-.lot-map-page #sheetStage{border:0!important;box-shadow:none!important;background:transparent!important;padding:clamp(12px,2vw,30px) 0}
+.lot-after p{margin:0;color:#e3d7c3;font-size:14px}.lot-after #samples{display:inline-flex;flex-wrap:wrap;gap:14px;margin-left:12px}.lot-after .bulk{width:100%}
+.lot-map-page #sheetStage{border:0!important;box-shadow:none;background:transparent!important;padding:clamp(12px,2vw,30px) 0}
 .lot-map-page #sheetStage .paper-workspace{grid-template-columns:minmax(0,3.2fr) minmax(240px,1fr);gap:clamp(16px,3vw,42px)}
-.lot-map-page .paper-docket{border-top:1px solid #cba66e80;padding-top:14px}
-.lot-map-page .paper-topic{gap:2px;display:flex;flex-wrap:wrap;border-bottom:1px solid #5e4b36;padding-bottom:3px}
-.lot-map-page .paper-topic button{border:0;border-radius:0;background:transparent;padding:12px 14px;color:#e3d4bb;min-height:44px}
-.lot-map-page .paper-topic button[aria-pressed=true]{background:transparent;color:#ffe2a6;box-shadow:inset 0 -3px #d9b276;font-weight:600}
-.lot-map-page .sheet-wrap{border-radius:2px;box-shadow:0 20px 50px #0007,0 0 0 1px #ac9361!important}
+.lot-map-page .paper-docket{border-top:1px solid rgba(239,228,207,.24);padding-top:14px}
+.lot-map-page .paper-topic{gap:2px;display:flex;flex-wrap:wrap;border-bottom:1px solid #33271c;padding-bottom:3px}
+.lot-map-page .paper-topic button{border:0;border-radius:0;background:transparent;padding:12px 14px;color:#e3d7c3;min-height:44px}
+.lot-map-page .paper-topic button[aria-pressed=true]{background:transparent;color:#d9b36f;box-shadow:none;font-weight:600}
+.lot-map-page .sheet-wrap{border-radius:2px;box-shadow:none}
 .lot-map-page #sheet{shape-rendering:geometricPrecision}
-#lotPrint{margin:25px auto;color:#efe4cf;max-width:1200px;padding:18px 24px}
+#lotPrint{margin:25px auto;color:#e3d7c3;max-width:1200px;padding:18px 24px}
 #lotPrint table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}
 #lotPrint th,#lotPrint td{padding:8px;vertical-align:top;border-bottom:1px solid #7b6c52;overflow-wrap:anywhere}
 #lotPrint th:last-child,#lotPrint td:last-child{text-align:right}
@@ -78,10 +78,10 @@
 }
 
 /* Strong contrast, legible tap targets and an unmistakable review label. */
-.lot-preview{display:inline-flex;align-items:center;min-height:24px;margin-left:10px;padding:2px 8px;font:600 11px/1.2 Inter,sans-serif;letter-spacing:.035em;color:#f2d4a0;border:1px solid #c9a36b66;border-radius:4px}
+.lot-preview{display:inline-flex;align-items:center;min-height:24px;margin-left:10px;padding:2px 8px;font:600 11px/1.2 Inter,sans-serif;letter-spacing:.035em;color:#d9b36f;border:1px solid rgba(239,228,207,.14);border-radius:2px}
 .lot-form input{font-size:16px}.lot-label,.lot-list-label,.lot-footnote{font-size:13px}.lot-list button,.lot-inline,.lot-issue{font-size:14px;min-height:44px}.lot-map-page #lotQuickData{margin-top:10px;width:100%;min-height:44px}.lot-map-page #lotQuickData:disabled{opacity:.55}
 
-.lot-readiness{color:#e6d3ad;font-size:14px;line-height:1.45;margin:8px 0 0}.lot-map-page a[aria-disabled="true"]{opacity:.58;cursor:wait}.lot-map-page #lotReadiness[hidden]{display:none}
+.lot-readiness{color:#d9b36f;font-size:14px;line-height:1.45;margin:8px 0 0}.lot-map-page a[aria-disabled="true"]{opacity:.58;cursor:wait}.lot-map-page #lotReadiness[hidden]{display:none}
 
 
 /* Map workspace: a fixed browsing surface, separate from the report document. */
@@ -93,43 +93,43 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-map-page.lot-browse main>:not(.lot-hero):not(#lotExtras){display:none!important}
 .lot-map-page.lot-browse .foot{display:none!important}
 .lot-map-page.lot-report .lot-hero,.lot-map-page.lot-report #lotExtras{display:none!important}
-#lotBack{margin:18px auto 0;display:block;background:none;color:#eed6ac;border:0;min-height:44px;padding:8px 20px;cursor:pointer;font:600 14px Inter,sans-serif}
+#lotBack{margin:18px auto 0;display:block;background:none;color:#d9b36f;border:0;min-height:44px;padding:8px 20px;cursor:pointer;font:600 14px Inter,sans-serif}
 #lotBack[hidden]{display:none}
 #lotMap.leaflet-container{cursor:crosshair;overscroll-behavior:contain;touch-action:none}
 #lotMap.leaflet-container .leaflet-interactive{cursor:pointer!important}
 #lotMap.leaflet-container.leaflet-dragging,#lotMap.leaflet-container.leaflet-dragging .leaflet-interactive,body.leaflet-dragging #lotMap,body.leaflet-dragging #lotMap .leaflet-interactive{cursor:grabbing!important}
-#lotMap .leaflet-tooltip.lot-hover{pointer-events:none;border:1px solid #a98a53;background:#15120ff5;color:#fff4df;border-radius:7px;box-shadow:0 6px 20px #0006;padding:7px 11px;font:600 12px/1.35 Inter,sans-serif}
-#lotMap .leaflet-tooltip.lot-hover:before{border-top-color:#15120ff5}
-.lot-search{left:22px;top:18px;width:min(430px,calc(100% - 90px));padding:14px 16px 15px;border-radius:14px;border:1px solid #d3af7155;background:linear-gradient(150deg,#352a20fa 0%,#18130ff8 55%,#14100dfc);box-shadow:0 1px 0 #fce1a833 inset,0 18px 36px #0007,0 3px 9px #0007;backdrop-filter:blur(16px)}
+#lotMap .leaflet-tooltip.lot-hover{pointer-events:none;border:1px solid #a98a53;background:#140f0a;color:#efe4cf;border-radius:2px;box-shadow:none;padding:7px 11px;font:600 12px/1.35 Inter,sans-serif}
+#lotMap .leaflet-tooltip.lot-hover:before{border-top-color:#140f0a}
+.lot-search{left:22px;top:18px;width:min(430px,calc(100% - 90px));padding:14px 16px 15px;border-radius:2px;border:1px solid rgba(239,228,207,.14);background:#140f0a;box-shadow:none;backdrop-filter:blur(16px)}
 .lot-search-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
 .lot-search h1{font-size:27px;line-height:1.1;letter-spacing:-.035em;margin:0}
 .lot-preview{font-size:10px;margin:0;min-height:20px;padding:2px 6px}
-.lot-intro{font-size:13px;margin:0 0 9px;max-width:none;color:#ebdeca}
-.lot-form{min-height:46px;padding:3px;border-color:#ba995e80;box-shadow:0 2px 8px #0006 inset;border-radius:9px}
+.lot-intro{font-size:13px;margin:0 0 9px;max-width:none;color:#e3d7c3}
+.lot-form{min-height:46px;padding:3px;border-color:rgba(239,228,207,.24);box-shadow:none;border-radius:2px}
 .lot-form .btn{min-height:40px;min-width:63px;padding:6px 13px}
-.lot-selection{width:300px;right:22px;bottom:35px;padding:14px 16px;max-height:61%;border-radius:15px;background:linear-gradient(145deg,#342a20fa 0%,#211a13fa 42%,#14100dfc 100%);border:1px solid #d6b47b75;box-shadow:0 1px 0 #ffdf9d30 inset,0 20px 45px #0009,0 4px 12px #0007;backdrop-filter:blur(14px);overscroll-behavior:contain;scrollbar-width:thin}
+.lot-selection{width:300px;right:22px;bottom:35px;padding:14px 16px;max-height:61%;border-radius:2px;background:#140f0a;border:1px solid rgba(239,228,207,.24);box-shadow:none;backdrop-filter:blur(14px);overscroll-behavior:contain;scrollbar-width:thin}
 .lot-selection-head{gap:7px}.lot-label{font-size:12px;margin:0 0 3px}.lot-acres{font-size:33px;line-height:1.05}.lot-address{font-size:13px;margin:6px 0 9px}
 .lot-selection details{padding-top:7px;margin:8px 0 9px}.lot-selection summary{min-height:32px}.lot-list{max-height:115px}.lot-footnote{font-size:12px;margin:6px 0 0}
-#lotGenerate{min-height:45px;border-radius:10px;justify-content:center;box-shadow:0 1px 0 #ffd5c82b inset,0 3px 0 #6b0f17,0 7px 16px #0005;transition:box-shadow 150ms,transform 150ms,background-color 150ms}
-#lotGenerate:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #ffd5c82b inset,0 1px 0 #6b0f17}
+#lotGenerate{min-height:45px;border-radius:2px;justify-content:center;box-shadow:none;transition:box-shadow 150ms,transform 150ms,background-color 150ms}
+#lotGenerate:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 #lotGenerate:disabled{box-shadow:none}
 .lot-selection[data-empty="true"]{width:275px;padding:12px 15px}.lot-selection[data-empty="true"] .lot-acres{font-size:24px}
 .lot-selection[data-empty="true"] #lotGenerate{display:none}
 .lot-selection[data-empty="true"] .lot-label{display:none}
 .lot-selection[data-empty="true"] .lot-address{margin-bottom:3px}
 .lot-selection[data-empty="true"] .lot-footnote{margin-top:3px}
-.lot-hint{left:22px;bottom:25px;max-width:min(410px,calc(100% - 355px));border:1px solid #c4a66c45;background:#1c1712f5;padding:8px 12px;border-radius:9px;box-shadow:0 6px 20px #0007;font-size:12px}
-.lot-map-key{position:absolute;z-index:411;left:22px;bottom:77px;pointer-events:none;display:flex;gap:12px;background:#1c1712ef;color:#f6ead6;border-radius:8px;padding:6px 10px;font:500 11px Inter,sans-serif;box-shadow:0 6px 15px #0005}
-.lot-map-key span{display:inline-flex;align-items:center;gap:5px}.lot-map-key i{width:15px;height:12px;border-radius:2px;display:inline-block}.lot-key-line{border:1.5px solid #ffedcb}.lot-key-selected{border:2px solid #ff6255;background:#bd292d77}
-.lot-more{position:absolute;z-index:411;right:22px;top:190px;min-height:44px;border-radius:10px;border:1px solid #bd9b614f;padding:6px 11px;color:#fff1db;background:#221b14ec;box-shadow:0 6px 15px #0005;font:600 12px Inter,sans-serif;cursor:pointer}
+.lot-hint{left:22px;bottom:25px;max-width:min(410px,calc(100% - 355px));border:1px solid rgba(239,228,207,.14);background:#1c1510;padding:8px 12px;border-radius:2px;box-shadow:none;font-size:12px}
+.lot-map-key{position:absolute;z-index:411;left:22px;bottom:77px;pointer-events:none;display:flex;gap:12px;background:#1c1510;color:#efe4cf;border-radius:2px;padding:6px 10px;font:500 11px Inter,sans-serif;box-shadow:none}
+.lot-map-key span{display:inline-flex;align-items:center;gap:5px}.lot-map-key i{width:15px;height:12px;border-radius:2px;display:inline-block}.lot-key-line{border:1.5px solid #e3d7c3}.lot-key-selected{border:2px solid #d9b36f;background:#a01c22}
+.lot-more{position:absolute;z-index:411;right:22px;top:190px;min-height:44px;border-radius:2px;border:1px solid rgba(239,228,207,.14);padding:6px 11px;color:#efe4cf;background:#251b13;box-shadow:none;font:600 12px Inter,sans-serif;cursor:pointer}
 .lot-map-page.lot-browse #lotExtras{display:none}
-.lot-map-page.lot-browse #lotExtras.lot-extras-open{display:block;position:absolute;z-index:800;right:18px;top:242px;width:min(330px,calc(100vw - 36px));max-height:calc(100% - 260px);overflow:auto;overscroll-behavior:contain;border-radius:13px;border:1px solid #b8915c75;background:#201911;padding:15px 18px;box-shadow:0 12px 35px #0008}
+.lot-map-page.lot-browse #lotExtras.lot-extras-open{display:block;position:absolute;z-index:800;right:18px;top:242px;width:min(330px,calc(100vw - 36px));max-height:calc(100% - 260px);overflow:auto;overscroll-behavior:contain;border-radius:2px;border:1px solid rgba(239,228,207,.24);background:#1c1510;padding:15px 18px;box-shadow:none}
 #lotExtras.lot-extras-open p{margin-bottom:10px}#lotExtras.lot-extras-open #samples{display:flex;flex-direction:column;align-items:flex-start;margin:8px 0 12px}
 .lot-map-page .lot-report #sheetStage{margin-top:0}
 @media print{html.lot-browse,html.lot-browse body{height:auto;overflow:visible}#lotBack,.lot-more,.lot-map-key{display:none!important}}
 
 /* Keep the tool menu in the search chrome, never on top of zoom/fit. */
-.lot-search-top .lot-more{position:static;min-height:30px;padding:4px 7px;background:transparent;border:0;border-radius:6px;color:#eac68e;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.lot-search-top .lot-more{position:static;min-height:30px;padding:4px 7px;background:transparent;border:0;border-radius:2px;color:#d9b36f;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font-size:12px}
 .lot-search-top .lot-preview{margin-left:auto}.lot-map-page.lot-browse #lotExtras.lot-extras-open{left:22px;right:auto;top:169px;max-height:min(55%,calc(100% - 185px))}
 .lot-map-page.lot-browse.dry::after{display:none}
 
@@ -139,50 +139,50 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-map-page #sheetStage .stage-head{align-items:flex-start;margin-bottom:14px;gap:12px}
 .lot-map-page #sheetStage .res-title{font-size:clamp(25px,3vw,38px)!important;line-height:1.08;letter-spacing:-.03em;max-width:26ch}
 .lot-map-page #sheetStage .stage-head .stage-acts{gap:6px}
-.lot-map-page #sheetStage .stage-head .stage-acts .btn{border-radius:8px;min-height:43px;padding-inline:11px}
-.lot-map-page #sheetStage .stage-head #btnStagePdf{color:#fff7ed;background:#971f28;border-color:#c44843;box-shadow:inset 0 1px #f6b8a42a,0 4px 12px #0004}
-.lot-map-page #sheetStage .stage-head #btnStagePdf[aria-disabled=true]{background:#503c2e;color:#e1cdae;border-color:#705840;opacity:1;box-shadow:none}
-.lot-status-dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,1.06fr);gap:0;align-items:stretch;margin:0 0 10px;border:1px solid #84663d80;border-radius:10px;overflow:hidden;background:linear-gradient(145deg,#30251a,#1e1812 66%);box-shadow:inset 0 1px #e8c58a22,0 6px 17px #0005;color:#fff0d8}
+.lot-map-page #sheetStage .stage-head .stage-acts .btn{border-radius:2px;min-height:43px;padding-inline:11px}
+.lot-map-page #sheetStage .stage-head #btnStagePdf{color:#efe4cf;background:#a01c22;border-color:#a01c22;box-shadow:none}
+.lot-map-page #sheetStage .stage-head #btnStagePdf[aria-disabled=true]{background:#33271c;color:#c5b6a9;border-color:#705840;opacity:1;box-shadow:none}
+.lot-status-dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,1.06fr);gap:0;align-items:stretch;margin:0 0 10px;border:1px solid #84663d80;border-radius:2px;overflow:hidden;background:#140f0a;box-shadow:none;color:#efe4cf}
 .lot-status-dock[hidden]{display:none}
 .lot-status-main{padding:11px 14px 8px;min-width:0}
 .lot-progress-line{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
-.lot-progress-line .lot-readiness{font:600 12.5px/1.35 Inter,sans-serif;margin:0;color:#f8e6cc;min-width:0}
-.lot-elapsed{font:500 10px/1.4 Inter,sans-serif;color:#d3b889;white-space:nowrap}
-.lot-progress-track{height:4px;border-radius:4px;background:#090704b0;overflow:hidden;margin-top:9px}
-.lot-progress-track i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#a87735,#f3cb86);box-shadow:0 0 8px #eac1797a;transition:width .3s ease}
+.lot-progress-line .lot-readiness{font:600 12.5px/1.35 Inter,sans-serif;margin:0;color:#e3d7c3;min-width:0}
+.lot-elapsed{font:500 10px/1.4 Inter,sans-serif;color:#c5b6a9;white-space:nowrap}
+.lot-progress-track{height:4px;border-radius:2px;background:#140f0a;overflow:hidden;margin-top:9px}
+.lot-progress-track i{display:block;height:100%;width:0;border-radius:2px;background:#a01c22;box-shadow:none;transition:width .3s ease}
 .lot-source-actions{display:flex;justify-content:space-between;gap:8px;margin-top:3px}
-.lot-status-dock button{min-height:35px;background:none;color:#f2d49f;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:600 12px Inter,sans-serif;padding:4px 0;text-align:left}
-.lot-status-dock button:focus-visible{outline:2px solid #f3cb86;outline-offset:3px}
+.lot-status-dock button{min-height:35px;background:none;color:#d9b36f;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:600 12px Inter,sans-serif;padding:4px 0;text-align:left}
+.lot-status-dock button:focus-visible{outline:2px solid #d9b36f;outline-offset:3px}
 .lot-status-dock button[hidden],.lot-source-list[hidden]{display:none!important}
-.lot-terrain-status{display:flex;align-items:center;gap:9px;padding:10px 12px;border-left:1px solid #a7895940;background:linear-gradient(135deg,#8d68221c,#15100c00);min-width:0}
-.lot-terrain-icon{width:31px;height:31px;flex:none;border-radius:8px;background:#c3994a1f;border:1px solid #d2ae6450;display:grid;place-items:center;color:#efcd91}
+.lot-terrain-status{display:flex;align-items:center;gap:9px;padding:10px 12px;border-left:1px solid rgba(239,228,207,.14);min-width:0}
+.lot-terrain-icon{width:31px;height:31px;flex:none;border-radius:2px;background:rgba(239,228,207,.14);border:1px solid rgba(239,228,207,.14);display:grid;place-items:center;color:#d9b36f}
 .lot-terrain-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round}
 .lot-terrain-status>div{flex:1;min-width:0}
-.lot-terrain-status strong{display:block;font:650 13px/1.35 Inter,sans-serif;color:#f1d49e}
-.lot-terrain-status p{font:400 11.5px/1.35 Inter,sans-serif;color:#efe1cc;margin:3px 0 0}
+.lot-terrain-status strong{display:block;font:650 13px/1.35 Inter,sans-serif;color:#d9b36f}
+.lot-terrain-status p{font:400 11.5px/1.35 Inter,sans-serif;color:#d9b36f;margin:3px 0 0}
 .lot-terrain-status[data-state=wait] .lot-terrain-icon{animation:lotGlow 1.6s ease-in-out infinite}
-@keyframes lotGlow{50%{box-shadow:0 0 15px #f1bf5a55;filter:brightness(1.24)}}
+@keyframes lotGlow{50%{box-shadow:none;filter:brightness(1.24)}}
 .lot-terrain-status[data-state=ok] strong,.lot-source-list li[data-state=ok] .lot-source-state{color:#b9e2bc}
-.lot-terrain-status[data-state=fail] strong,.lot-source-list li[data-state=fail] .lot-source-state{color:#ffc592}
-.lot-terrain-status[data-state=off] strong,.lot-terrain-status[data-state=muted] strong{color:#dfd1bc}
-.lot-source-list{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px 9px;margin:0;list-style:none;gap:0 16px;border-top:1px solid #a7895940}
-.lot-source-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #aa8b4d30;padding:7px 0;font:500 12px Inter,sans-serif;color:#eeddc4}
-.lot-source-state{font-size:11px;color:#e7b978;white-space:nowrap}
-.lot-map-page #paperTopic [data-source-state]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;vertical-align:2px;border-radius:50%;background:#ddbb70}
+.lot-terrain-status[data-state=fail] strong,.lot-source-list li[data-state=fail] .lot-source-state{color:#d9b36f}
+.lot-terrain-status[data-state=off] strong,.lot-terrain-status[data-state=muted] strong{color:#e3d7c3}
+.lot-source-list{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px 9px;margin:0;list-style:none;gap:0 16px;border-top:1px solid rgba(239,228,207,.14)}
+.lot-source-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(239,228,207,.14);padding:7px 0;font:500 12px Inter,sans-serif;color:#d9b36f}
+.lot-source-state{font-size:11px;color:#d9b36f;white-space:nowrap}
+.lot-map-page #paperTopic [data-source-state]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;vertical-align:2px;border-radius:2px;background:#d9b36f}
 .lot-map-page #paperTopic [data-source-state=ok]::after{background:#97d2a2}
-.lot-map-page #paperTopic [data-source-state=fail]::after{background:#ed8c51}
-.lot-map-page #paperTopic [data-source-state=none]::after{background:#a7a09a}
+.lot-map-page #paperTopic [data-source-state=fail]::after{background:#d9b36f}
+.lot-map-page #paperTopic [data-source-state=none]::after{background:#c5b6a9}
 .lot-map-page #paperTopic [data-source-state=wait]::after{animation:lotGlow 1.6s ease infinite}
 .lot-map-page #sheet[data-focus=contours] [data-basemap]{opacity:.16}
 .lot-map-page #sheet[data-focus=contours] [data-l=contours] path{stroke:#805223;stroke-width:1.05;opacity:.96}
 .lot-map-page #sheet[data-focus=contours] [data-l=contours] path:last-child{stroke:#493515;stroke-width:1.65}
-.lot-map-page .paper-docket{background:linear-gradient(140deg,#49361c33,transparent 70%);padding:12px 10px 0;border-top:2px solid #bc945b8f;min-width:0}
-.lot-map-page .paper-utility #btnShare{background:#a32029;border:1px solid #c64e47;border-radius:9px;box-shadow:inset 0 1px #ffd4bc22,0 5px 14px #0004}
-.lot-map-page .paper-utility #lotQuickData{border-radius:8px}
-.lot-model-rotate{position:absolute;top:10px;right:10px;background:#211a13;color:#f8e6ca;border:1px solid #b8915c8a;border-radius:8px;min-height:40px;padding:7px 13px;cursor:pointer;font:600 13px Inter,sans-serif}
+.lot-map-page .paper-docket{padding:12px 10px 0;border-top:2px solid rgba(239,228,207,.24);min-width:0}
+.lot-map-page .paper-utility #btnShare{background:#a01c22;border:1px solid #a01c22;border-radius:2px;box-shadow:none}
+.lot-map-page .paper-utility #lotQuickData{border-radius:2px}
+.lot-model-rotate{position:absolute;top:10px;right:10px;background:#1c1510;color:#e3d7c3;border:1px solid rgba(239,228,207,.24);border-radius:2px;min-height:40px;padding:7px 13px;cursor:pointer;font:600 13px Inter,sans-serif}
 .lot-map-page #sheetStage #paperWhole,.lot-map-page #sheetStage #btnSketch{min-height:44px}
 .lot-map-page .paper-advanced summary{min-height:44px}
-@media(max-width:760px){.lot-status-dock{grid-template-columns:1fr}.lot-terrain-status{border-left:0;border-top:1px solid #a7895940}.lot-status-main,.lot-terrain-status{padding:8px 10px}.lot-status-dock button{min-height:36px}.lot-source-list{grid-template-columns:1fr}.lot-source-list li{padding:8px 0}.lot-map-page #sheetStage .paper-docket{padding:10px 0 0}.lot-map-page #sheetStage .stage-head{margin:0 0 8px}.lot-map-page #sheetStage .res-title{max-width:none}}
+@media(max-width:760px){.lot-status-dock{grid-template-columns:1fr}.lot-terrain-status{border-left:0;border-top:1px solid rgba(239,228,207,.14)}.lot-status-main,.lot-terrain-status{padding:8px 10px}.lot-status-dock button{min-height:36px}.lot-source-list{grid-template-columns:1fr}.lot-source-list li{padding:8px 0}.lot-map-page #sheetStage .paper-docket{padding:10px 0 0}.lot-map-page #sheetStage .stage-head{margin:0 0 8px}.lot-map-page #sheetStage .res-title{max-width:none}}
 @media(prefers-reduced-motion:reduce){.lot-terrain-status[data-state=wait] .lot-terrain-icon,.lot-map-page #paperTopic [data-source-state=wait]::after{animation:none}}
 @media print{.lot-status-dock,.lot-model-rotate{display:none!important}.lot-map-page #sheet[data-focus=contours] [data-l=contours] path{stroke:#555;stroke-width:.7}.lot-map-page #sheet[data-focus=contours] [data-basemap=ghost]{opacity:.3}}
 
@@ -195,8 +195,8 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-map-page #sheetStage[data-map-selected=true] .paper-eyebrow{margin:0 0 5px}
 .lot-map-page #sheetStage[data-map-selected=true] .paper-topic{margin-bottom:7px}
 .lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{min-height:40px;padding-block:9px}
-.lot-sheet-imagery{font:600 11px/1.3 Inter,sans-serif;color:#d5c5aa;padding:5px 8px;border-radius:6px;border:1px solid #9c815343}
-.lot-sheet-imagery[data-state=wait]{color:#f0c77f}.lot-sheet-imagery[data-state=fail]{color:#ffc592}.lot-sheet-imagery[data-state=ok]{color:#badab3}
+.lot-sheet-imagery{font:600 11px/1.3 Inter,sans-serif;color:#c5b6a9;padding:5px 8px;border-radius:2px;border:1px solid rgba(239,228,207,.14)}
+.lot-sheet-imagery[data-state=wait]{color:#d9b36f}.lot-sheet-imagery[data-state=fail]{color:#d9b36f}.lot-sheet-imagery[data-state=ok]{color:#badab3}
 .lot-sheet-imagery[hidden],#lotRetryImage[hidden]{display:none!important}
 @media(max-width:760px){.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{min-height:44px;padding-inline:9px}.lot-sheet-imagery{font-size:10.5px}}
 @media print{.lot-sheet-imagery,#lotRetryImage{display:none!important}}
@@ -217,7 +217,7 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
  .lot-map-page #sheetStage[data-map-selected=true]>.stage-foot{order:4}
  .lot-map-page #sheetStage[data-map-selected=true]>#lotPrint{order:5}
  .lot-map-page #sheetStage[data-map-selected=true] .star-badge{display:flex;align-items:center;justify-content:space-between}
- .lot-map-page #sheetStage[data-map-selected=true] .lot-mobile-back{display:inline-flex;align-items:center;background:none;color:#f1d3a0;border:0;font:600 13px Inter,sans-serif;min-height:36px;padding:3px 1px;cursor:pointer;text-transform:none;letter-spacing:0}
+ .lot-map-page #sheetStage[data-map-selected=true] .lot-mobile-back{display:inline-flex;align-items:center;background:none;color:#d9b36f;border:0;font:600 13px Inter,sans-serif;min-height:36px;padding:3px 1px;cursor:pointer;text-transform:none;letter-spacing:0}
  .lot-map-page #sheetStage[data-map-selected=true] .paper-topic{flex-wrap:nowrap;gap:1px;overflow-x:auto;scrollbar-width:none}
  .lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{flex:0 0 auto;font-size:13px;min-height:44px;padding-inline:7px}
 }
@@ -235,21 +235,21 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-pin svg{width:30px;height:40px;display:block;filter:drop-shadow(0 3px 4px #000a)}
 .lot-pin path{fill:#d0312d;stroke:#fff;stroke-width:2}
 .lot-pin circle{fill:#fff}
-#lotMap .leaflet-tooltip.lot-pin-label{border:0;border-radius:7px;background:#15120f;color:#fff4df;box-shadow:0 5px 16px #0008;padding:6px 10px;font:600 13px/1.3 Inter,sans-serif}
-#lotMap .leaflet-tooltip.lot-pin-label:before{border-top-color:#15120f}
+#lotMap .leaflet-tooltip.lot-pin-label{border:0;border-radius:2px;background:#140f0a;color:#efe4cf;box-shadow:none;padding:6px 10px;font:600 13px/1.3 Inter,sans-serif}
+#lotMap .leaflet-tooltip.lot-pin-label:before{border-top-color:#140f0a}
 .lot-search #noticePicks{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
 .lot-search #noticePicks[hidden]{display:none}
-.lot-search #noticePicks p{flex:1 0 100%;margin:0 0 2px;color:#fff0dd;font:500 14px/1.4 Inter,sans-serif}
-.lot-city{min-height:44px;padding:8px 14px;border:1px solid #d3af7180;border-radius:9px;background:#3a2d20;color:#fff4df;font:600 14px Inter,sans-serif;cursor:pointer}
-.lot-city:hover{background:#523d29}
+.lot-search #noticePicks p{flex:1 0 100%;margin:0 0 2px;color:#efe4cf;font:500 14px/1.4 Inter,sans-serif}
+.lot-city{min-height:44px;padding:8px 14px;border:1px solid rgba(239,228,207,.24);border-radius:2px;background:#251b13;color:#efe4cf;font:600 14px Inter,sans-serif;cursor:pointer}
+.lot-city:hover{background:#33271c}
 
-#lotReplace{display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:8px;background:#a32029;color:#fff;text-decoration:none;text-align:center;font-weight:600}
+#lotReplace{display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:2px;background:#a01c22;color:#efe4cf;text-decoration:none;text-align:center;font-weight:600}
 #lotReplace[hidden]{display:none}
-#lotReplace:hover{background:#b92630}
+#lotReplace:hover{background:#a01c22}
 
 /* cards read as glass over the aerial */
-.lot-search,.lot-selection{background:linear-gradient(150deg,#33281ee0,#15110ee6);-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%);box-shadow:0 1px 0 #ffe3ad38 inset,0 14px 34px #0008,0 3px 8px #0006}
-.lot-selection[data-empty="true"]{background:linear-gradient(150deg,#33281ee0,#15110ee6)}
+.lot-search,.lot-selection{background:#140f0a;-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%);box-shadow:none}
+.lot-selection[data-empty="true"]{background:#140f0a}
 
 /* a new outline draws itself once */
 @media(prefers-reduced-motion:no-preference){
@@ -290,13 +290,13 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 .lot-status-dock[data-settled=true] .lot-progress-track{display:none}
 
 /* zoom sits in the toolbar, never on the drawing */
-.lot-map-page .viewbar .zoombar{position:static;box-shadow:none;background:#2a2119;border-color:#b8915c66;border-radius:9px;padding:0}
-.lot-map-page .viewbar .zoombar button{width:40px;height:40px;min-height:40px;color:#fbe9cb}
-.lot-map-page .viewbar .zoombar button:hover{background:#4a3828;color:#fff}
-.lot-map-page .viewbar .zoombar button:disabled{color:#fbe9cb;background:transparent}
+.lot-map-page .viewbar .zoombar{position:static;box-shadow:none;background:#251b13;border-color:rgba(239,228,207,.14);border-radius:2px;padding:0}
+.lot-map-page .viewbar .zoombar button{width:40px;height:40px;min-height:40px;color:#e3d7c3}
+.lot-map-page .viewbar .zoombar button:hover{background:#33271c;color:#efe4cf}
+.lot-map-page .viewbar .zoombar button:disabled{color:#e3d7c3;background:transparent}
 .lot-map-page .viewbar .zoombar .zfit{width:auto}
 .lot-map-page .viewbar .zoombar .zfit[hidden]{display:none}
-.lot-map-page .viewbar .zoombar .zlev{color:#e8d3af}
+.lot-map-page .viewbar .zoombar .zlev{color:#d9b36f}
 .lot-map-page #sheetStage .viewbar{flex-wrap:nowrap;margin:0 0 8px}
 
 /* the whole sheet fits a laptop screen without scrolling */
@@ -304,17 +304,17 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
 
 /* layer switches in plain sight under the sheet */
 .lot-map-page #sheetStage .lot-layers{margin:10px 0 0;gap:6px}
-.lot-map-page .lot-layers .lyr{min-height:40px;padding:6px 13px;background:#2f251b;border-color:#b8915c59;color:#fbeed8;font-size:13px}
-.lot-map-page .lot-layers .lyr[aria-pressed=false]{opacity:1;background:transparent;color:#bba98c}
+.lot-map-page .lot-layers .lyr{min-height:40px;padding:6px 13px;background:#251b13;border-color:rgba(239,228,207,.14);color:#efe4cf;font-size:13px}
+.lot-map-page .lot-layers .lyr[aria-pressed=false]{opacity:1;background:transparent;color:#c5b6a9}
 .lot-map-page .lot-layers .lyr[aria-pressed=false] i{opacity:.35}
-.lot-map-page .lot-layers .lyr:focus-visible{outline:2px solid #ffdc94;outline-offset:2px}
+.lot-map-page .lot-layers .lyr:focus-visible{outline:2px solid #d9b36f;outline-offset:2px}
 
 /* record cards: six even cards, links as links */
 .lot-map-page .chk .chk-cta{align-self:flex-start;border-bottom:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:6px 0}
 @media(min-width:1180px){.lot-map-page .breakdown .chk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ---- full screen: a tool strip and the sheet, nothing else ---- */
-.lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay){display:flex!important;flex-direction:column;gap:6px;height:100dvh;padding:8px 14px;background:#14110d!important;overflow:auto}
+.lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay){display:flex!important;flex-direction:column;gap:6px;height:100dvh;padding:8px 14px;background:#140f0a!important;overflow:auto}
 .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay)>*{display:none}
 .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay)>.stage-head{display:flex!important;flex-direction:row;align-items:center;gap:14px;margin:0;flex:0 0 auto}
 .lot-map-page #sheetStage.stage-star:is(:fullscreen,.is-overlay)>.stage-ask:not([hidden]){display:grid;flex:0 0 auto}
@@ -344,7 +344,7 @@ body.lot-browse{display:flex;flex-direction:column;min-width:0;height:100dvh;pos
   .lot-map-page #sheetStage[data-map-selected=true] .res-title{font-size:19px!important;line-height:1.3;order:1}
   .lot-map-page #sheetStage[data-map-selected=true] .lot-mobile-back{min-height:44px;font-size:15px;padding-right:4px}
   .lot-map-page #sheetStage[data-map-selected=true] .paper-topic{margin-bottom:4px;padding:0}
-  .lot-status-dock{grid-template-columns:1fr;margin-bottom:6px;border-radius:8px}
+  .lot-status-dock{grid-template-columns:1fr;margin-bottom:6px;border-radius:2px}
   .lot-status-dock .lot-status-main{padding:0 10px}
   .lot-status-dock .lot-terrain-status{padding:2px 10px}
   .lot-status-dock .lot-terrain-status p{display:none}
