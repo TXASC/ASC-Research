@@ -18,7 +18,7 @@ window.LotMap=(()=>{
   const help=()=>far?(touch()?"Zoom in to see lot lines":"Search, or click the map to zoom in"):touch()?"Tap a parcel to select · drag to move":"Click a parcel to select · drag to pan · scroll to zoom";
   let mode="map";
   function viewMode(next){mode=next;if(next==="map"&&typeof pauseReviewModel==="function")pauseReviewModel();const browse=next==="map";document.documentElement.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-browse",browse);document.body.classList.toggle("lot-report",!browse);el("lotBack").hidden=browse||!!current;
-    if(browse){toggleExtras(false);requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
+    if(browse){toggleExtras(false);requestAnimationFrame(()=>{window.scrollTo({top:window.LotOpen?.rise?.()||0,behavior:"instant"});map?.invalidateSize({pan:false,animate:false})})}
     else{toggleExtras(false);window.scrollTo({top:0,behavior:"instant"})}}
   function showMap({fresh=false,focus=false}={}){if(fresh){remember();selection=[];markDirty();clearPin();clearChoices();note(null);issue("");el("loc").value="";update()}viewMode("map");if(focus)requestAnimationFrame(()=>{el("loc").focus({preventScroll:true});el("loc").select()})}
   function showReport(){viewMode("report");el("lotBack").hidden=!!current;if(current)updateReadiness(current);if(VIEW==="model"&&typeof drawModel==="function")drawModel()}

@@ -6,6 +6,22 @@ window.LotOpen=(()=>{
   // On a phone a pinch stops where the fingers leave it instead of jumping to the next whole step, and a tap may wander a
   // little, as a real fingertip does, without turning into a drag.
   const finger=matchMedia("(pointer:coarse)").matches,SNAP=finger?0:1;if(finger)L.Draggable.mergeOptions({clickTolerance:8});
+  // iPhone Safari 26 and later lets a page show behind the clock and its own buttons, but only parts of a page that have been
+  // scrolled there; nothing pinned to the screen can. So there the map is a little taller than the screen at both ends, and the
+  // page rests scrolled down by the top part (RISE). lot-phone.css sizes it. Try it anywhere with ?bleed=1.
+  // Not on txasc.com yet: the class is never set inside #asc-screen.
+  const RISE=72,root=document.documentElement,tall=matchMedia("(max-width:760px)"),runs=!el("asc-screen")&&!navigator.standalone&&(/[?&]bleed=1/.test(location.search)||/iPhone|iPod/.test(navigator.userAgent)&&+(navigator.userAgent.match(/Version\/(\d+)/)||[])[1]>=26);
+  const rise=()=>root.classList.contains("lot-bleed")&&root.classList.contains("lot-browse")?RISE:0;
+  function rest0(){if(rise()&&Math.abs(scrollY-RISE)>1)scrollTo({top:RISE,behavior:"instant"})}
+  if(runs){
+    root.classList.toggle("lot-bleed",tall.matches);history.scrollRestoration="manual";rest0();
+    let touches=0,due=0;const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName),settle=()=>{clearTimeout(due);due=setTimeout(()=>{if(!touches&&!typing())rest0()},90)};
+    for(const k of ["touchstart","touchend","touchcancel"])addEventListener(k,e=>{touches=e.touches.length;if(!touches)settle()},{passive:true,capture:true});
+    for(const k of ["scroll","load","pageshow","resize","focusout"])addEventListener(k,settle,{passive:true});
+    tall.addEventListener("change",()=>{root.classList.toggle("lot-bleed",tall.matches);if(tall.matches)rest0();else if(root.classList.contains("lot-browse"))scrollTo(0,0);map.invalidateSize({pan:false})});
+    // the page itself never moves under a finger; only the map and the lists do
+    document.addEventListener("touchmove",e=>{if(rise()&&e.cancelable&&!e.target.closest?.(".lot-lists,#noticePicks,#lotExtras,textarea"))e.preventDefault()},{passive:false});
+  }
   const map=L.map("lotMap",{zoomControl:false,zoomSnap:SNAP,preferCanvas:true,minZoom:5,maxZoom:19,scrollWheelZoom:true,keyboard:true,maxBounds:[[8,-140],[52,-60]],maxBoundsViscosity:.8});
   // what covers the map: the search panel at the top, the lot drawer at the bottom (phone) or the right (desktop, or a phone on its side)
   function room(){const m=el("lotMap").getBoundingClientRect(),q=document.querySelector(".lot-search").getBoundingClientRect(),s=el("lotSelection").getBoundingClientRect(),side=s.left>m.left+m.width*.3,phone=m.width<=760,cap=(v,most)=>Math.max(0,Math.min(most,v));
@@ -44,5 +60,5 @@ window.LotOpen=(()=>{
   for(const k of ["pointerdown","keydown","focusin"])addEventListener(k,rest,{once:true,passive:true});
   if(/[?&](loc|sketch)=/.test(location.search))rest();   // someone was sent a site: the sheet is what they came for
   else{aerial.once("load",()=>requestAnimationFrame(()=>setTimeout(rest,60)));setTimeout(rest,6000)}
-  return {map,aerial,tiles,pane,texas,ready,refit(){if(home)texas()}};
+  return {map,aerial,tiles,pane,texas,ready,rise,refit(){if(home)texas()}};
 })();

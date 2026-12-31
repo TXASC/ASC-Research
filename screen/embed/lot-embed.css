@@ -2615,6 +2615,18 @@ body.has-results:not(.ex-shown) #asc-screen .explain{padding-top:34px;padding-bo
 #asc-screen #lotImageStatus[data-loading=true]{display:none}
 @layer asc-shield{#asc-screen .lot-footnote{text-align:center!important}}
 #asc-screen .lot-footnote{margin-top:7px}
+html.lot-bleed.lot-browse #asc-screen{overflow:visible;height:auto}
+html.lot-bleed body.lot-browse #asc-screen{position:relative;inset:auto;overflow:visible;height:calc(100dvh + 192px)}
+html.lot-bleed .lot-map-page.lot-browse #asc-screen .lot-hero{position:absolute;inset:0;overflow:visible}
+html.lot-bleed.lot-browse #asc-screen :is(.lot-search,.lot-hint,.lot-tools){position:fixed}
+html.lot-bleed.lot-browse #asc-screen .lot-search{top:12px}
+html.lot-bleed.lot-browse #asc-screen .lot-hint{top:70px}
+@layer asc-strong{html.lot-bleed .lot-map-page.lot-browse #asc-screen .lot-selection{padding:0 14px 10px!important;border:1px solid var(--ph-line)!important}}
+@layer asc-shield{html.lot-bleed .lot-map-page.lot-browse #asc-screen .lot-selection{border-radius:10px!important}}
+html.lot-bleed .lot-map-page.lot-browse #asc-screen .lot-selection{position:fixed;left:10px;right:10px;bottom:12px}
+html.lot-bleed.lot-browse #asc-screen .lot-selection::after{content:none}
+html.lot-bleed.lot-browse #asc-screen #lotMap .leaflet-bottom{bottom:calc(var(--sheet-h,58px) + 134px)}
+@layer asc-strong{html.lot-bleed.lot-browse #asc-screen .lot-tools{bottom:calc(var(--sheet-h,58px) + 48px)!important}}
 @layer asc-shield{#asc-screen .lot-scrim:not([hidden]){background:#0009!important}}
 #asc-screen .lot-scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:1190;animation:phFade .2s both}
 @keyframes phFade{from{opacity:0}}
