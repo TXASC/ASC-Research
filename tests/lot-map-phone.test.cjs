@@ -18,3 +18,15 @@ test("map credits stay on the phone map",()=>{
   assert.match(read("lot-map.js"),/© Esri, Maxar, Earthstar Geographics · Parcels: TxGIO/);
   assert.doesNotMatch(css,/control-attribution\s*\{[^}]*display:none/);
 });
+
+test("the resting sheet keeps its limits line and its controls",()=>{
+  assert.match(css,/control-attribution::after\{content:"Appraisal lines, not a survey"/);   // the sheet's own line is hidden on a phone
+  assert.match(js,/lists\.prepend\(edit\);else head\.append\(edit\)/);                      // Undo and Clear move into the pulled-up list
+  assert.match(js,/dragstart",\(\)=>\{if\(on\(\)&&isUp\(\)\)setUp\(false\)/);
+});
+test("the map behind the clock: page height, resting scroll and switch agree, and it stays off txasc.com",()=>{
+  const open=read("lot-open.js"),rise=+open.match(/RISE=(\d+)/)[1];
+  assert.match(css,new RegExp("height:calc\\(100dvh \\+ "+(rise+120)+"px\\)"));
+  assert.match(open,/runs=!el\("asc-screen"\)&&!navigator\.standalone/);
+  assert.match(read("lot-map.js"),/scrollTo\(\{top:window\.LotOpen\?\.rise\?\.\(\)\|\|0/);
+});

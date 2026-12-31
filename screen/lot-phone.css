@@ -1,7 +1,7 @@
 /* Phone layout. The map is the screen; search, menu and lots float over it. The report gets an app bar and a tab bar.
    Loaded only on phone-size screens, upright or on their side, so nothing here reaches a desktop. */
 @media screen{
-:root{--ph-top:env(safe-area-inset-top,0px);--ph-bottom:env(safe-area-inset-bottom,0px);--ph-bg:#14100d;--ph-line:#e0c69a2e;--ph-ease:cubic-bezier(.22,.8,.26,1)}
+:root{--ph-top:env(safe-area-inset-top,0px);--ph-bottom:env(safe-area-inset-bottom,0px);--ph-bg:#140f0a;--ph-line:rgba(239,228,207,.14);--ph-ease:cubic-bezier(.22,.8,.26,1)}
 html,html.lot-browse{background:var(--ph-bg)}
 .lot-map-page{background:var(--ph-bg);-webkit-tap-highlight-color:transparent}
 .lot-map-page button,.lot-map-page a{touch-action:manipulation}
@@ -13,138 +13,186 @@ body.lot-browse{display:block;position:fixed;inset:0;width:100%;height:auto;min-
 .lot-map-page.lot-browse .lot-hero{position:fixed;inset:0;width:auto;height:auto;min-height:0;max-height:none;background:var(--ph-bg)}
 #lotMap .leaflet-control-zoom,.lot-map-key,.lot-intro,.lot-preview{display:none}
 .lot-search-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#lotMap .leaflet-bottom{bottom:var(--sheet-h,150px);left:0;right:0;transition:bottom .28s var(--ph-ease)}
-#lotMap .leaflet-control-attribution{float:none;margin:0;padding:3px 12px 5px;background:none;color:#fffd;font:500 9.5px/1.3 Inter,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:normal}
+#lotMap .leaflet-bottom{bottom:var(--sheet-h,58px);left:0;right:0;transition:bottom .28s var(--ph-ease)}
+#lotMap .leaflet-control-attribution{float:none;margin:0;padding:3px 12px 5px;background:none;color:#efe4cf;font:500 9.5px/1.3 Inter,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:normal}
+#lotMap .leaflet-control-attribution::after{content:"Appraisal lines, not a survey";display:block}
 #lotMap .leaflet-control-attribution :is(a,svg,span[aria-hidden]){display:none!important}
 
 /* ---- search ---- */
-.lot-search{top:calc(var(--ph-top) + 10px);left:12px;right:12px;width:auto;padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;pointer-events:none}
+.lot-search{top:calc(var(--ph-top) + 8px);left:10px;right:10px;width:auto;padding:0;border:0!important;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;pointer-events:none}
 .lot-search>*{pointer-events:auto}
-.lot-form{min-height:52px;margin-right:62px;padding:4px 4px 4px 8px;gap:8px;border:1px solid var(--ph-line);border-radius:26px;background:#17120eeb;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 26px #0007}
-.lot-form:focus-within{outline:0;border-color:#e6c284;box-shadow:0 0 0 2px #e6c28466,0 8px 26px #0007}
+/* one bar: search on the left, menu on the right. The red button shows once there is something to look up. */
+.lot-form{min-height:48px;margin-right:0;padding:1px 49px 1px 8px;gap:8px;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;box-shadow:none}
+.lot-form:focus-within{outline:0;border-color:#d9b36f;box-shadow:none}
 .lot-form input{font-size:16px;height:44px;text-overflow:ellipsis}
-.lot-loc-clear:not([hidden]){display:grid;place-items:center;flex:none;width:36px;height:44px;margin:0 -6px 0 0;padding:0;border:0;background:none;color:#d8ccb9}
+.lot-loc-clear:not([hidden]){display:grid;place-items:center;flex:none;width:36px;height:44px;margin:0 -6px 0 0;padding:0;border:0;background:none;color:#c5b6a9}
 .lot-form .lot-loc-clear svg,.lot-form .btn svg{display:block;width:20px;height:20px;margin:0;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lot-form .btn{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
+.lot-form .btn{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:2px}
+.lot-form input:placeholder-shown~.btn:not(:disabled){display:none}
 .lot-form .btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .lot-form .btn:disabled svg{animation:phPulse 900ms ease-in-out infinite alternate}
 @keyframes phPulse{to{opacity:.25}}
 .lot-search-top{position:absolute;right:0;top:0;margin:0}
-.lot-search-top .lot-more{position:static;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border:1px solid var(--ph-line);border-radius:50%;background:#17120eeb;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 26px #0007;color:#f5eddf}
+.lot-search-top .lot-more{position:static;display:grid;place-items:center;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:2px;background:none;box-shadow:none;color:#efe4cf}
 .lot-more svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .lot-more span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.lot-notice{margin-top:10px;padding:12px 14px;border:1px solid #f1b17c55;border-radius:16px;background:#2c1a15f5;box-shadow:0 8px 26px #0007;font-size:14px;line-height:1.4}
+.lot-notice{margin-top:10px;padding:12px 14px;border:1px solid rgba(239,228,207,.14);border-radius:2px;background:#251b13;box-shadow:none;font-size:14px;line-height:1.4}
 .lot-search #noticePicks{max-height:30vh;overflow:auto}
-.lot-search #noticePicks button{min-height:44px;border-radius:22px;background:#17120ef2}
+.lot-search #noticePicks button{min-height:44px;border-radius:2px;background:#140f0a}
 
 /* ---- status: a short toast under the search bar, gone when there is nothing to say ---- */
-.lot-hint{top:calc(var(--ph-top) + 72px);bottom:auto;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:7px 14px;border-radius:18px;background:#17120ee6;font-size:13px;line-height:1.35;transition:opacity .2s,visibility .2s}
+.lot-hint{top:calc(var(--ph-top) + 66px);bottom:auto;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:7px 14px;border-radius:2px;background:#140f0a;font-size:13px;line-height:1.35;transition:opacity .2s,visibility .2s}
 .lot-hint .lot-inline{min-height:44px;margin:-9px 0;padding:0 4px}
 .lot-hint[data-quiet=true],.lot-search:has(.lot-notice:not([hidden]))~.lot-hint{opacity:0;visibility:hidden}
 
 /* ---- map buttons ride on top of the sheet ---- */
-#lotMap .lot-tools,.lot-tools{top:auto;right:12px;bottom:calc(var(--sheet-h,150px) + 26px);gap:10px;flex-direction:column-reverse;transition:bottom .28s var(--ph-ease)}
-.lot-tools button:not([hidden]){width:48px;height:48px;border:1px solid var(--ph-line);border-radius:50%;background:#17120eeb;box-shadow:0 6px 20px #0007}
+#lotMap .lot-tools,.lot-tools{top:auto;right:12px;bottom:calc(var(--sheet-h,58px) + 36px);gap:10px;flex-direction:column-reverse;transition:bottom .28s var(--ph-ease)}
+.lot-tools button:not([hidden]){width:48px;height:48px;border:1px solid var(--ph-line);border-radius:2px;background:#140f0a;box-shadow:none}
 .lot-tools button[hidden]{display:none}
-.lot-tools button:active,.lot-search-top .lot-more:active{background:#3a2c20}
+.lot-tools button:active,.lot-search-top .lot-more:active{background:#251b13}
 .ph-drag #lotMap .leaflet-bottom,.ph-drag .lot-tools{transition:none}
 
-/* ---- the lot sheet ---- */
-.lot-map-page.lot-browse .lot-selection{left:0;right:0;bottom:0;width:auto;max-height:none;overflow:visible;padding:0 18px calc(14px + var(--ph-bottom));border:0;border-top:1px solid var(--ph-line);border-radius:22px 22px 0 0;background:var(--ph-bg);box-shadow:0 -10px 40px #0008}
+/* ---- the lot sheet: one line until a lot is picked, then one row. Pull it up for the list, Undo and Clear. ---- */
+.lot-map-page.lot-browse .lot-selection{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;left:0;right:0;bottom:0;width:auto;max-height:none;overflow:visible;padding:0 16px calc(10px + var(--ph-bottom));border:0!important;border-top:1px solid var(--ph-line)!important;border-radius:10px 10px 0 0;background:var(--ph-bg);box-shadow:none}
+.lot-selection>*{grid-column:1/-1;min-width:0}
 .lot-selection::after{content:"";position:absolute;left:0;right:0;top:100%;height:50vh;background:var(--ph-bg)}
-.lot-grip{display:block;width:100%;height:26px;margin:0;padding:0;border:0;background:none;touch-action:none;cursor:grab}
-.lot-grip::before{content:"";display:block;width:38px;height:5px;margin:0 auto;border-radius:3px;background:#cdb48d8c}
-.lot-selection-head{align-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
-.lot-selection .lot-label{display:none}
-.lot-acres{font-size:28px;line-height:1.15;white-space:nowrap}
-.lot-selection[data-empty=true] .lot-acres{font-size:23px}
-.lot-edit{gap:8px}
-.lot-edit .lot-inline:not([hidden]){min-height:44px;padding:0;background:none;text-decoration:none}
-.lot-edit .lot-inline:not([hidden])::before{content:none}
-.lot-edit .lot-inline{min-width:62px;border-radius:22px;background:#2b221a!important;color:#f3dcb4;font-weight:600}
-.lot-address{margin:3px 0 0;font-size:14px;line-height:1.4}
-.lot-selection:has(details[data-up=true]) .lot-address{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot-grip{display:block;position:relative;width:100%;height:18px;margin:0;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+.lot-grip::before{content:"";display:block;width:38px;height:4px;margin:0 auto;border-radius:3px;background:rgba(239,228,207,.3)}
+.lot-grip::after{content:"";position:absolute;inset:-14px 0 0}   /* a finger-size handle that takes no room */
+.lot-selection-head,.lot-address{touch-action:none;-webkit-user-select:none;user-select:none}
+.lot-selection .lot-selection-head{grid-column:1;grid-row:2}
+.lot-selection .lot-address{grid-column:1;grid-row:3;align-self:start}
+.lot-selection #lotGenerate{grid-column:2;grid-row:2/span 2}
+.lot-selection .lot-label,.lot-selection summary,.lot-selection>.lot-footnote:last-child{display:none}
+.lot-selection .lot-acres{font-size:22px;line-height:1.25;white-space:nowrap}
+.lot-selection[data-empty=true] .lot-acres{font-size:19px;line-height:1.3}
+.lot-selection .lot-address{margin:0;font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot-selection[data-empty=true] :is(.lot-selection-head,.lot-address){grid-column:1/-1}
+.lot-selection[data-empty=true] .lot-address{white-space:normal}
+.lot-selection[data-empty=true]:not(:has(details[open])) .lot-address{display:none}
 .lot-hero:has(details[data-up=true]) .lot-tools{opacity:0;visibility:hidden}
-.lot-selection details{margin:8px 0 0;padding:0;border:0;font-size:14px}
-.lot-selection summary{display:flex;align-items:center;gap:6px;min-height:44px;list-style:none;color:#e9d3ab}
-.lot-selection summary::-webkit-details-marker{display:none}
-.lot-selection summary::after{content:"";width:8px;height:8px;margin:4px 0 0 auto;border:solid #d5b27a;border-width:2px 0 0 2px;transform:rotate(45deg);transition:transform .25s}
-.lot-selection details[data-up=true] summary::after{margin-top:-4px;transform:rotate(225deg)}
-.lot-lists{display:block;overflow-y:auto;overscroll-behavior:contain;max-height:max(120px,calc(64dvh - 230px));transition:height .28s var(--ph-ease);-webkit-overflow-scrolling:touch}
+.lot-lists .lot-edit{display:flex;gap:8px;padding:10px 0 4px}
+.lot-lists .lot-edit:not(:has(button:not([hidden]))){display:none}
+.lot-edit .lot-inline:not([hidden]){flex:1;min-height:44px;padding:0;text-decoration:none}
+.lot-edit .lot-inline:not([hidden])::before{content:none}
+.lot-edit .lot-inline{border-radius:2px;background:#251b13!important;color:#d9b36f;font-weight:600}
+.lot-selection details{margin:0;padding:0;border:0;font-size:14px}
+.lot-lists{display:block;overflow-y:auto;overscroll-behavior:contain;max-height:max(120px,calc(60dvh - 100px));transition:height .28s var(--ph-ease);-webkit-overflow-scrolling:touch}
 .ph-drag .lot-lists{transition:none}
 .lot-map-page.lot-browse .lot-selection .lot-list{max-height:none;overflow:visible;gap:0}
-.lot-list button{min-height:52px;padding:8px 2px;border-bottom:1px solid #ffffff14;border-radius:0;background:none;font-size:14px}
-.lot-list button:active{background:#2b221a}
+.lot-list button{min-height:52px;padding:8px 2px;border-bottom:1px solid rgba(239,228,207,.14);border-radius:0;background:none;font-size:14px}
+.lot-list button:active{background:#251b13}
 .lot-list-label{font-size:12px}
-.lot-list p{color:#d8ccb9}
-.lot-issue{margin:8px 0 2px;padding:10px 12px;border:0;border-radius:12px;font-size:14px;line-height:1.4}
-#lotGenerate{justify-content:center;min-height:54px;margin-top:4px;border-radius:16px;font-size:17px;font-weight:600}
-.lot-selection[data-empty=true] #lotGenerate,.lot-selection[data-empty=true] #lotImageStatus~.lot-footnote{display:none}
+.lot-list p{color:#c5b6a9}
+.lot-issue{margin:8px 0 2px;padding:10px 12px;border:0;border-radius:2px;font-size:14px;line-height:1.4}
+#lotGenerate{justify-content:center;width:180px;min-height:48px;margin:0;padding:4px 8px;border-radius:2px;font-size:15px;line-height:1.2;font-weight:600;white-space:normal;text-align:center}
+.lot-selection[data-empty=true] #lotGenerate{display:none}
 #lotImageStatus[data-loading=true]{display:none}   /* every pan reloads the aerial; the sheet must not jump */
 .lot-footnote{margin-top:7px;text-align:center}
-.lot-selection[data-empty=true]{padding-bottom:calc(6px + var(--ph-bottom))!important}
+
+/* ---- the map behind the clock and Safari's buttons (html.lot-bleed, set by lot-open.js) ----
+   The page is 72px taller than the screen above and 120px below, and rests scrolled to 72px. What floats over the map is
+   pinned to the screen and stays clear of its edges: anything wide that touches an edge makes Safari paint a solid strip. */
+html.lot-bleed.lot-browse{overflow:visible;height:auto}
+html.lot-bleed body.lot-browse{position:relative;inset:auto;overflow:visible;height:calc(100dvh + 192px)}
+html.lot-bleed .lot-map-page.lot-browse .lot-hero{position:absolute;inset:0;overflow:visible}
+html.lot-bleed.lot-browse :is(.lot-search,.lot-hint,.lot-tools){position:fixed}
+html.lot-bleed.lot-browse .lot-search{top:12px}
+html.lot-bleed.lot-browse .lot-hint{top:70px}
+html.lot-bleed .lot-map-page.lot-browse .lot-selection{position:fixed;left:10px;right:10px;bottom:12px;padding:0 14px 10px!important;border:1px solid var(--ph-line)!important;border-radius:10px}
+html.lot-bleed.lot-browse .lot-selection::after{content:none}
+html.lot-bleed.lot-browse #lotMap .leaflet-bottom{bottom:calc(var(--sheet-h,58px) + 134px)}
+html.lot-bleed.lot-browse .lot-tools{bottom:calc(var(--sheet-h,58px) + 48px)!important}
 
 /* ---- menu ---- */
 .lot-scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:1190;background:#0009;animation:phFade .2s both}
 @keyframes phFade{from{opacity:0}}
 @keyframes phUp{from{transform:translateY(100%)}}
-.lot-map-page.lot-browse #lotExtras.lot-extras-open{display:block;position:fixed;inset:auto 0 0;z-index:1200;width:auto;max-width:none;max-height:86dvh;margin:0;padding:14px 20px calc(20px + var(--ph-bottom));overflow:auto;border:0;border-top:1px solid var(--ph-line);border-radius:22px 22px 0 0;background:#1a1511;animation:phUp .3s var(--ph-ease) both}
+.lot-map-page.lot-browse #lotExtras.lot-extras-open{display:block;position:fixed;inset:auto 0 0;z-index:1200;width:auto;max-width:none;max-height:86dvh;margin:0;padding:14px 20px calc(20px + var(--ph-bottom));overflow:auto;border:0;border-top:1px solid var(--ph-line);border-radius:10px 10px 0 0;background:#1c1510;animation:phUp .3s var(--ph-ease) both}
 .lot-menu-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .lot-menu-brand img{display:block;width:112px;height:auto}
-.lot-menu-close{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#2b221a;color:#f3dcb4}
+.lot-menu-close{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:2px;background:#251b13;color:#d9b36f}
 .lot-menu-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .lot-menu-links{display:block;margin:0 0 16px}
-.lot-menu-links a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid #ffffff14;color:#fff5e5;font:500 17px Inter,sans-serif;text-decoration:none}
+.lot-menu-links a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid rgba(239,228,207,.14);color:#efe4cf;font:500 17px Inter,sans-serif;text-decoration:none}
 .lot-map-page.lot-browse #lotExtras.lot-extras-open #samples{flex-flow:row wrap;gap:8px;margin:10px 0 8px}
-#lotExtras #samples button{min-height:44px;padding:0 16px;border:1px solid var(--ph-line);border-radius:22px;background:#2b221a;color:#f3dcb4;text-decoration:none;font:500 14px Inter,sans-serif}
+#lotExtras #samples button{min-height:44px;padding:0 16px;border:1px solid var(--ph-line);border-radius:2px;background:#251b13;color:#d9b36f;text-decoration:none;font:500 14px Inter,sans-serif}
 #lotExtras #bulkToggle{min-height:44px}
 #lotExtras textarea{font-size:16px;width:100%}
 
 /* ---- report: app bar on top, tabs at the bottom ---- */
 html{scroll-padding:calc(var(--ph-top) + 64px) 0 90px}
 body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66px)}
-.lot-appbar:not([hidden]){display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;position:fixed;inset:0 0 auto;z-index:1000;height:calc(var(--ph-top) + 56px);padding:var(--ph-top) 6px 0;border-bottom:1px solid var(--ph-line);background:#14100df2;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.lot-appbar button{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 6px;border:0;background:none;color:#f3d7a4;font:600 16px Inter,sans-serif}
+.lot-appbar:not([hidden]){display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;position:fixed;inset:0 0 auto;z-index:1000;height:calc(var(--ph-top) + 56px);padding:var(--ph-top) 6px 0;border-bottom:1px solid var(--ph-line);background:#140f0a;}
+.lot-appbar button{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 6px;border:0;background:none;color:#d9b36f;font:600 16px Inter,sans-serif}
 .lot-appbar button[hidden]{visibility:hidden;display:flex}
 .lot-appbar button:disabled{opacity:.4}
 .lot-appbar #appShare{justify-self:end;padding:0 12px}
 .lot-appbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lot-appbar p{margin:0;text-align:center;overflow:hidden}
 .lot-appbar p>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lot-appbar strong{color:#fff5e5;font:600 16px/1.25 Inter,sans-serif}
-.lot-appbar span:not(:empty){color:#d8ccb9;font:400 12px/1.3 Inter,sans-serif}
+.lot-appbar strong{color:#efe4cf;font:600 16px/1.25 Inter,sans-serif}
+.lot-appbar span:not(:empty){color:#c5b6a9;font:400 12px/1.3 Inter,sans-serif}
 .lot-tabbar:not([hidden]){display:grid;grid-template-columns:repeat(3,64px) minmax(0,1fr);align-items:center;gap:2px;position:fixed;inset:auto 0 0;z-index:1000;padding:7px 12px calc(7px + var(--ph-bottom)) 6px;border-top:1px solid var(--ph-line);background:var(--ph-bg)}
 .lot-tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:50vh;background:var(--ph-bg)}
-.lot-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:0;border:0;background:none;color:#cbbda6;font:500 11.5px Inter,sans-serif}
-.lot-tabbar button[aria-current=true]{color:#ffd993}
+.lot-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:0;border:0;background:none;color:#c5b6a9;font:500 11.5px Inter,sans-serif}
+.lot-tabbar button[aria-current=true]{color:#d9b36f}
 .lot-tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lot-tabbar .lot-tab-pdf{min-height:48px;margin-left:8px;border-radius:15px;background:#a71f29;color:#fff;font-size:16px;font-weight:600}
-.lot-tabbar .lot-tab-pdf[aria-disabled=true]{background:#4b4034;color:#d1c5b5}
+.lot-tabbar .lot-tab-pdf{min-height:48px;margin-left:8px;border-radius:2px;background:#a01c22;color:#efe4cf;font-size:16px;font-weight:600}
+.lot-tabbar .lot-tab-pdf[aria-disabled=true]{background:#33271c;color:#c5b6a9}
 .lot-map-page .qbar{display:none!important}
 .lot-map-page.stage-open :is(.lot-appbar,.lot-tabbar){visibility:hidden}
-.lot-map-page.lot-report.dry::after{bottom:calc(var(--ph-bottom) + 72px)}
+/* the test label closes the page instead of sitting on its words */
+.lot-map-page.lot-report.dry::after{position:static;display:block;margin:0;padding:10px 16px;border-radius:0;background:none;color:#c5b6a9;font-size:12px;text-align:center;opacity:1}
+/* anything to tap in a record is a full finger tall */
+.lot-map-page.lot-report :is(.chk [data-rechk],.chk .chk-show,.chk .chk-cta,.chk .chk-more,.retry button,.lot-status-dock button,.linkbtn){min-height:44px}
+.lot-map-page.lot-report :is(.chk [data-rechk],.chk .chk-show,.chk .chk-cta,.quote .linkbtn){display:inline-flex;align-items:center}
+.lot-map-page.lot-report label:has(>input:is([type=checkbox],[type=radio])){min-height:44px;align-items:center}
+.lot-map-page.lot-report .dd label:has(>input[type=checkbox]){position:relative}
+/* links inside a sentence keep their line and still take a full finger */
+.lot-map-page :is(.chk,.brief,.packet,.quote,.close-cta) :is(p,li,td) a:not(.btn){display:inline-block;padding:14px 0;margin:-14px 0}
+.lot-map-page .foot p a{display:inline-flex;align-items:center;min-height:44px}
+.lot-map-page.lot-report .dd-all{min-height:44px}
+.lot-map-page .skip{display:inline-flex;align-items:center;min-height:44px}
+.rp-on .dd input{width:44px;height:44px;margin:-12px;border:0;background:none!important}
+.rp-on .dd input::before{content:"";display:block;width:20px;height:20px;margin:12px;box-sizing:border-box;border:1px solid var(--asc-rule2);border-radius:2px;background:center/14px no-repeat}
+.rp-on .dd input:checked::before{border-color:#a01c22;background-color:#a01c22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E")}
 
 .lot-map-page.lot-report .results{padding-top:6px}
 .lot-map-page.lot-report #sheetStage:not(:fullscreen){animation:none!important}
 .lot-map-page #sheetStage[data-map-selected=true]:not(.is-overlay):not(:fullscreen)>.stage-head>.stage-acts,
 .lot-map-page #sheetStage[data-map-selected=true]:not(.is-overlay):not(:fullscreen) .star-badge{display:none!important}
 .lot-map-page #sheetStage[data-map-selected=true]:not(.is-overlay):not(:fullscreen) .res-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.lot-map-page #sheetStage[data-map-selected=true] .paper-topic{gap:0;margin:0 0 8px;padding:3px;border:0;border-radius:13px;background:#241c15}
-.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{flex:1 1 auto;min-height:44px;padding:0 5px;border-radius:10px;font:500 13px Inter,sans-serif;color:#dccdb4}
-.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button[aria-pressed=true]{background:#4a3828;color:#fff1d6;box-shadow:none;font-weight:600}
+.lot-map-page #sheetStage[data-map-selected=true] .paper-topic{gap:0;margin:0 0 8px;padding:0;border:0;border-bottom:1px solid rgba(239,228,207,.12);border-radius:0;background:none}
+.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button{flex:1 1 auto;min-height:44px;padding:0 5px;border-radius:2px;font:500 13px Inter,sans-serif;color:#c5b6a9}
+.lot-map-page #sheetStage[data-map-selected=true] .paper-topic button[aria-pressed=true]{background:none;color:#efe4cf;box-shadow:inset 0 -2px #a01c22;font-weight:500}
 @media(max-width:760px){.lot-map-page #sheetStage:not(:fullscreen):not(.is-overlay) .sheet-wrap{width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-inline:0;border-radius:0}}
-#appFull{display:inline-flex}
+#appFull{display:inline-flex;align-items:center;align-self:center}
+.lot-map-page .viewbar .linkbtn{min-height:44px;align-items:center}
 #sheetStage:is(.is-overlay,:fullscreen) #appFull{display:none}
+/* all nine layers in one panel, opened from the row under the sheet */
+#appLayers{display:inline-flex;align-items:center;align-self:center}
+#appLayers[aria-expanded=true]{color:#efe4cf}
+.lot-map-page #sheetStage[data-map-selected=true] .lot-layers{display:none!important}
+.lot-map-page #sheetStage[data-map-selected=true].ph-layers .lot-layers{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0;padding:4px 0 10px;overflow:visible;border-bottom:1px solid var(--ph-line)}
+.lot-map-page #sheetStage[data-map-selected=true] .lot-layers .lyr{min-height:46px;justify-content:flex-start;text-align:left;font-size:15px}
+#sheetReturn{flex:1 0 100%;order:-1;justify-content:flex-start;text-align:left}
+/* full screen: tools wrap onto a second row, and the sheet sits in the middle of what is left */
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen)>.paper-workspace{display:flex!important;flex-direction:column}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) .sheet-col{display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto;width:100%;min-height:0}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) .viewbar{flex-wrap:wrap;justify-content:space-between;gap:2px 12px;overflow:visible}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) :is(#btnSketch,.lot-sheet-imagery){display:none!important}
+.lot-map-page #sheetStage.stage-star:is(.is-overlay,:fullscreen) :is(.sheet-wrap,.model-wrap){margin-block:auto;flex:0 0 auto;align-self:center}
 
 .lot-map-page .quote{margin-top:0;padding-top:26px}
 
 .lot-map-page .toast{bottom:calc(var(--ph-bottom) + 82px)}
 
 /* PDF form as a sheet */
-#sheetStage:not(.is-overlay):not(:fullscreen)>#stageAsk:not([hidden]){display:grid;grid-template-columns:1fr;gap:12px;position:fixed;inset:auto 0 var(--ph-kb,0px);z-index:1210;max-height:calc(100dvh - 60px);margin:0;padding:18px 20px calc(18px + var(--ph-bottom));overflow:auto;border:0;border-top:1px solid var(--ph-line);border-radius:22px 22px 0 0;background:#1a1511;animation:phUp .3s var(--ph-ease) both!important}
+#sheetStage:not(.is-overlay):not(:fullscreen)>#stageAsk:not([hidden]){display:grid;grid-template-columns:1fr;gap:12px;position:fixed;inset:auto 0 var(--ph-kb,0px);z-index:1210;max-height:calc(100dvh - 60px);margin:0;padding:18px 20px calc(18px + var(--ph-bottom));overflow:auto;border:0;border-top:1px solid var(--ph-line);border-radius:10px 10px 0 0;background:#1c1510;animation:phUp .3s var(--ph-ease) both!important}
 #stageAsk .sa-h{padding-right:52px;font-size:17px;line-height:1.35}
-#stageAsk input{min-height:48px;border-radius:12px;font-size:16px}
-#stageAsk .btn-red{min-height:52px;border-radius:16px;font-size:17px}
+#stageAsk input{min-height:48px;border-radius:2px;font-size:16px}
+#stageAsk .btn-red{min-height:52px;border-radius:2px;font-size:17px}
 #stageAsk #askClose{display:grid;position:absolute;top:12px;right:14px}
 .is-overlay #askClose{display:none!important}
 }
@@ -157,7 +205,7 @@ body.lot-report{padding:calc(var(--ph-top) + 56px) 0 calc(var(--ph-bottom) + 66p
 .lot-search{left:calc(var(--ph-l) + 12px);right:auto;width:min(420px,calc(100% - 380px - var(--ph-l) - var(--ph-r)))}
 .lot-hint{left:calc(var(--ph-l) + 12px);transform:none;max-width:400px}
 .lot-map-page.lot-browse .lot-selection{left:auto;right:calc(var(--ph-r) + 12px);width:340px;max-height:none}
-.lot-lists{max-height:max(90px,calc(100dvh - 230px))}
+.lot-lists{max-height:max(90px,calc(100dvh - 130px))}
 #lotMap .leaflet-bottom{bottom:0;padding-left:var(--ph-l);right:calc(var(--ph-r) + 360px)}
 #lotMap .lot-tools,.lot-tools{left:calc(var(--ph-l) + 12px);right:auto;bottom:30px;flex-direction:row}
 .lot-map-page.lot-browse #lotExtras.lot-extras-open,#sheetStage:not(.is-overlay):not(:fullscreen)>#stageAsk:not([hidden]){max-width:560px;margin-inline:auto}

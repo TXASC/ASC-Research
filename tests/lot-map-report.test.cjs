@@ -10,3 +10,9 @@ test("the screen-only parts never print",()=>{
   const m=css.match(/@media print\{([^{]+)\{display:none!important\}\}/);assert.ok(m);
   for(const c of [".rp-lots",".rp-pic",".rp-sheet"])assert.ok(m[1].split(",").includes(c),c);
 });
+
+test("opening the source details does not start a new screen", () => {
+  // the engine treats a click inside any [data-open] element as "open this site"
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../screen/lot-map.js"), "utf8");
+  assert.doesNotMatch(src, /dataset\.open\b/);
+});

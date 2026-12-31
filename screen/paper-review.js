@@ -47,7 +47,7 @@ function paperFinding(s, key){
   }
   const x=L[readKey], [title,src]=topics[key];
   if(!x || x.status==="wait") return ["Reading…",title,"We’re checking the source. Nothing is assumed while it loads.",src];
-  if(x.status==="fail") return ["Not read",title,"The source did not respond this time. Retry from the layer details below.",src];
+  if(x.status==="fail") return ["Not read",title,"The source did not respond this time. "+(window.LotMap?"Retry missing, above the sheet, asks again.":"Retry from the layer details below."),src];
   if(x.status!=="ok") return ["No data returned", title, key==="flood"?"FEMA coverage was not returned for this area. That is not a finding of low flood risk.":"This layer did not return a result for the screened area.",src];
   if(key==="flood"){
     const measure = x.sfhaStrip ? "Narrow overlap" : x.shareSFHA>.005 ? `≈ ${fmt(x.shareSFHA*100,0)}%` : floodUncertain(x)?"Undetermined":"No mapped overlap";
@@ -108,7 +108,7 @@ function paperVerifyLink(s,q){
     paperGet("btnShare").disabled=true;
   }
 }
-document.addEventListener("DOMContentLoaded",()=>{
+(window.LotOpen?LotOpen.ready:f=>document.addEventListener("DOMContentLoaded",f))(()=>{
   paperGet("paperTopic").addEventListener("click",e=>{
     const b=e.target.closest("[data-finding]"); if(!b||!current||!paperValid(b.dataset.finding))return;
     paperKey=b.dataset.finding;

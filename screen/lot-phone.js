@@ -34,8 +34,13 @@ window.LotPhone=(()=>{
     lists.style.height=Math.max(0,Math.min(drag.max,drag.h-dy))+"px"}
   function up(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.h===null)return;document.body.classList.remove("ph-drag");
     const h=lists.getBoundingClientRect().height;settle(Math.abs(d.v)>.35?d.v<0:h>d.max/2)}
-  for(const n of [grip,sheet.querySelector(".lot-selection-head")]){n.addEventListener("pointerdown",down);n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up)}
-  grip.addEventListener("click",()=>{if(swallow){swallow=false;return}setUp(!isUp())});
+  const head=sheet.querySelector(".lot-selection-head"),line=el("lotAddress"),edit=sheet.querySelector(".lot-edit");
+  for(const n of [grip,head,line]){n.addEventListener("pointerdown",down);n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);
+    n.addEventListener("click",()=>{if(!on())return;if(swallow){swallow=false;return}setUp(!isUp())})}
+  // on a phone Undo and Clear wait in the pulled-up part, so the resting sheet is one row
+  const place=()=>{if(on())lists.prepend(edit);else head.append(edit)};place();mq.addEventListener("change",place);
+  // moving the map puts the list away
+  window.LotOpen?.map.on("dragstart",()=>{if(on()&&isUp())setUp(false)});
   const measure=()=>root.style.setProperty("--sheet-h",Math.round(sheet.getBoundingClientRect().height)+"px");
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(measure).observe(sheet);
   measure();label();
@@ -68,6 +73,8 @@ window.LotPhone=(()=>{
   el("appBack").addEventListener("click",()=>window.LotMap.showMap());
   el("appPdf").addEventListener("click",()=>(el("stageDone").hidden?pdf:el("stageSave")).click());
   el("appFull").addEventListener("click",()=>el("btnStageFull").click());
+  // every layer switch in one panel under the sheet's tools
+  el("appLayers").addEventListener("click",e=>{const b=e.currentTarget,v=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(v));el("sheetStage").classList.toggle("ph-layers",v);if(v&&VIEW!=="sheet")setView("sheet")});
   el("appShare").addEventListener("click",async()=>{const b=el("appShare");if(b.disabled)return;if(navigator.share&&typeof current!=="undefined"&&current){try{await navigator.share({title:"Site Screen: "+title.firstElementChild.textContent,url:paperShareLink(current,paperKey)});return}catch(e){if(e.name==="AbortError")return}}
     if(typeof current==="undefined"||!current)return;await paperCopy(current);if(!el("paperCopyFallback").hidden)return;b.setAttribute("aria-label","Link copied");const old=title.lastElementChild.textContent;title.lastElementChild.textContent="Link copied";setTimeout(()=>{title.lastElementChild.textContent=old;b.setAttribute("aria-label","Share this site")},1800)});
   // once the PDF is ready, show the line that says so and offers the next step
@@ -80,9 +87,10 @@ window.LotPhone=(()=>{
   document.addEventListener("keydown",e=>{if(e.key!=="Escape"||scrim.hidden)return;e.stopPropagation();menuOpen?window.LotMap.toggleExtras(false):closeAsk()},true);
   window.visualViewport?.addEventListener("resize",()=>root.style.setProperty("--ph-kb",Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+"px"));
 
-  const watch=new MutationObserver(report);watch.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  let due=0;const soon=()=>{due||(due=requestAnimationFrame(()=>{due=0;report()}))};   // many changes in one frame are read once
+  const watch=new MutationObserver(soon);watch.observe(document.body,{attributes:true,attributeFilter:["class"]});
   for(const n of [el("results"),el("quote"),ask])watch.observe(n,{attributes:true,attributeFilter:["hidden"]});
   watch.observe(pdf,{attributes:true,attributeFilter:["aria-disabled"]});watch.observe(el("btnShare"),{attributes:true,attributeFilter:["disabled"]});watch.observe(el("resTitle"),{childList:true,characterData:true,subtree:true});
-  addEventListener("scroll",mark,{passive:true});mq.addEventListener("change",()=>{if(!on())menu(false);report()});report();
+  let marking=0;addEventListener("scroll",()=>{marking||(marking=requestAnimationFrame(()=>{marking=0;mark()}))},{passive:true});mq.addEventListener("change",()=>{if(!on())menu(false);report()});report();
   return {covered,menu};
 })();

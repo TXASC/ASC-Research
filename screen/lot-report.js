@@ -16,22 +16,21 @@ window.LotReport=(()=>{
   const area=(d,fill,stroke,width=1.6)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd" stroke="${stroke}" stroke-width="${width}" vector-effect="non-scaling-stroke"/>`;
   const aerial=s=>{const a=s._reviewImages?.get("aerial");return a?.state==="ok"?a.blob:null};
   function lots(s,T,fill="rgba(255,240,214,.10)"){const d=pathOf(s.rings,T);return `<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`+line(d,"#000",6,'opacity=".45"')+line(d,"#fff4dc",2.6)}
-  function neighbors(s,T,color){const a=s.layers.adj;return a?.status==="ok"&&a.items.length?line(a.items.map(n=>pathOf(n.rings,T)).join(""),color,1):""}
 
-  /* ---- one picture per record ---- */
+  /* ---- one picture for each record that has its own map layer. The others lead with the answer. ---- */
   function layer(s,k,T){const L=s.layers,ok=x=>L[x]?.status==="ok",o=[];
     if(k==="flood"&&ok("flood")){for(const p of L.flood.polys){if(p.sfha)o.push(area(pathOf(p.rings,T),p.floodway?"rgba(31,92,184,.72)":"rgba(66,148,240,.5)","#a9d5ff"));else if(/0\.2/.test(p.zone||""))o.push(area(pathOf(p.rings,T),"rgba(120,180,235,.18)","#a9d5ff",1))}}
     if(k==="wet"){if(ok("wet"))for(const p of L.wet.polys)o.push(area(pathOf(p.rings,T),"rgba(58,190,134,.5)","#a6f2cf"));
       if(ok("water"))for(const i of L.water.items){if(i.rings)o.push(area(pathOf(i.rings,T),"rgba(74,170,226,.5)","#b5e4ff"));if(i.paths)o.push(line(pathOf(i.paths,T,false),"#7fd0ff",3.4))}}
-    if(k==="access"&&ok("road")){const d=L.road.roads.map(r=>pathOf([r.path],T,false)).join("");if(d)o.push(line(d,"#1a1008",9,'opacity=".5"'),line(d,"#ffc65c",4))}
-    if(k==="governs")o.push(neighbors(s,T,"rgba(222,205,255,.8)"));
-    if(k==="water")o.push(neighbors(s,T,"rgba(150,226,226,.45)"));
     return o.join("")}
-  const says={flood:"flood map",wet:"mapped wetlands and streams",access:"mapped roads",governs:"surrounding lots",water:"site"};
-  function picture(s,k){const T=frameT(s),wide=k==="flood"||k==="wet",v=view(s,wide?2.1:1.75,k==="access"||k==="governs"?3.4:2.5),[x0,y0,x1,y1]=s.frame,img=aerial(s);
-    return `<svg viewBox="${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Aerial of the ${says[k]} with the selected lots outlined">`
+  const says={flood:"flood map",wet:"mapped wetlands and streams"};
+  // all of the lots with room above and below, however wide that makes the picture: a line map has no photo to run out of
+  function whole(s,aspect){const [x0,y0,x1,y1]=bbox(s.rings),[fx0,,,fy1]=s.frame,h=Math.max((y1-y0)*1.5,(x1-x0)*1.5/aspect),w=h*aspect;return {x:(x0+x1)/2-w/2-fx0,y:fy1-(y0+y1)/2-h/2,w,h}}
+  // flood sits on the aerial. Wetlands and streams are drawn as a line map, so the two pictures side by side say different things.
+  function picture(s,k){const T=frameT(s),drawn=k==="wet",aspect=phone()?2.1:3.5,v=drawn?whole(s,aspect):view(s,aspect,2),[x0,y0,x1,y1]=s.frame,img=drawn?null:aerial(s),near=s.layers.adj;
+    return `<svg viewBox="${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${drawn?"Line map":"Aerial"} of the ${says[k]} with the selected lots outlined">`
       +(img?`<image href="${esc(img)}" x="0" y="0" width="${x1-x0}" height="${y1-y0}" preserveAspectRatio="none"/>`:"")
-      +`<rect class="rp-tint" x="0" y="0" width="${x1-x0}" height="${y1-y0}"/>`+layer(s,k,T)+lots(s,T)+`</svg>`}
+      +(drawn?(near?.status==="ok"&&near.items.length?line(near.items.map(n=>pathOf(n.rings,T)).join(""),"rgba(239,228,207,.22)",1):""):`<rect class="rp-tint" x="0" y="0" width="${x1-x0}" height="${y1-y0}"/>`)+layer(s,k,T)+lots(s,T)+`</svg>`}
 
   /* ---- the ground: shaded relief from the elevation grid, and a section cut down the slope ---- */
   function sampler(g){return (x,y)=>{const fx=(x-g.x0)/g.dx-.5,fy=(g.ytop-y)/g.dy-.5,i=Math.max(0,Math.min(g.nx-2,Math.floor(fx))),j=Math.max(0,Math.min(g.ny-2,Math.floor(fy))),u=Math.max(0,Math.min(1,fx-i)),w=Math.max(0,Math.min(1,fy-j)),z=(a,b)=>g.z[b*g.nx+a];
@@ -83,7 +82,7 @@ window.LotReport=(()=>{
   function sync(s){const on=!!(s&&s.mapSelected&&!s.sample&&!s.pin&&!s.sketch);document.body.classList.toggle("rp-on",on);if(!on){site=null;done={};el("rpLots").hidden=true;return}
     if(site!==s){site=s;done={};el("rpSheet").replaceChildren()}
     const L=s.layers,key=[aerial(s),s.frame.join(),s.parcels.length,...["flood","wet","water","road","adj"].map(k=>L[k]?.status)].join("|");
-    if(done.key!==key){done.key=key;done.pics={};for(const k of ["flood","wet","water","governs","access"])try{done.pics[k]=picture(s,k)}catch(_){}
+    if(done.key!==key){done.key=key;done.pics={};for(const k of ["flood","wet"])try{done.pics[k]=picture(s,k)}catch(_){}
       for(const p of el("checkGrid").querySelectorAll('.chk:not([data-k="dirt"])>.rp-pic'))p.remove()}
     const t=L.terrain,g=t?.status==="ok"&&t.grid;if(g&&(done.grid!==g||done.small!==phone())){if(done.grid!==g)done.sheet=null;done.grid=g;done.small=phone();try{done.ground=ground(s)}catch(_){done.ground=""}el("checkGrid").querySelector('[data-k="dirt"]>.rp-pic')?.remove()}
     const rows=el("lotPrintRows").textContent;if(done.rows!==rows){done.rows=rows;lotCards(s)}

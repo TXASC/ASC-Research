@@ -36,7 +36,8 @@ test("map-selected city and district records remain reference-point context, not
  const F=load().__; const s=site({mapSelected:true,_checks:{water:{status:"ok",water:[],sewer:[],districts:["Dallas County MUD 1"]},septic:{status:"ok",rating:"Very limited",share:.8}}});
  s.layers.juris={status:"ok",name:"Dallas"};
  const html=F.checksFor(s), dd=JSON.stringify(F.ddItems(s));
- assert.match(html,/Mapped service territories/);assert.match(html,/reference point/i);assert.match(html,/not a connection or a capacity commitment/);
+ assert.match(html,/Ask the City of Dallas/);assert.match(html,/No water or sewer service territory is mapped/);assert.match(html,/Dallas County MUD 1/);assert.match(html,/Confirm actual water and sewer availability/);
+ const served=F.checksFor(site({mapSelected:true,_checks:{water:{status:"ok",water:["AQUA TEXAS"],sewer:[],districts:[]}}}));assert.match(served,/Mapped service territories/);assert.match(served,/not a connection or a capacity commitment/);
  assert.doesNotMatch(html,/Expect a well|Expect septic|Water and sewer: City of Dallas/);assert.match(dd,/every selected parcel/);assert.doesNotMatch(dd,/The tract sits in/);
 });
 test("failed utility and unmapped FEMA are not clearance",()=>{

@@ -1,0 +1,29 @@
+/* The printed packet for a map-selected site: the plotted sheet fills page one, the parcel register and the brief follow it. */
+@page{size:17in 11in;margin:.3in}
+.lot-map-page.unlocked,.lot-map-page.staff{padding:0!important;background:#fff!important}
+.lot-map-page :is(main,.wrap,.results,.results>.wrap){max-width:none!important;width:100%!important;margin:0!important;padding:0!important;background:none!important}
+.lot-map-page :is(#sheetStage.stage-star,.paper-workspace,.sheet-col,.sheet-wrap,.packet,.b-card){box-shadow:none!important;border-radius:0!important}
+.lot-map-page #sheetStage.stage-star,.lot-map-page #sheetStage.stage-star:not(.is-overlay):not(:fullscreen){display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
+.lot-map-page #sheetStage :is(.paper-workspace,.sheet-col){display:block!important;max-width:none!important;width:100%!important;margin:0!important;padding:0!important;gap:0!important;border:0!important;background:none!important}
+.lot-map-page #sheetStage .sheet-wrap{width:16.05in!important;max-width:none!important;height:10.38in!important;margin:0 auto!important;overflow:hidden;aspect-ratio:auto!important;background:none!important;break-after:auto!important}
+.lot-map-page #sheetStage .sheet-wrap #sheet{display:block;width:100%!important;height:100%!important;max-height:none!important}
+.lot-map-page :is(.lot-status-dock,.lot-appbar,.lot-tabbar,.paper-docket,.paper-topic,.lot-layers,.sheet-note,.stage-foot,#lotDraft,#paperLinkNotice){display:none!important}
+/* the register shares its page with the brief */
+.lot-map-page #sheetStage>#lotPrint:not([hidden]){display:block!important;break-before:page;break-after:auto!important;page-break-after:auto!important;margin:0!important;padding:0 0 .2in!important}
+.lot-map-page #lotPrint :is(th,td){overflow-wrap:normal;word-break:normal;padding:7px 14px 7px 0}
+.lot-map-page #lotPrint :is(th,td):is(:nth-child(1),:nth-child(2),:last-child){white-space:nowrap}
+.lot-map-page #lotPrint :is(th,td):nth-child(4){overflow-wrap:break-word}
+.lot-map-page .packet{break-before:auto!important}
+.lot-map-page #sheetStage .sheet-wrap,.lot-map-page #sheet{background:#fff!important}
+.lot-map-page.lot-report :is(.packet-grid,.packet-copy,.brief,.brief-in,.b-card,.ctable,.ctable-wrap){width:100%!important;max-width:none!important;margin-inline:0!important}
+.lot-map-page .packet *{border-radius:0!important;box-shadow:none!important}
+
+/* one free sheet: only the plotted page prints (lot-map.js sets free-sheet for the length of the print) */
+body.lot-map-page.free-sheet{padding:0!important;background:#fff!important}
+body.lot-map-page.free-sheet.lot-report>main:not(.noprint){display:block!important}
+body.lot-map-page.free-sheet.lot-report>:not(main):not(#x),.free-sheet main *:not(:has(#sheetWrap)):not(#sheetWrap):not(#sheetWrap *),.free-sheet #sheetWrap>:not(#sheet){display:none!important}
+.lot-map-page.free-sheet #sheetWrap{display:block!important}
+.lot-map-page.free-sheet main :has(#sheetWrap){display:block!important;position:static!important;height:auto!important;min-height:0!important;overflow:visible!important}
+
+/* links print as dark ink */
+.lot-map-page :is(.packet,.brief,.b-card,.ctable,#lotPrint) a{color:#111!important;text-decoration:underline;text-decoration-color:#777}

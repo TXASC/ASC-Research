@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14100d">
+<meta name="theme-color" content="#120d09">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://www.txasc.com/site-screen">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Site Screen · Parcel map review | Adams Surveying Company</title>
+<title>Free Texas Site Screen | Adams Surveying Company</title>
 <meta name="description" content="A free public-record screen of a Texas site: parcel, floodplain, wetlands, soils, lidar, nearby mapped roads and city limits. Public records for a first look, not a survey.">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch.png">
@@ -33,25 +33,29 @@
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="screen.css?v=20261216c">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="lot-later">
+<link rel="stylesheet" href="screen.css?v=20261230a">
 <link rel="stylesheet" href="../grade/vendor/leaflet.css">
-<link rel="stylesheet" href="paper-review.css?v=1">
-<link rel="stylesheet" href="lot-map.css?v=11">
-<link rel="stylesheet" href="lot-report.css?v=2">
-<link rel="stylesheet" href="lot-draft.css?v=1">
-<link rel="stylesheet" href="lot-phone.css?v=3" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="lot-later" href="paper-review.css?v=2">
+<link rel="stylesheet" href="lot-map.css?v=16">
+<link rel="lot-later" href="lot-report.css?v=4">
+<link rel="lot-later" href="lot-draft.css?v=3">
+<link rel="stylesheet" href="lot-brand.css?v=2">
+<link rel="lot-later" href="lot-quote.css?v=1">
+<link rel="stylesheet" href="lot-phone.css?v=9" media="(max-width:760px),(max-width:1000px) and (max-height:520px)">
+<link rel="stylesheet" href="lot-print.css?v=3" media="print">
 </head>
 <body class="lot-map-page lot-browse">
-<a class="skip" href="#loc">Skip to the site screen</a>
+<a class="skip" href="#loc">Skip to the search box</a>
 
 <header class="hdr" id="hdr">
   <div class="hdr-in">
-    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="Adams Surveying Company" width="140" height="54"></a>
+    <a class="brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo-sm.webp" alt="Adams Surveying Company" width="140" height="54"></a>
     <nav class="nav" aria-label="Main">
       <a href="https://www.txasc.com/services">Survey Services</a>
-      <a href="https://www.txasc.com/projects">Projects</a>
-      <a href="https://www.txasc.com/about">About</a>
+      <a href="https://www.txasc.com/projects">Our Projects</a>
+      <a href="https://www.txasc.com/about">About ASC</a>
       <a href="#console" aria-current="page">Site Screen</a>
       <a href="#shortlist" id="navList">Short list <span class="count" id="navCount" hidden>0</span></a>
     </nav>
@@ -68,8 +72,8 @@
 <section class="lot-hero" aria-labelledby="h1">
   <div id="lotMap" aria-label="Texas appraisal parcel selection map. Click or tap parcels to select; drag to pan; use zoom controls."></div>
   <div class="lot-search">
-    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview">REVIEW</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
-    <p class="lot-intro">Search or click any outlined parcel.</p>
+    <div class="lot-search-top"><h1 id="h1">Site Screen</h1><span class="lot-preview dry-only">Review copy</span><button type="button" id="lotMore" class="lot-more" aria-expanded="false" aria-controls="lotExtras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Examples &amp; tools</span></button></div>
+    <p class="lot-intro">Search, or zoom in and click a parcel.</p>
     <form id="console" class="lot-form" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Address, pin, coordinates or plus code</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
@@ -81,7 +85,7 @@
     <div id="noticePicks" hidden></div>
   </div>
   <div class="lot-tools" aria-label="Map controls"><button type="button" id="lotLocate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button type="button" id="lotFit" hidden title="Fit selected parcels" aria-label="Fit selected parcels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
-  <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button></div>
+  <div class="lot-hint" id="lotHint"><span class="lot-dot"></span><span id="lotStatus" role="status">Loading appraisal parcels…</span><button id="lotRetry" class="lot-inline" type="button" hidden>Retry</button><button id="lotCloser" class="lot-inline" type="button" hidden>Zoom in here</button></div>
   <div class="lot-map-key" aria-hidden="true"><span><i class="lot-key-line"></i> Appraisal parcel</span><span><i class="lot-key-selected"></i> Selected</span></div>
   <aside class="lot-selection" id="lotSelection" aria-label="Selected appraisal parcels">
     <button type="button" id="lotGrip" class="lot-grip" aria-controls="lotDetails" aria-expanded="false" aria-label="Show the lot list"></button>
@@ -94,7 +98,7 @@
   </aside>
 </section>
 <div class="lot-after wrap" id="lotExtras">
-  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo.png" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+  <div class="lot-menu-head"><a class="lot-menu-brand" href="https://www.txasc.com/" aria-label="Adams Surveying Company home"><img src="img/logo-sm.webp" alt="" width="112" height="43"></a><button type="button" id="lotMenuClose" class="lot-menu-close" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
   <nav class="lot-menu-links" aria-label="Menu"><a href="#quote" data-from="menu">Request a survey quote</a><a href="tel:+14693170250">Call (469) 317-0250</a><a href="#shortlist">Your short list</a></nav>
   <p><strong>Explore a known site</strong> <span id="samples"></span></p>
   <button type="button" class="linkbtn" id="bulkToggle">Screen several locations</button>
@@ -127,7 +131,7 @@
           <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
           <p class="res-rec" id="resRec" hidden></p>
         </div>
-        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the sheet PDF</a></div>
+        <div class="stage-acts"><button class="btn btn-line btn-sm" type="button" id="lotChange">← Back to map</button><button type="button" class="btn btn-line btn-sm" id="btnStageFull">View full sheet</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full packet (PDF)</a></div>
       </div>
       <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
       <form class="stage-ask" id="stageAsk" novalidate hidden>
@@ -136,7 +140,7 @@
         <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
         <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
         <button class="btn btn-red" type="submit">Get the PDF</button>
-        <p class="sa-fine">Review only. Use a test name and email; nothing is sent. <a href="#packet" data-ask="full">More options</a></p>
+        <p class="sa-fine"><span class="dry-only">Review only. Use a test name and email; nothing is sent.</span><span class="live-only">Free. We email you only about this site.</span> <a href="#packet" data-ask="full">More options</a></p>
         <p class="notice" id="stageAskErr" role="alert" hidden></p>
       </form>
       <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
@@ -175,9 +179,11 @@
             <button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button>
             <button type="button" class="zfit" id="zFit" title="Show the whole sheet" hidden>Fit</button>
           </div>
+          <button type="button" class="linkbtn small lot-phone-only" id="appLayers" aria-expanded="false" aria-controls="layers">Layers</button>
           <button type="button" class="linkbtn small lot-phone-only" id="appFull">Full screen</button>
           <button type="button" class="linkbtn small" id="paperWhole" aria-pressed="false" title="Switch between the drawing and complete plotted page">Whole page</button>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
+          <button type="button" class="linkbtn small" id="lotPrintSheet" disabled>Print this sheet</button>
         </div>
         <div class="sheet-wrap" id="sheetWrap">
           <svg id="sheet" viewBox="0 0 1200 800" role="img" aria-labelledby="sheetTitle"><title id="sheetTitle">Preliminary site screen sheet</title></svg>
@@ -203,7 +209,7 @@
         <p id="paperLinkNotice" class="paper-status" role="status" hidden></p>
         <div class="paper-finding" aria-live="polite">
           <p class="paper-measure" id="paperMeasure"></p>
-          <h3 id="paperFinding">The site at a glance</h3>
+          <h2 id="paperFinding">The site at a glance</h2>
           <p id="paperExplain"></p>
           <p class="paper-source" id="paperSource"></p>
         </div>
@@ -309,6 +315,7 @@
           <p class="pf-h">Download the packet (PDF)</p>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
           <p class="pf-gap" id="pfGap" hidden></p>
+          <div class="pf-part" id="pfAbout">
           <fieldset class="pf-chips" id="stageSet">
             <legend>Where are you with this site?</legend>
             <div class="chip-row" id="stages"></div>
@@ -318,20 +325,30 @@
             <div class="chip-row" id="types"></div>
           </fieldset>
           <p class="pf-rec" id="pfRec" hidden></p>
+          <button class="btn btn-red btn-lg" type="button" id="pfNext">Next</button>
+          </div>
+          <div class="pf-part" id="pfWho" hidden>
+          <p class="pf-q" id="pfWhoH" tabindex="-1">Who is it for?</p>
           <div class="pf-grid">
-            <label>Name<input name="name" type="text" autocomplete="name" required></label>
-            <label>Email<input name="email" type="email" autocomplete="email" required></label>
-            <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
-            <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
-            <label>Your role <span class="opt">optional</span>
+            <label class="wide">Name<input name="name" type="text" autocomplete="name" required></label>
+            <label class="wide">Email<input name="email" type="email" autocomplete="email" required></label>
+            <label class="wide">Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
+            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
+          </div>
+          <details class="q-more" id="pfExtra"><summary>Add your company or role <span class="opt">optional</span></summary>
+          <div class="pf-grid">
+            <label class="wide">Company<input name="company" type="text" autocomplete="organization"></label>
+            <label class="wide">Your role
               <select name="role">
                 <option value="">Choose one</option>
                 <option>Land broker</option><option>Developer or acquisitions</option><option>Site selector or adviser</option><option>Landowner</option><option>Economic development</option><option>Civil engineer</option><option>Lender or title</option><option>Other</option>
               </select>
             </label>
-            <label class="check wide" id="listOpt" hidden><input type="checkbox" name="withList"> Include my short list (<span id="listN">0</span> sites). It is stored with your request.</label>
           </div>
+          </details>
           <button class="btn btn-red btn-lg" type="submit" id="reqGo">Download the packet</button>
+          <button class="linkbtn pf-back" type="button" id="pfBack">Back</button>
+          </div>
           <p class="pf-fine">We email you only about this site. Nothing is shared or sold. Want a survey instead? <a href="#quote" class="toQuote">Request a quote</a>.</p>
           <p class="notice" id="reqErr" role="alert" hidden></p>
         </form>
@@ -340,8 +357,9 @@
           <p class="done-h" id="doneH">Your packet is ready to download.</p>
           <ol class="next">
             <li><strong>Download it now.</strong> Save the sheet and the brief as a PDF to forward to your team.</li>
-            <li><strong>Review only.</strong> Nothing was sent to ASC or <span id="doneEmail">your email</span>.</li>
-            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a> in four short steps.</li>
+            <li class="dry-only"><strong>Review only.</strong> Nothing was sent to ASC or your email.</li>
+            <li class="live-only"><strong>Your request reaches our office.</strong> If anything on the screen reads wrong for this site, we'll reach you at <span id="doneEmail">your email</span>.</li>
+            <li><strong>Ready for a survey?</strong> <a href="#quote" class="toQuote">Request a quote</a>.</li>
           </ol>
           <p>Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
           <div class="done-act"><button class="btn btn-red" type="button" id="btnSavePdf">Download the packet (PDF)</button>
@@ -367,29 +385,32 @@
 
 <section class="quote" id="quote" hidden aria-labelledby="qH" tabindex="-1">
   <div class="wrap quote-in">
-    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2><p class="q-count" id="qCount">Step 1 of 4</p></div>
+    <div class="q-head"><p class="kicker">Survey quote</p><h2 id="qH">Request a survey quote</h2></div>
     <p class="q-for" id="qFor"></p>
-    <p class="q-from" id="qFrom" hidden></p>
+    <ul class="q-sofar" id="qSoFar" aria-label="Your answers so far" hidden></ul>
     <form id="qForm" novalidate>
+      <div class="q-line" aria-hidden="true"><i id="qLine"></i></div>
       <fieldset class="q-step" data-step="1">
-        <legend>What do you need?</legend>
+        <legend id="qNeedH" tabindex="-1">What do you need?</legend>
         <div class="q-opts" id="qNeed"></div>
-        <label class="check"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
-        <div class="q-alta" id="qAlta" hidden>
-          <p class="q-sub">Lender and title kit</p>
-          <p class="q-hint">Your lender or title company usually sends a list of the optional ALTA/NSPS "Table A" items they want. Check the ones on it, or leave them blank and we'll ask.</p>
-          <div class="q-ta" id="qTableA"></div>
-          <p class="q-sub">Is there an earlier survey of this land?</p>
+      </fieldset>
+      <fieldset class="q-step" data-step="2" data-only="alta" hidden>
+        <legend tabindex="-1">Is there an earlier survey of this land?</legend>
+        <div id="qAlta">
           <div class="chip-row">
             <label class="chip-r"><input type="radio" name="prior" value="yes"><span>Yes, I have a copy</span></label>
             <label class="chip-r"><input type="radio" name="prior" value="seller"><span>The seller may have one</span></label>
             <label class="chip-r"><input type="radio" name="prior" value="no"><span>No or not sure</span></label>
           </div>
-          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first; if they need a new one, we're here.</p>
+          <p class="q-hint">A title company can sometimes accept an earlier survey with an affidavit (T-47) if nothing has changed. Ask them first.</p>
+          <details class="q-more"><summary>Add your lender's Table A list <span class="opt">optional</span></summary>
+            <p class="q-hint">Check the ALTA/NSPS items your lender or title company asked for, or skip it and we'll ask.</p>
+            <div class="q-ta" id="qTableA"></div>
+          </details>
         </div>
       </fieldset>
-      <fieldset class="q-step" data-step="2" hidden>
-        <legend>Where are you with this site?</legend>
+      <fieldset class="q-step" data-step="3" hidden>
+        <legend tabindex="-1">Where are you with this site?</legend>
         <div class="chip-row" id="qStages"></div>
         <p class="q-sub" id="qTractH">Is this the tract you mean?</p>
         <div class="chip-row" id="qTract">
@@ -398,24 +419,27 @@
           <label class="chip-r"><input type="radio" name="tract" value="part"><span>Only part of it</span></label>
           <label class="chip-r"><input type="radio" name="tract" value="unsure"><span>Not sure yet</span></label>
         </div>
+        <label class="check q-records"><input type="checkbox" name="records"> Also research the recorded deeds and plats</label>
       </fieldset>
-      <fieldset class="q-step" data-step="3" hidden>
-        <legend>How do we reach you?</legend>
+      <fieldset class="q-step" data-step="4" hidden>
+        <legend tabindex="-1">How do we reach you?</legend>
         <div class="pf-grid">
           <label>Name<input name="name" type="text" autocomplete="name" required></label>
           <label>Email<input name="email" type="email" autocomplete="email" required></label>
-          <label>Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
-          <label>Company <span class="opt">optional</span><input name="company" type="text" autocomplete="organization"></label>
-          <label class="wide">Anything else? <span class="opt">optional</span><textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+          <label class="wide">Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel"></label>
         </div>
-      </fieldset>
-      <fieldset class="q-step" data-step="4" hidden>
-        <legend>Review and send</legend>
-        <dl class="q-review" id="qReview"></dl>
+        <details class="q-more" id="qExtra"><summary>Add your company or a note <span class="opt">optional</span></summary>
+          <div class="pf-grid">
+            <label class="wide">Company<input name="company" type="text" autocomplete="organization"></label>
+            <label class="wide">Note<textarea name="note" rows="2" placeholder="Such as the part of the tract you care about or a target closing date"></textarea></label>
+          </div>
+        </details>
+        <details class="q-more q-facts"><summary>What we send from your screen</summary><p class="q-from" id="qFrom" hidden></p></details>
       </fieldset>
       <p class="notice" id="qErr" role="alert" hidden></p>
       <div class="q-nav">
         <button class="btn btn-line" type="button" id="qBack" hidden>Back</button>
+        <button class="btn btn-line" type="button" id="qOther" hidden>Something else</button>
         <button class="btn btn-red" type="button" id="qNext">Next</button>
         <button class="btn btn-red" type="submit" id="qSend" hidden>Send the request</button>
       </div>
@@ -425,7 +449,7 @@
       <p class="kicker">Request sent</p>
       <p class="done-h" id="qDoneH">Your request is in.</p>
       <dl class="q-review" id="qDoneReview"></dl>
-      <p>This is a review receipt. No request was sent to ASC or <span id="qDoneEmail">your email</span>. Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
+      <p><span class="dry-only">This is a review receipt. No request was sent to ASC or your email.</span><span class="live-only">A surveyor reads it and replies to <span id="qDoneEmail">your email</span> with a written scope.</span> Questions in the meantime: <a href="tel:+14693170250">(469) 317-0250</a> or <a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a>.</p>
       <div class="done-act"><button class="btn btn-line" type="button" id="qAgain">Screen another site</button></div>
     </div>
   </div>
@@ -455,7 +479,7 @@
     <div class="faq">
       <div class="faq-q">
         <h3>Is the Texas Site Screen free?</h3>
-        <p>Yes. The screen and its findings are free. The full packet is a PDF you download after telling us who you are.</p>
+        <p>Yes. The screen, its findings and the printed sheet are free. The full packet is a PDF you download after telling us who you are.</p>
       </div>
       <div class="faq-q">
         <h3>What does the Site Screen show?</h3>
@@ -504,7 +528,7 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <img src="img/logo.png" alt="Adams Surveying Company" width="130" height="50" loading="lazy">
+      <img src="img/logo-sm.webp" alt="Adams Surveying Company" width="130" height="50" loading="lazy">
       <p>Adams Surveying Company<br>1475 Richardson Drive, Suite 255<br>Richardson, TX 75080</p>
       <p><a href="tel:+14693170250">(469) 317-0250</a><br><a href="mailto:surveytx@txasc.com">surveytx@txasc.com</a></p>
     </div>
@@ -517,21 +541,23 @@
 
 <div class="noprint" aria-hidden="true">
   <img src="img/sheet-logo.png" alt="" width="80" height="149" loading="lazy">
-  <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
+  <p><strong>There is no finished sheet to print yet.</strong> Generate a site on the Site Screen page and print once its records have loaded.</p>
   <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="checks-webops-paper.js?v=8"></script>
-<script src="lot-ground.js?v=1"></script>
-<script src="screen-webops-dec17.js?v=19"></script>
-<script src="paper-review.js?v=5"></script>
-<script src="../grade/vendor/leaflet.js"></script>
-<script src="vendor/polygon-clipping-0.15.7.min.js"></script>
-<script src="lot-geometry.js?v=3"></script>
-<script src="lot-map.js?v=12"></script>
-<script src="lot-report.js?v=2"></script>
-<script src="lot-draft.js?v=1"></script>
-<script src="lot-phone.js?v=1"></script>
+<script src="../grade/vendor/leaflet.js" fetchpriority="high"></script>
+<script src="lot-open.js?v=5" fetchpriority="high"></script>
+<script type="lot-later" src="checks-webops-paper.js?v=13"></script>
+<script type="lot-later" src="lot-ground.js?v=4"></script>
+<script type="lot-later" src="screen-webops-dec17.js?v=27"></script>
+<script type="lot-later" src="paper-review.js?v=7"></script>
+<script type="lot-later" src="vendor/polygon-clipping-0.15.7.min.js"></script>
+<script type="lot-later" src="lot-geometry.js?v=3"></script>
+<script type="lot-later" src="lot-map.js?v=18"></script>
+<script type="lot-later" src="lot-report.js?v=4"></script>
+<script type="lot-later" src="lot-draft.js?v=4"></script>
+<script type="lot-later" src="lot-phone.js?v=4"></script>
+<script type="lot-later" src="lot-quote.js?v=1"></script>
 </body>
 </html>

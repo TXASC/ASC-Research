@@ -1,0 +1,63 @@
+/* The quote and packet forms, one short part at a time (lot-quote.js). Loaded after lot-brand.css, before the phone sizes. */
+@media screen{
+.lot-map-page .quote-in{max-width:640px}
+.lot-map-page #qForm{position:relative;margin-top:20px;padding:28px 28px 22px;border:1px solid var(--asc-rule);border-radius:3px;background:var(--asc-2)}
+/* room for the header and the last answer above the card */
+.lot-map-page :is(#qForm,.packet-form){scroll-margin-top:60px}
+.q-line{position:absolute;left:-1px;right:-1px;top:-1px;height:2px}
+.q-line i{display:block;height:100%;background:var(--asc-cream);transition:width .35s ease}
+.lot-map-page .q-step legend{font:500 26px/1.15 var(--serif);letter-spacing:-.012em;color:var(--asc-cream);margin-bottom:18px}
+.lot-map-page :is(.q-step legend,.pf-q):focus{outline:0}
+
+/* answers already given */
+.q-sofar{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--asc-rule)}
+.q-sofar li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;border-bottom:1px solid var(--asc-rule);font-size:14.5px;color:var(--asc-cream)}
+.q-sofar .linkbtn{flex:none;min-height:44px;font-size:14px}
+
+.lot-map-page #qDone .q-review{margin-bottom:18px}
+/* once sent, the receipt lists the answers and there is nothing left to change */
+.quote-in:has(#qDone:not([hidden])) .q-sofar{display:none}
+
+/* one survey to say yes to, or the whole list */
+.lot-map-page .q-opts{grid-template-columns:1fr;gap:0;margin:0;border-top:1px solid var(--asc-rule)}
+.lot-map-page .quote .q-opt{align-items:center;min-height:48px;padding:8px 2px;border:0;border-bottom:1px solid var(--asc-rule);border-radius:0;font-size:15.5px;color:var(--asc-cream)}
+.lot-map-page .quote .q-opt:has(:checked){border-color:var(--asc-rule)}
+.lot-map-page .quote .q-opt i{font:400 13px Inter,sans-serif;letter-spacing:0;color:var(--asc-dim)}
+.q-lead .q-opts,.lot-map-page .quote .q-lead .q-opt{border:0}
+.lot-map-page .quote .q-lead .q-opt{padding:0;font:500 19px/1.35 Inter,sans-serif}
+.q-lead .q-opt:not(:has(:checked)),.q-lead .q-opt input{display:none}
+
+/* taps, the same in both forms */
+.lot-map-page .quote :is(.chip,.chip-r span){min-height:42px;display:inline-flex;align-items:center;padding:8px 14px;border:1px solid rgba(239,228,207,.24);border-radius:2px;background:none;box-shadow:none;font:500 14px Inter,sans-serif;color:var(--asc-soft)}
+.lot-map-page .quote .chip-r{padding:0;border:0;background:none}
+.lot-map-page .quote :is(.chip[aria-pressed=true],.chip-r input:checked+span){border-color:var(--asc-cream);background:var(--asc-cream);color:var(--asc-0)}
+.lot-map-page .quote .chip-r input:focus-visible+span{outline:2px solid var(--asc-link);outline-offset:3px}
+.lot-map-page .q-sub{margin:22px 0 10px;font-size:15px}
+.lot-map-page .q-hint{margin:14px 0 0;color:var(--asc-dim)}
+.lot-map-page .q-records{margin-top:20px}
+
+/* extras stay folded until wanted */
+.q-more{margin-top:14px;border-top:1px solid var(--asc-rule)}
+.q-more summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer;font:500 14.5px Inter,sans-serif;color:var(--asc-cream)}
+.q-more summary::-webkit-details-marker{display:none}
+.q-more summary::after{content:"+";margin-left:auto;font:400 20px/1 Inter,sans-serif;color:var(--asc-dim)}
+.q-more[open] summary::after{content:"\2212"}
+.q-more .opt{color:var(--asc-dim)}
+.q-more .pf-grid{margin:6px 0 16px}
+.q-more .q-ta{margin:12px 0 16px}
+.q-more .q-hint{margin-top:0}
+.q-more .q-from{margin:0 0 16px;padding:0;border:0;color:var(--asc-soft)}
+.q-facts:has(.q-from[hidden]){display:none}
+.q-more+.q-more{margin-top:0}
+#qForm .pf-grid{margin-bottom:0}
+#qForm .q-more .pf-grid{margin-bottom:16px}
+
+.lot-map-page .q-nav{justify-content:flex-start;flex-direction:row-reverse;margin-top:26px}
+.lot-map-page .q-nav .btn{min-height:48px}
+.lot-map-page .q-nav .btn-red{flex:1}
+
+.pf-q{margin:0 0 14px;font:500 20px/1.2 var(--serif);color:var(--asc-cream)}
+.lot-map-page .packet-form .q-more{margin:0 0 18px;border-bottom:1px solid var(--asc-rule)}
+.lot-map-page .pf-part>.btn{width:100%}
+.pf-back{display:block;min-height:44px;margin:4px auto 0}
+}
