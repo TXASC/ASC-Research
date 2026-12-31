@@ -68,6 +68,7 @@
 </div>
 <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
 <form class="stage-ask" id="stageAsk" novalidate hidden>
+<label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
 <button type="button" class="lot-menu-close lot-phone-only" id="askClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
 <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
 <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
@@ -207,6 +208,7 @@
 </div>
 <div class="watch" id="watchBox" hidden>
 <form id="watchForm" novalidate>
+<label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
 <p class="pf-h">Watch this site</p>
 <p class="q-hint">Watch list (alerts coming). Change alerts aren't sent yet. When they start, we'll email you if the FEMA map, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
 <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
@@ -240,6 +242,7 @@
 </div>
 <div class="packet-form">
 <form id="reqForm" novalidate>
+<label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
 <p class="pf-h">Download the packet (PDF)</p>
 <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
 <p class="pf-gap" id="pfGap" hidden></p>
@@ -315,6 +318,7 @@
 <p class="q-for" id="qFor"></p>
 <ul class="q-sofar" id="qSoFar" aria-label="Your answers so far" hidden></ul>
 <form id="qForm" novalidate>
+<label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
 <div class="q-line" aria-hidden="true"><i id="qLine"></i></div>
 <fieldset class="q-step" data-step="1">
 <legend id="qNeedH" tabindex="-1">What do you need?</legend>

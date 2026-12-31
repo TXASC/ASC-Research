@@ -99,13 +99,13 @@ test("nearest city: measured to the boundary edge, not only its corners", async 
 test("no FEMA map reads as unmapped, not as an outage", () => {
   const F = load().__; const s = site({layers:{...site().layers, flood:{status:"none", polys:[]}}}); s._checks = {};
   const html = F.checksFor(s);
-  assert.match(html, /No digital FEMA flood data here/); assert.match(html, /Map Service Center/); assert.match(html, /not the same as outside the floodplain/);
+  assert.match(html, /No FEMA flood map here/); assert.match(html, /Map Service Center/); assert.match(html, /Unstudied, not cleared/);
   assert.doesNotMatch(html, /FEMA flood map service didn't answer/);
 });
 test("a listed water district is named as the likely provider, not a private well", () => {
   const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:["Sample MUD 4, municipal utility district"]}};
   const html = F.checksFor(s);
-  assert.match(html, /mapped on the tract and is likely the provider/); assert.doesNotMatch(html, /Expect a private well/); assert.doesNotMatch(html, /Expect an on-site septic/);
+  assert.match(html, /Sample MUD 4, municipal utility district, mapped on the tract/); assert.doesNotMatch(html, /Expect a private well/); assert.doesNotMatch(html, /Expect an on-site septic/);
 });
 test("a septic rating that wasn't read says so", () => {
   const F = load().__; const s = site(); s._checks = {water:{status:"ok", water:[], sewer:[], districts:[]}, septic:{status:"fail", err:"HTTP 302"}};
@@ -121,8 +121,8 @@ test("inside a city with no CCN: ask the city, no well, no septic, no septic-soi
   const F = load().__; const s = site({layers:{...site().layers, juris:{status:"ok", name:"DALLAS"}}});
   s._checks = {water:{status:"ok", water:[], sewer:[], districts:[]}, septic:{status:"ok", rating:"Very limited", share:.8}};
   const html = F.checksFor(s), dd = F.ddItems(s).map(x => x.t).join(" | ");
-  assert.match(html, /City of Dallas serves inside its limits/); assert.doesNotMatch(html, /private well|on-site septic/);
-  assert.match(html, /only matters if the tract can't connect to sewer/);
+  assert.match(html, /City of Dallas \(inside city limits\)/); assert.doesNotMatch(html, /private well|on-site septic/);
+  assert.match(html, /only matters off sewer/);
   assert.doesNotMatch(dd, /Plan for a well|septic site evaluation|very limited for septic/); assert.match(dd, /Ask the City of Dallas where the nearest water and sewer lines are/);
 });
 test("a MUD on the tract is the provider and the tax question, not the drainage district", () => {
@@ -140,5 +140,45 @@ test("Houston has no zoning: no zoning-district question", () => {
 });
 test("a published base flood elevation is shown on the flood card", () => {
   const F = load().__; const s = site({layers:{...site().layers, flood:{status:"ok", shareSFHA:1, cover:1, zonesOnTract:["AE"], bfe:{ft:11, datum:"NAVD88"}}}}); s._checks = {};
-  assert.match(F.checksFor(s), /FEMA lists a base flood elevation of 11 ft \(NAVD 88\)/);
+  assert.match(F.checksFor(s), /Base flood elevation 11 ft \(NAVD 88\)/);
+});
+
+test("no FEMA study still makes a checklist item and a card line", async () => {
+  const ctx = load({}); const s = site(); s.layers.flood = {status:"none", cover:0}; ctx.current = s; await ctx.__.runChecks(s);
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | "), card = JSON.stringify(ctx.__.cardLines(s));
+  assert.doesNotMatch(html, /FEMA flood map service didn't answer/);
+  assert.match(dd, /FEMA has no flood study/);
+  assert.match(card, /"Flood","v":"No FEMA flood study here/);
+});
+test("the broker card keeps lines it couldn't read and carries the not-a-survey line", async () => {
+  const ctx = load({}); const s = site(); s.layers.flood = {status:"fail"}; s.layers.road = {status:"fail"}; ctx.current = s; await ctx.__.runChecks(s);
+  const card = JSON.stringify(ctx.__.cardLines(s));
+  assert.match(card, /"Flood","v":"Not read this time/); assert.match(card, /"Road","v":"Not read this time/);
+  assert.match(card, /"Water and sewer","v":"Not read this time/);
+  assert.match(SRC, /Not a survey, a flood determination or a title report/);
+});
+test("ETJ: every city within 5 miles is named, and the card says the tract may be in one", async () => {
+  const ring = (lat) => [[[-96.8, lat], [-96.79, lat], [-96.79, lat + 0.05]]];
+  const ctx = load({ "City_Boundaries": {features:[
+    {attributes:{CITY_NAME:"SMALLTOWN"}, geometry:{rings:ring(32.6 + 1/69.17)}},
+    {attributes:{CITY_NAME:"BIG CITY"}, geometry:{rings:ring(32.6 - 4/69.17 - 0.05)}}]} });
+  const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.near.nearest, "Smalltown"); assert.equal(s._checks.near.others[0].name, "Big City");
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | "), card = JSON.stringify(ctx.__.cardLines(s));
+  assert.match(html, /Also within 5 miles: Big City/);
+  assert.match(dd, /Ask Smalltown and Big City whether/);
+  assert.match(card, /from Smalltown, so it may be in a city ETJ/);
+});
+test("a failed nearest-city lookup doesn't read as 'no ETJ'", async () => {
+  const ctx = load({}); const s = site(); ctx.current = s; await ctx.__.runChecks(s);
+  assert.equal(s._checks.near.status, "fail");
+  const html = ctx.__.checksFor(s), dd = ctx.__.ddItems(s).map(x => x.t).join(" | ");
+  assert.doesNotMatch(html, /no ETJ likely/); assert.match(html, /isn't ruled out/);
+  assert.match(dd, /whether the tract is in a city ETJ/);
+});
+test("plat read: the check and the checklist agree on a SUBDIVISION legal", () => {
+  const F = load().__; const s = site({legal:"SUNSET SUBDIVISION BLOCK A"}); s.legal = "SUNSET SUBDIVISION"; s._checks = {};
+  const html = F.checksFor(s), dd = F.ddItems(s).map(x => x.t).join(" | ");
+  assert.match(html, /Reads as platted/); assert.doesNotMatch(dd, /reads as acreage/);
+  s.legal = "ABST 12 TR 3 ACS 22.9"; assert.match(F.ddItems(s).map(x => x.t).join(" | "), /reads as acreage/);
 });

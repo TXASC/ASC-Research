@@ -6,49 +6,50 @@
   <div class="sh-disp sh-dl" id="shWalk" aria-label="What the screen reads" role="region">
     <div class="dl-media">
       <div class="wk-media" aria-hidden="true">
-        <div class="wk-m" data-k="boundary"><video data-v="hero/boundary.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/boundary.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="access"><video data-v="hero/access.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/access.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="topo"><video data-v="hero/topo.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/topo.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="dirt"><video data-v="hero/dirt.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/dirt.jpg" muted loop playsinline preload="none"></video></div>
-        <div class="wk-m" data-k="soils"><video data-v="hero/soils.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/soils.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m on" data-k="boundary"><img class="wk-still" src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/boundary.webp" alt="" width="720" height="900" fetchpriority="high" decoding="async"><video data-v="hero/boundary.mp4" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/boundary.webp" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="flood"><video data-v="hero/flood.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/flood.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="water"><video data-v="hero/water.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/water.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="governs"><video data-v="hero/governs.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/governs.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="access"><video data-v="hero/access.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/access.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="topo"><video data-v="hero/topo.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/topo.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="dirt"><video data-v="hero/dirt.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/dirt.jpg" muted loop playsinline preload="none"></video></div>
+        <div class="wk-m" data-k="soils"><video data-v="hero/soils.mp4" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/soils.jpg" muted loop playsinline preload="none"></video></div>
         <div class="wk-m" data-k="mine"></div>
       </div>
       <div class="wk-scrim" aria-hidden="true"></div>
     </div>
     <div class="wk-head"><span>What the screen reads</span><button type="button" class="wk-pause" id="wkPause" aria-pressed="false" aria-label="Pause the walkthrough"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="p" d="M3 2h2v8H3zM7 2h2v8H7z"/><path class="r" d="M3 2l7 4-7 4z"/></svg></button></div>
     <ol class="wk-list" role="tablist" aria-orientation="vertical" aria-label="Records">
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="boundary" aria-selected="true"><span>01</span>Boundary<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="flood" aria-selected="false"><span>02</span>FEMA flood<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="water" aria-selected="false"><span>03</span>Water &amp; septic<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="governs" aria-selected="false"><span>04</span>Who governs<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="access" aria-selected="false"><span>05</span>Access<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="topo" aria-selected="false"><span>06</span>Topo<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="dirt" aria-selected="false"><span>07</span>Dirt<i></i></button></li>
-        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="soils" aria-selected="false"><span>08</span>Soils<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="boundary" aria-selected="true">Boundary<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="flood" aria-selected="false">FEMA flood<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="water" aria-selected="false">Water &amp; septic<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="governs" aria-selected="false">Who governs<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="access" aria-selected="false">Access<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="topo" aria-selected="false">Topo<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="dirt" aria-selected="false">Dirt<i></i></button></li>
+        <li role="presentation" role="presentation"><button type="button" role="tab" data-k="soils" aria-selected="false">Soils<i></i></button></li>
         <li role="presentation" id="wkMineLi" hidden><button type="button" role="tab" data-k="mine" aria-selected="false"><span>&#9733;</span>Your sites <b id="mineN"></b><i></i></button></li>
       </ol>
     <div class="wk-cards" aria-live="polite">
-        <article class="wk-c" data-k="boundary"><p class="wk-src"><b>01 / 08</b> County appraisal map &middot; TxGIO</p><h3>Where the tract sits</h3><p>Parcel lines and acres from the appraisal roll, drawn on the aerial. A boundary survey sets the real lines.</p><p class="wk-stat"><b>43.9 acres</b> on the sample tract</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="flood"><p class="wk-src"><b>02 / 08</b> FEMA flood maps (NFHL)</p><h3>How much is in the mapped floodplain</h3><p>Zone, share of the tract in the 1% floodplain and floodway, and the map panel date.</p><p class="wk-stat"><b>~28%</b> in the 1% floodplain on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="water"><p class="wk-src"><b>03 / 08</b> Water and sewer service areas &middot; PUC, TCEQ</p><h3>Who serves water and sewer</h3><p>Mapped water and sewer providers, and whether the tract likely leans on a well or septic. The provider confirms service.</p><p class="wk-stat"><b>Sample Water Supply Corp</b> mapped on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="governs"><p class="wk-src"><b>04 / 08</b> City limits and ETJ &middot; TxGIO</p><h3>Who governs this land</h3><p>City, extraterritorial jurisdiction or county, and what that usually means for platting and permits.</p><p class="wk-stat"><b>Unincorporated</b>, 1.4 mi from city limits on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="access"><p class="wk-src"><b>05 / 08</b> TxDOT roads &middot; appraisal roll</p><h3>How you get in</h3><p>Mapped road frontage, owner of record and tax status, from public records.</p><p class="wk-stat"><b>Frontage mapped</b> on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="topo"><p class="wk-src"><b>06 / 08</b> USGS 3DEP lidar</p><h3>How the ground moves</h3><p>Contours, relief and slope from public lidar, with a labeled estimate of rough cut and fill.</p><p class="wk-stat"><b>11 ft</b> of relief on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="dirt"><p class="wk-src"><b>07 / 08</b> Labeled estimate from public lidar</p><h3>Rough cut and fill</h3><p>A first look at the dirt to move for a level pad, in cubic yards and truck loads. Grade Check refines it.</p><p class="wk-stat"><b>6,700&ndash;17,000 CY</b> of cut on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
-        <article class="wk-c" data-k="soils"><p class="wk-src"><b>08 / 08</b> NRCS soil survey (SSURGO)</p><h3>What's under it</h3><p>Mapped soil units, hydrologic group and drainage class for the tract.</p><p class="wk-stat"><b>Houston Black clay</b>, about 58% of the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="boundary"><p class="wk-src">County appraisal map &middot; TxGIO</p><h3>Where the tract sits</h3><p>Parcel lines and acres from the appraisal roll, drawn on the aerial. A boundary survey sets the real lines.</p><p class="wk-stat"><b>43.9 acres</b> on the sample tract</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="flood"><p class="wk-src">FEMA flood maps (NFHL)</p><h3>How much is in the mapped floodplain</h3><p>Zone, share of the tract in the 1% floodplain and floodway, and the map panel date.</p><p class="wk-stat"><b>~28%</b> in the 1% floodplain on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="water"><p class="wk-src">Water and sewer service areas &middot; PUC, TCEQ</p><h3>Who serves water and sewer</h3><p>Mapped water and sewer providers, and whether the tract likely leans on a well or septic. The provider confirms service.</p><p class="wk-stat"><b>Sample Water Supply Corp</b> mapped on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="governs"><p class="wk-src">City limits and ETJ &middot; TxGIO</p><h3>Who governs this land</h3><p>City, extraterritorial jurisdiction or county, and what that usually means for platting and permits.</p><p class="wk-stat"><b>Unincorporated</b>, 1.4 mi from city limits on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="access"><p class="wk-src">TxDOT roads &middot; appraisal roll</p><h3>How you get in</h3><p>Mapped road frontage, owner of record and tax status, from public records.</p><p class="wk-stat"><b>Frontage mapped</b> on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="topo"><p class="wk-src">USGS 3DEP lidar</p><h3>How the ground moves</h3><p>Contours, relief and slope from public lidar, with a labeled estimate of rough cut and fill.</p><p class="wk-stat"><b>11 ft</b> of relief on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="dirt"><p class="wk-src">Labeled estimate from public lidar</p><h3>Rough cut and fill</h3><p>A first look at the dirt to move for a level pad, in cubic yards and truck loads. Grade Check refines it.</p><p class="wk-stat"><b>6,700&ndash;17,000 CY</b> of cut on the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="wk-c" data-k="soils"><p class="wk-src">NRCS soil survey (SSURGO)</p><h3>What's under it</h3><p>Mapped soil units, hydrologic group and drainage class for the tract.</p><p class="wk-stat"><b>Houston Black clay</b>, about 58% of the sample</p><button type="button" class="wk-go" data-s="ind">See it on the sample tract <span aria-hidden="true">&rarr;</span></button></article>
         <article class="wk-c" data-k="mine"><p class="wk-src">Saved in this browser</p><h3>Your sites</h3><div class="sh-feed-mine" id="feedMine"></div></article>
       </div>
   </div>
   <div class="sh-disp sh-dr" id="shStage">
-    <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async"><span class="dr-scrim"></span></figure>
+    <figure class="dr-screen dr-sheet" aria-hidden="true"><img id="shRight" src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/sheet.jpg" alt="" width="1800" height="1133" decoding="async" loading="lazy"><span class="dr-scrim"></span></figure>
+    <figure class="dr-corner" aria-hidden="true"><video id="heroCorner" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/hero/montage.jpg" muted loop playsinline preload="none"></video></figure>
     <div class="dr-card">
       <h3>Address in. Survey-style sheet out.</h3><p class="dr-gets">Free with every screen: site checks, dirt estimate, broker card, watch for changes, short list and the PDF packet.</p></div>
   </div>
-  <div class="sh-run">
-      <div class="dr-pop" id="drPop"><p class="dr-bar"><span class="sh-live">The 40-second run</span><button type="button" class="dr-x" id="drBig" aria-label="Play the run full size"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg></button><button type="button" class="dr-x" id="drClose" aria-label="Close the run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></p><video id="heroDemo" poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/demo-poster.jpg" muted loop playsinline preload="none" aria-label="A Site Screen run on a sample tract: the public record is read, the survey-style sheet and terrain model are drawn, and the packet and quote follow"></video><button type="button" class="dr-play" id="drPlay" aria-label="Play the 40-second run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z"/></svg><span>Play the run</span></button>
+  <div class="sh-run" hidden>
+      <div class="dr-pop" id="drPop"><p class="dr-bar"><span class="sh-live">The 40-second run</span><button type="button" class="dr-x" id="drBig" aria-label="Play the run full size"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg></button><button type="button" class="dr-x" id="drClose" aria-label="Close the run"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></p><video id="heroDemo" data-poster="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/demo-poster.jpg" muted loop playsinline preload="none" aria-label="A Site Screen run on a sample tract: the public record is read, the survey-style sheet and terrain model are drawn, and the packet and quote follow"></video><button type="button" class="dr-play" id="drPlay" aria-label="Play the run (40 seconds)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z"/></svg><span>Play the run</span></button>
         <ol class="dr-steps" id="drSteps"><li data-t="0"><button type="button" title="Jump to Find">1 Find</button></li><li data-t="3"><button type="button" title="Jump to Run">2 Run</button></li><li data-t="6"><button type="button" title="Jump to Read">3 Read</button></li><li data-t="27"><button type="button" title="Jump to Draw">4 Draw</button></li><li data-t="34"><button type="button" title="Jump to Deliver">5 Deliver</button></li></ol></div>
       <button type="button" class="dr-open" id="drOpen" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>Watch the 40-second run</button>
   </div>
@@ -58,66 +59,65 @@
     <p class="eyebrow"><a href="https://www.txasc.com/tools" data-tools-link>Free tools</a><span aria-hidden="true"> / </span>Site Screen</p>
     <button type="button" class="sh-back" id="shBack" hidden></button>
     <h1 id="h1" class="sh-h1"><span>Screen</span> <span>any</span> <span>Texas</span> <span>site.</span></h1>
-    <p class="sh-sub">One address. The public record for the tract, the four questions buyers ask first, and the survey that fits.</p>
+    <p class="sh-sub">Flood, water and sewer, city or county, road access and dirt for any Texas tract. Straight from the public record. Free.</p>
     <form class="sh-search" id="console" autocomplete="off" novalidate role="search">
       <label for="loc" class="sr">Where is the site?</label>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates, plus code or a map link" aria-describedby="guide">
+      <input id="loc" name="loc" type="text" inputmode="text" placeholder="Address, coordinates or a map link" aria-describedby="guide">
       <button class="btn btn-red" id="go" type="submit"><span>Screen this site</span></button>
     </form>
-    <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"></div></div>
+    <p class="notice" id="notice" role="alert" hidden></p>
+    <div class="picks notice-picks" id="noticePicks" hidden></div>
+    <div class="sh-for"><span>I'm</span><div class="seg" id="heroStages" role="group" aria-label="Where you are with this site"><button type="button" data-k="early" aria-pressed="true">Just looking</button><button type="button" data-k="option" aria-pressed="false">Buying it</button><button type="button" data-k="design" aria-pressed="false">Designing or building on it</button><button type="button" data-k="sell" aria-pressed="false">Selling it</button><button type="button" data-k="finance" aria-pressed="false">Financing it</button></div></div>
     <p class="guide sh-guide" id="guide" role="status" aria-live="polite">Try an address, a pin like <code>32.9765, -96.7520</code>, a plus code or a Google Maps link.</p>
-    <p class="sh-alt">No site handy? Open a sample: <span id="samples"></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
+    <p class="sh-alt">No site handy? Open a sample: <span id="samples"><button type="button" class="linkbtn" data-s="ind">Industrial tract</button><button type="button" class="linkbtn" data-s="dc">Large campus land</button><button type="button" class="linkbtn" data-s="retail">Retail pad</button></span>. Several sites? <button type="button" class="linkbtn" id="bulkToggle">Paste a list</button>.</p>
     <div class="bulk" id="bulk" hidden>
       <label for="bulkText">One location per line, up to 30. Each site is screened in turn and added to your short list.</label>
       <textarea id="bulkText" rows="4" placeholder="32.6411, -97.0583&#10;FM 664 and I-45, Ennis TX&#10;8644R2XQ+5C"></textarea>
       <div class="bulk-row"><button class="btn btn-ghost" type="button" id="bulkGo">Screen the list</button><span class="bulk-status" id="bulkStatus" role="status"></span></div>
       <ol class="bulk-list" id="bulkList" hidden></ol>
     </div>
-    <p class="notice" id="notice" role="alert" hidden></p>
-    <div class="picks notice-picks" id="noticePicks" hidden></div>
   </div>
 </section>
 <section class="results" id="results" hidden aria-label="Site screen results">
   <div class="wrap">
-    <div class="res-head">
-      <div>
-        <p class="kicker" id="resKind">Site screen</p>
-        <p class="res-title" id="resTitle">Site</p>
-        <p class="res-sub" id="resSub"></p>
-        <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
-        <p class="res-rec" id="resRec" hidden></p>
-      </div>
-      <div class="res-actions">
-        <ol class="res-steps" aria-label="Next steps">
-          <li><a class="res-step" href="#insights" id="btnFindings"><b>See the free findings</b><span>Floodplain, wetlands, soils, terrain and road frontage, open on this page now.</span></a></li>
-          <li><a class="res-step" href="#packet" id="btnPacket"><b>Download the full packet (PDF)</b><span>The survey-style sheet and record notes, free with your name and email.</span></a></li>
-          <li><a class="res-step res-step-quote" href="#quote" id="btnProposal"><b>Request a survey quote</b><span>Four short steps. What you screened is already filled in.</span></a></li>
-        </ol>
-        <p class="res-tools"><button class="linkbtn" type="button" id="btnShare">Copy share link</button><button class="linkbtn" type="button" id="btnList">Add to short list</button></p>
-      </div>
-    </div>
     <div class="covers" id="covers" hidden>
       <p class="covers-h">What this covers</p>
       <ul>
-        <li>Every figure comes from public maps, read live and kept in this browser for up to a week. Each layer's source is named beside it.</li>
-        <li>Floodplain percentages are an approximation from an aligned FEMA map overlay, not an on-the-ground elevation survey.</li>
-        <li>Owners, adjoiners and deed references come from the county appraisal rolls. Deed record numbers come from the county appraisal district's own record where it publishes them (Dallas, Tarrant, Collin, Denton and Hidalgo so far), otherwise from the legal description. A right-of-way width marked "per TxDOT" is from TxDOT's roadway inventory; one marked "scaled" is measured between parcel lines on the map.</li>
-        <li>The screen reads public maps and records. A survey is the next step for the boundary, easements and topography.</li>
+        <li>Every figure is read live from the public agency named beside it, and kept in this browser for a week.</li>
+        <li>Owners, neighbors and deed references come from the county appraisal roll. Map lines and flood shares are from agency maps, not a survey.</li>
       </ul>
     </div>
     <div class="match" id="matchBox" hidden aria-live="polite"></div>
-    <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
-    <section class="stage" id="sheetStage" aria-labelledby="stageH">
+    <section class="stage stage-star" id="sheetStage" aria-labelledby="resTitle">
       <div class="stage-head">
-        <div><p class="kicker">Your sheet</p><h2 id="stageH">Drawn from the public record</h2><p class="stage-lede">Toggle layers, zoom in, turn the terrain or click a neighbor to add it. Each site check below can light up its layer here.</p></div>
-        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf">Get the full-size sheet (PDF)</a></div>
+        <div class="res-head">
+          <p class="star-badge"><span class="star-mark" aria-hidden="true">A</span><span class="star-name">ASC site sheet</span><span class="star-kind" id="resKind">Site screen</span></p>
+          <h2 class="res-title" id="resTitle">Site</h2>
+          <p class="res-sub" id="resSub"></p>
+          <p class="res-status" id="resStatus" role="status" aria-live="polite"></p>
+          <p class="res-rec" id="resRec" hidden></p>
+        </div>
+        <div class="stage-acts"><button type="button" class="btn btn-line btn-sm" id="btnStageFull">Full screen</button><a class="btn btn-red btn-sm" href="#packet" id="btnStagePdf" data-ask="stage" aria-expanded="false" aria-controls="stageAsk">Get the full-size sheet (PDF)</a></div>
       </div>
+      <div class="wf-strip-wrap" aria-label="Survey steps"><div class="wf-strip-h"><span>Working the site</span><span id="wfState"></span></div><div class="wf-bar" aria-hidden="true"><i></i></div><ol class="wf-strip" id="wfStrip"></ol></div>
+      <form class="stage-ask" id="stageAsk" novalidate hidden>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
+        <p class="sa-h">The full-size 17 × 11 sheet and the record notes, as a PDF</p>
+        <label>Name<input name="name" type="text" autocomplete="name" required aria-describedby="stageAskErr"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="stageAskErr"></label>
+        <button class="btn btn-red" type="submit">Get the PDF</button>
+        <p class="sa-fine">Free. We email you only about this site. <a href="#packet" data-ask="full">More options</a></p>
+        <p class="notice" id="stageAskErr" role="alert" hidden></p>
+      </form>
+      <div class="stage-done" id="stageDone" hidden tabindex="-1"><span>Your packet is ready. When you're set to go further, a survey quote is the next step.</span><a class="btn btn-red btn-sm" href="#quote" data-from="stage_done">Request a survey quote</a><button class="btn btn-line btn-sm" type="button" id="stageSave">Download the PDF</button></div>
       <div class="res-grid">
       <div class="sheet-col">
-        <div class="viewbar" role="tablist" aria-label="Exhibit view">
+        <div class="viewbar">
+          <div class="vb-tabs" role="tablist" aria-label="Exhibit view">
           <button role="tab" aria-selected="true" data-view="sheet" id="tabSheet">Sheet</button>
           <button role="tab" aria-selected="false" data-view="model" id="tabModel">Terrain model</button>
+          </div>
           <span class="vb-gap"></span>
           <button type="button" class="linkbtn small" id="btnSketch" title="Draw your own tract outline on the sheet">Sketch a tract</button>
         </div>
@@ -145,25 +145,37 @@
         </div>
         <p class="sheet-note">Screen preview. The full-size sheet comes with the packet.</p>
       </div>
-      <aside class="panel" aria-label="Screen summary">
-        <div class="panel-h"><span>Public record</span><span class="panel-live" id="panelLive">Live</span></div>
-        <ol class="readout" id="readout"></ol>
+    </div>
+      <div class="res-actions stage-foot">
+        <div class="res-acts" role="group" aria-label="Next steps">
+          <a class="btn btn-red" href="#quote" id="btnProposal">Request a survey quote</a>
+          <a class="btn btn-line" href="#packet" id="btnPacket" data-ask="head">Full packet (PDF)</a>
+          <button class="btn btn-line" type="button" id="btnShare">Copy share link</button>
+          <button class="btn btn-line" type="button" id="btnList">Add to short list</button>
+        </div>
+      </div>
+    </section>
+    <section class="breakdown res-side" id="breakdown" aria-labelledby="chkH">
+        <div class="insights" id="insights" aria-live="polite"></div>
+        <section class="checks" id="checks" aria-labelledby="chkH">
+          <div class="checks-head">
+            <p class="kicker">Site checks</p>
+            <h2 id="chkH">What the record says</h2>
+            <p class="checks-lede">Public records, each with its source and date. Map data, not a survey.</p>
+          </div>
+          <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+        </section>
         <div class="retry" id="retryBox" hidden><span id="retryTxt"></span><button type="button" class="btn btn-line btn-sm" id="btnRetry">Retry missing layers</button></div>
         <div class="adj" id="adjBox" hidden>
           <p class="adj-h">Assemblage</p>
           <p id="adjText">Click a neighboring parcel on the sheet to add it to the screen. Layers recompute for the combined outline.</p>
         </div>
-      </aside>
-    </div>
+        <details class="panel" id="recPanel">
+          <summary class="panel-h"><span>Public record, layer by layer</span><span class="panel-live" id="panelLive">Live</span></summary>
+          <ol class="readout" id="readout"></ol>
+        </details>
     </section>
-    <div class="insights" id="insights" aria-live="polite"></div>
-    <section class="checks" id="checks" aria-labelledby="chkH">
-      <div class="checks-head">
-        <p class="kicker">Site checks</p>
-        <h2 id="chkH">The four questions buyers ask first, plus the dirt</h2>
-        <p class="checks-lede">Each answer names the public record it comes from and the date it was read. Estimates say so.</p>
-      </div>
-      <div class="chk-grid" id="checkGrid" aria-live="polite"></div>
+    <div class="checks-more" id="checksMore">
       <div class="dd-wrap">
         <div class="dd-head"><h3>Due diligence checklist</h3><p>Questions this site raises, who answers each one, and where it came from.</p></div>
         <div id="ddList"></div>
@@ -175,6 +187,7 @@
       </div>
       <div class="watch" id="watchBox" hidden>
         <form id="watchForm" novalidate>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
           <p class="pf-h">Watch this site</p>
           <p class="q-hint">Watch list (alerts coming). Change alerts aren't sent yet. When they start, we'll email you if the FEMA map, the city limits or the utility service areas change for this tract. Your email is used for that and nothing else.</p>
           <div class="pf-grid"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Name <span class="opt">optional</span><input name="name" type="text" autocomplete="name"></label></div>
@@ -183,7 +196,7 @@
         </form>
         <p class="watch-done" id="watchDone" hidden tabindex="-1">You're on the watch list for this site. We'll email you when change alerts start.</p>
       </div>
-    </section>
+    </div>
     <details class="more" id="more">
       <summary><span class="more-h">More</span><span class="more-sub">The public record notes behind the sheet, layer by layer</span></summary>
     <div class="brief more-brief" id="briefWrap">
@@ -195,19 +208,19 @@
     <div class="wrap packet-grid">
       <div class="packet-copy">
         <p class="kicker">The full packet</p>
-        <h2>Download the complete screen.</h2>
-        <p>Everything above is free and open. The PDF of the sheet and the layer-by-layer brief is what you forward to a partner, a lender or your engineer: add your name and email and download it here.</p>
+        <h2>Get the PDF.</h2>
+        <p>The full sheet and every finding in one file to send your lender, partner or engineer.</p>
         <ul class="pk-list" id="pkList">
-          <li><b>Full-size 17 × 11 sheet</b> to send with your survey quote request</li>
-          <li><b>Layer-by-layer findings</b> with the agency, dataset and date behind each one</li>
-          <li><b>Record references</b> read from the appraisal description</li>
-          <li><b>Terrain and rough earthwork</b> from public lidar, with 3D model views</li>
-          <li><b>The survey that fits</b> where your site stands, and what a licensed survey still has to answer</li>
+          <li><b>17 × 11 sheet</b></li>
+          <li><b>Every finding</b> with its source and date</li>
+          <li><b>Terrain and dirt</b> with 3D views</li>
+          <li><b>The survey that fits</b> your stage</li>
           <li id="pkListItem" hidden><b>Your short list</b> compared side by side</li>
         </ul>
       </div>
       <div class="packet-form">
         <form id="reqForm" novalidate>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
           <p class="pf-h">Download the packet (PDF)</p>
           <p class="pf-site" id="pfSite">Screen a site first, or describe it in the note.</p>
           <p class="pf-gap" id="pfGap" hidden></p>
@@ -260,6 +273,7 @@
     <p class="q-for" id="qFor"></p>
     <p class="q-from" id="qFrom" hidden></p>
     <form id="qForm" novalidate>
+          <label class="hp" aria-hidden="true">Leave this empty<input name="hp_extra" type="text" tabindex="-1" autocomplete="off"></label>
       <fieldset class="q-step" data-step="1">
         <legend>What do you need?</legend>
         <div class="q-opts" id="qNeed"></div>
@@ -321,7 +335,7 @@
 </section>
 <section class="close-cta" id="closeCta" aria-labelledby="ccH">
   <div class="wrap close-in">
-    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends at a survey you can build on.</h2>
+    <div><p class="kicker">Next step</p><h2 id="ccH">Every screen ends where a survey starts.</h2>
     <p>The screen reads the public record. A survey sets the lines, the easements and the ground your plans start from.</p></div>
     <div class="close-act"><a class="btn btn-red btn-lg" href="#quote" data-from="closing">Request a survey quote</a><a class="btn btn-ghost btn-lg" href="tel:+14693170250">Call (469) 317-0250</a></div>
   </div>
@@ -330,6 +344,8 @@
   <div class="wrap">
     <p class="kicker light">About the screen</p>
     <h2 id="whatH">What this screen is</h2>
+    <button type="button" class="linkbtn ex-open" id="exOpen" aria-expanded="false" aria-controls="exBody">What it reads, and the common questions</button>
+    <div class="ex-body" id="exBody">
     <div class="one">
       <div class="ex-card">
         <h3>It assembles the first look</h3>
@@ -346,6 +362,7 @@
         <h3>What does the Site Screen show?</h3>
         <p>The appraisal parcel and its neighbors, FEMA-mapped flood zones, wetlands, streams, soils, public lidar terrain, road frontage, transmission lines and city limits, each with its source.</p>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -368,9 +385,8 @@
   <div class="wrap kept-grid">
     <div>
       <p class="kicker light">From screen to survey</p>
-      <h2 id="keptH">We start from your screen and deliver the signed and sealed survey.</h2>
-      <p>The record research on this screen is ready to go. Send it with your quote request, and our team starts from it: the parcel, deed references, flood zone and terrain carry into the survey. In the field, we verify the records and site conditions, and a Texas-licensed land surveyor signs and seals the final deliverable.</p>
-      <p>ASC is the crew with the drone. The boundary is tied and the site is flown on the same visit, so the boundary or ALTA, the design topography, and later the construction control and progress flights come from one licensed Texas crew.</p>
+      <h2 id="keptH">Your screen is our starting point.</h2>
+      <p>Send it with your quote and the research carries into the survey. One crew ties the boundary and flies the site on the same visit, and a Texas-licensed surveyor signs and seals it.</p>
     </div>
     <div class="kept-side">
       <p class="facts-line">Surveying land across Texas since 2009. FAA Part 107 drone pilots on staff. Veteran owned and operated.</p>
@@ -383,7 +399,7 @@
   <div class="sscard-act"><button type="button" class="btn btn-red" id="cardPrint">Print or save as PDF</button><button type="button" class="btn btn-line" id="cardCopy">Copy the link</button><button type="button" class="btn btn-line" id="cardClose">Close</button></div>
 </dialog>
 <div class="noprint" aria-hidden="true">
-  <img src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/sheet-logo.png" alt="" width="80" height="149">
+  <img src="https://cdn.jsdelivr.net/gh/TXASC/ASC-Research@REF/screen/img/sheet-logo.png" alt="" width="80" height="149" loading="lazy">
   <p><strong>This preview doesn't print.</strong> The full packet, with the full-size sheet, is ready to download on the Site Screen page once you add your contact details.</p>
   <p>Adams Surveying Company, (469) 317-0250, surveytx@txasc.com</p>
 </div>

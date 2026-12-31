@@ -157,3 +157,40 @@ test("FIRM panel is picked from the parcel's county and its date doesn't shift a
   assert.equal(F.countyFips("Fort Bend"), "48157"); assert.equal(F.countyFips("Harris County"), "48201");
   assert.equal(F.femaDate(Date.UTC(2019,7,15)), "Aug 15, 2019");
 });
+
+test("spam trap: a filled hidden field or a send within seconds of opening the page is dropped quietly", async () => {
+  const probe = {sent:0, tracked:[]};
+  const ctx = { probe, Promise, String, Date };
+  vm.createContext(ctx);
+  vm.runInContext(`const DRY = false, ON_SITE = true; const sleep = () => Promise.resolve();
+    const track = (n, p) => probe.tracked.push(n + ":" + p.why); const webflowForm = () => ({}); const requestFields = () => ({}); let current = null;
+    const sendWebflow = async () => { probe.sent++; }; const sessionStorage = {setItem(){}}; const unlockBrief = () => {}; const prefillContact = () => {};
+    ${["PAGE_T0", "spamTrap", "sendRequest"].map(cut).join("\n")}
+    this.__ = {spamTrap, sendRequest};`, ctx);
+  const F = ctx.__, t0 = 1000000;
+  assert.equal(F.spamTrap({hp_extra:"http://spam.example"}, t0 + 60000, t0), "field");
+  assert.equal(F.spamTrap({hp_extra:""}, t0 + 1500, t0), "fast");
+  assert.equal(F.spamTrap({hp_extra:"  "}, t0 + 60000, t0), null);
+  assert.equal(F.spamTrap({}, t0 + 60000, t0), null);
+  assert.equal(await F.sendRequest({name:"Pat", trap:"field"}), false); assert.equal(probe.sent, 0);
+  assert.deepEqual(probe.tracked, ["spam_trap:field"]);
+  await F.sendRequest({name:"Pat", trap:null}); assert.equal(probe.sent, 1);
+});
+test("spam trap: every lead form carries the hidden field, and it is off screen and out of the tab order", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "screen", "screen.css"), "utf8");
+  assert.match(css, /\.hp\{position:absolute!important;left:-10000px/);
+  for(const f of ["index.html", "embed/fragment.html", "lot-map.html", "embed/lot-fragment.html"]){
+    const html = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
+    for(const id of ["watchForm", "reqForm", "qForm", "stageAsk"])
+      assert.match(html, new RegExp(`<form[^>]* id="${id}"[^>]*>\\s*<label class="hp" aria-hidden="true">[^<]*<input name="hp_extra" type="text" tabindex="-1" autocomplete="off">`), f + " " + id);
+  }
+  assert.match(SRC, /trap: spamTrap\(d\)/);
+  const lot = fs.readFileSync(path.join(__dirname, "..", "screen", "screen-webops-dec17.js"), "utf8");
+  assert.match(lot, /trap: spamTrap\(d\)/); assert.match(lot, /if\(row\.trap\)\{ track\("spam_trap"/);
+});
+test("both sheets that carry the firm number also say they are not a boundary survey", () => {
+  for(const f of ["screen.js", "screen-webops-dec17.js"]){
+    const src = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
+    assert.match(src, /TBPELS Firm No\./, f); assert.match(src, /"This is not a boundary survey and should not be used as such\."/, f);
+  }
+});

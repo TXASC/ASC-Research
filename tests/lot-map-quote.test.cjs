@@ -2,7 +2,7 @@
 // The shorter quote and packet forms ask for everything the longer ones did, and the old page keeps its four steps.
 const {test}=require("node:test"),assert=require("node:assert"),fs=require("fs"),path=require("path");
 const read=f=>fs.readFileSync(path.join(__dirname,"../screen",f),"utf8"),html=read("lot-map.html"),old=read("webops-dec17.html"),js=read("lot-quote.js"),engine=read("screen-webops-dec17.js");
-const fields=(page,id)=>[...new Set([...page.match(new RegExp('<form id="'+id+'"[\\s\\S]*?</form>'))[0].matchAll(/<(?:input|select|textarea)[^>]*\bname="(\w+)"/g)].map(m=>m[1]))].sort();
+const fields=(page,id)=>[...new Set([...page.match(new RegExp('<form id="'+id+'"[\\s\\S]*?</form>'))[0].matchAll(/<(?:input|select|textarea)[^>]*\bname="(\w+)"/g)].map(m=>m[1]).filter(n=>n!=="hp_extra"))].sort();   // hp_extra is the spam trap, not an answer
 test("no field was dropped from either form",()=>{
   assert.deepEqual(fields(html,"qForm"),["company","email","name","note","phone","prior","records","tract"]);   // need and ta are written by the engine
   assert.deepEqual(fields(html,"reqForm"),["company","email","name","phone","role","withList"]);
