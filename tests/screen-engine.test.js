@@ -179,12 +179,14 @@ test("spam trap: a filled hidden field or a send within seconds of opening the p
 test("spam trap: every lead form carries the hidden field, and it is off screen and out of the tab order", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "screen", "screen.css"), "utf8");
   assert.match(css, /\.hp\{position:absolute!important;left:-10000px/);
-  for(const f of ["index.html", "embed/fragment.html"]){
+  for(const f of ["index.html", "embed/fragment.html", "lot-map.html", "embed/lot-fragment.html"]){
     const html = fs.readFileSync(path.join(__dirname, "..", "screen", f), "utf8");
     for(const id of ["watchForm", "reqForm", "qForm", "stageAsk"])
       assert.match(html, new RegExp(`<form[^>]* id="${id}"[^>]*>\\s*<label class="hp" aria-hidden="true">[^<]*<input name="hp_extra" type="text" tabindex="-1" autocomplete="off">`), f + " " + id);
   }
   assert.match(SRC, /trap: spamTrap\(d\)/);
+  const lot = fs.readFileSync(path.join(__dirname, "..", "screen", "screen-webops-dec17.js"), "utf8");
+  assert.match(lot, /trap: spamTrap\(d\)/); assert.match(lot, /if\(row\.trap\)\{ track\("spam_trap"/);
 });
 test("both sheets that carry the firm number also say they are not a boundary survey", () => {
   for(const f of ["screen.js", "screen-webops-dec17.js"]){

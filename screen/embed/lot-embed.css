@@ -759,6 +759,8 @@ body.dry::after{display:none}}
 #asc-screen .chk-share-note{flex:1 1 300px}
 @layer asc-shield{#asc-screen .watch{background:var(--card)!important;border:1px solid var(--line2)!important;border-radius:4px!important}}
 #asc-screen .watch{margin-top:14px;max-width:620px;padding:18px 20px}
+@layer asc-strong{#asc-screen .hp{position:absolute!important}}
+#asc-screen .hp{left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 @layer asc-shield{#asc-screen .watch-done{color:var(--ok)!important}}
 #asc-screen .watch-done{margin:0}
 @layer asc-shield{#asc-screen .q-hint{font-size:13px!important;color:var(--muted)!important}}
