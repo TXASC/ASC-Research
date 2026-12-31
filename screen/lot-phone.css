@@ -90,6 +90,20 @@ body.lot-browse{display:block;position:fixed;inset:0;width:100%;height:auto;min-
 #lotImageStatus[data-loading=true]{display:none}   /* every pan reloads the aerial; the sheet must not jump */
 .lot-footnote{margin-top:7px;text-align:center}
 
+/* ---- the map behind the clock and Safari's buttons (html.lot-bleed, set by lot-open.js) ----
+   The page is 72px taller than the screen above and 120px below, and rests scrolled to 72px. What floats over the map is
+   pinned to the screen and stays clear of its edges: anything wide that touches an edge makes Safari paint a solid strip. */
+html.lot-bleed.lot-browse{overflow:visible;height:auto}
+html.lot-bleed body.lot-browse{position:relative;inset:auto;overflow:visible;height:calc(100dvh + 192px)}
+html.lot-bleed .lot-map-page.lot-browse .lot-hero{position:absolute;inset:0;overflow:visible}
+html.lot-bleed.lot-browse :is(.lot-search,.lot-hint,.lot-tools){position:fixed}
+html.lot-bleed.lot-browse .lot-search{top:12px}
+html.lot-bleed.lot-browse .lot-hint{top:70px}
+html.lot-bleed .lot-map-page.lot-browse .lot-selection{position:fixed;left:10px;right:10px;bottom:12px;padding:0 14px 10px!important;border:1px solid var(--ph-line)!important;border-radius:10px}
+html.lot-bleed.lot-browse .lot-selection::after{content:none}
+html.lot-bleed.lot-browse #lotMap .leaflet-bottom{bottom:calc(var(--sheet-h,58px) + 134px)}
+html.lot-bleed.lot-browse .lot-tools{bottom:calc(var(--sheet-h,58px) + 48px)!important}
+
 /* ---- menu ---- */
 .lot-scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:1190;background:#0009;animation:phFade .2s both}
 @keyframes phFade{from{opacity:0}}
