@@ -34,8 +34,13 @@ window.LotPhone=(()=>{
     lists.style.height=Math.max(0,Math.min(drag.max,drag.h-dy))+"px"}
   function up(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.h===null)return;document.body.classList.remove("ph-drag");
     const h=lists.getBoundingClientRect().height;settle(Math.abs(d.v)>.35?d.v<0:h>d.max/2)}
-  for(const n of [grip,sheet.querySelector(".lot-selection-head")]){n.addEventListener("pointerdown",down);n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up)}
-  grip.addEventListener("click",()=>{if(swallow){swallow=false;return}setUp(!isUp())});
+  const head=sheet.querySelector(".lot-selection-head"),line=el("lotAddress"),edit=sheet.querySelector(".lot-edit");
+  for(const n of [grip,head,line]){n.addEventListener("pointerdown",down);n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);
+    n.addEventListener("click",()=>{if(!on())return;if(swallow){swallow=false;return}setUp(!isUp())})}
+  // on a phone Undo and Clear wait in the pulled-up part, so the resting sheet is one row
+  const place=()=>{if(on())lists.prepend(edit);else head.append(edit)};place();mq.addEventListener("change",place);
+  // moving the map puts the list away
+  window.LotOpen?.map.on("dragstart",()=>{if(on()&&isUp())setUp(false)});
   const measure=()=>root.style.setProperty("--sheet-h",Math.round(sheet.getBoundingClientRect().height)+"px");
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(measure).observe(sheet);
   measure();label();
